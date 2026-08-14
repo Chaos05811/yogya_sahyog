@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Yogya Sahyog",
+    "slug": "yogya-sahyog",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F4F7F6"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yogyasahyog.app"
+    },
+    "android": {
+      "package": "com.yogyasahyog.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F4F7F6",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
