@@ -47,6 +47,8 @@ export type WeatherSnapshot = {
   source: 'dummy';
 };
 
+export * from './chat';
+
 export type RootStackParamList = {
   LanguageSelect: undefined;
   Login: { languageId?: string };
@@ -57,3 +59,4 @@ export type RootStackParamList = {
   Plans: undefined;
   AskAI: undefined;
 };
+
