@@ -8,13 +8,17 @@ import FormInput from '../auth/components/FormInput';
 import PasswordInput from '../auth/components/PasswordInput';
 import PrimaryButton from '../auth/components/PrimaryButton';
 import { getTranslations } from '../auth/data/auth-translations';
-import { Colors, FontSize } from '../auth/constants/theme';
+import { FontSize } from '../auth/constants/theme';
+import { useColors, useThemedStyles } from '../theme/ThemeProvider';
+import type { ThemeColors } from '../theme/colors';
 import { registerUser } from '../services/userStore';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
 
 export function SignUpScreen({ navigation, route }: Props) {
+  const Colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const languageId = route.params?.languageId ?? 'en';
   const t = getTranslations(languageId);
 
@@ -146,7 +150,7 @@ export function SignUpScreen({ navigation, route }: Props) {
         accessibilityState={{ checked: terms }}
       >
         <View style={[styles.checkbox, terms && styles.checkboxChecked]}>
-          {terms ? <Ionicons name="checkmark" size={14} color={Colors.white} /> : null}
+          {terms ? <Ionicons name="checkmark" size={14} color={Colors.onPrimary} /> : null}
         </View>
         <Text style={styles.termsText}>{t.signupTerms}</Text>
       </TouchableOpacity>
@@ -174,7 +178,8 @@ export function SignUpScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (Colors: ThemeColors) =>
+  StyleSheet.create({
   termsRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

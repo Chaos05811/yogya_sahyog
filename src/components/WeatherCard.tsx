@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../theme/colors';
-import { fonts } from '../theme/typography';
 import { spacing } from '../theme/spacing';
+import { fonts } from '../theme/typography';
+import type { ThemeColors } from '../theme/colors';
+import { useThemedStyles } from '../theme/ThemeProvider';
 import type { WeatherSnapshot } from '../types';
 
 type WeatherCardProps = {
@@ -10,6 +11,8 @@ type WeatherCardProps = {
 };
 
 export function WeatherCard({ weather }: WeatherCardProps) {
+  const styles = useThemedStyles(makeStyles);
+
   return (
     <View style={styles.card}>
       <Text style={styles.kicker}>Weather</Text>
@@ -43,7 +46,8 @@ export function WeatherCard({ weather }: WeatherCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -71,8 +75,9 @@ const styles = StyleSheet.create({
   },
   temp: {
     color: colors.primary,
-    fontFamily: fonts.serif,
-    fontSize: 30,
+    fontFamily: fonts.temp,
+    fontSize: 42,
+    letterSpacing: 0.5,
     marginBottom: spacing.sm,
   },
   statsRow: {

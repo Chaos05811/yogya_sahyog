@@ -2,8 +2,12 @@ import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 
 import { fonts } from '../../../theme/typography';
+import type { ThemeColors } from '../../../theme/colors';
+import { useThemedStyles } from '../../../theme/ThemeProvider';
 
 export default function BrandHeader() {
+  const styles = useThemedStyles(makeStyles);
+
   return (
     <View style={styles.container}>
       <View style={styles.logoWrapper}>
@@ -25,11 +29,8 @@ export default function BrandHeader() {
   );
 }
 
-const PRIMARY = '#075B20';
-const MUTED_TEXT = '#607064';
-const LIGHT_BORDER = '#D8E4D5';
-
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     alignItems: 'center',
     paddingTop: 12,
@@ -46,20 +47,20 @@ const styles = StyleSheet.create({
   divider: {
     width: 48,
     height: 2,
-    backgroundColor: LIGHT_BORDER,
+    backgroundColor: colors.border,
     borderRadius: 1,
     marginBottom: 20,
   },
   heading: {
     fontFamily: fonts.cursive,
     fontSize: 40,
-    color: PRIMARY,
+    color: colors.primary,
     textAlign: 'center',
     marginBottom: 8,
   },
   subtext: {
     fontSize: 15,
-    color: MUTED_TEXT,
+    color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 6,
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
   },
   hindiLine: {
     fontSize: 14,
-    color: PRIMARY,
+    color: colors.primary,
     fontWeight: '500',
     textAlign: 'center',
     marginBottom: 4,

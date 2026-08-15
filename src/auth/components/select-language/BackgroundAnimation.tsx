@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Colors } from '../../constants/theme';
+import { useColors } from '../../../theme/ThemeProvider';
 
 export default function BackgroundAnimation() {
   const { width: W } = useWindowDimensions();
+  const colors = useColors();
   const driftA = useRef(new Animated.Value(0)).current;
   const driftB = useRef(new Animated.Value(0)).current;
 
@@ -59,7 +60,7 @@ export default function BackgroundAnimation() {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.bg }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
 
       <Animated.View
         style={[

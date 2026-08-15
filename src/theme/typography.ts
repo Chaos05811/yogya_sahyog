@@ -5,4 +5,5 @@ export const fonts = {
   bold: 'Manrope_700Bold',
   serif: 'DMSerifDisplay_400Regular',
   cursive: 'GreatVibes_400Regular',
+  temp: 'Oswald_600SemiBold',
 } as const;

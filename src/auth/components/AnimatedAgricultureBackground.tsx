@@ -1,166 +1,40 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  Easing,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { Colors } from '../constants/theme';
+import React from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
+import type { ThemeColors } from '../../theme/colors';
 
 /**
- * AnimatedAgricultureBackground
- *
- * Rich decorative background layer for all auth screens.
- *
- * Layer order (back to front):
- *  1. Base warm ivory background (#FBFCF7)
- *  2. Contour line arcs
- *  3. Soft floating green blob (multi-circle diffused blur simulation) & subtle secondary blob
- *  4. Botanical branch lines & mandala ring
- *  5. Drifting leaf outlines
- *
- * All layers: pointerEvents="none" — nothing blocks inputs or scrolling.
+ * Static decorative background for auth screens.
+ * Blobs stay at their start position — no movement.
  */
 export default function AnimatedAgricultureBackground() {
-  const { width: W, height: H } = useWindowDimensions();
-
-  // Primary Floating Green Blob positions & scale
-  const blobX = useRef(new Animated.Value(W * 0.20)).current;
-  const blobY = useRef(new Animated.Value(-10)).current;
-  const blobScale = useRef(new Animated.Value(1)).current;
-  const blobOpacity = useRef(new Animated.Value(1)).current;
-
-  // Secondary subtle blob
-  const secBlobY = useRef(new Animated.Value(0)).current;
-
-  // Leaf drift & Mandala rotation
-  const leaf1X = useRef(new Animated.Value(0)).current;
-  const leaf2Y = useRef(new Animated.Value(0)).current;
-  const mandalaRot = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const sinEase = Easing.inOut(Easing.sin);
-
-    // 1. Primary Blob 4-position loop (~26 seconds total)
-    const P1 = { x: W * 0.20, y: -10, scale: 1.0, opacity: 1.0 };
-    const P2 = { x: -W * 0.22, y: H * 0.25, scale: 1.07, opacity: 0.88 };
-    const P3 = { x: W * 0.18, y: H * 0.50, scale: 0.93, opacity: 0.98 };
-    const P4 = { x: -W * 0.05, y: H * 0.12, scale: 1.04, opacity: 0.90 };
-
-    const moveStep = (
-      targetX: number,
-      targetY: number,
-      targetScale: number,
-      targetOpacity: number,
-      duration: number
-    ) =>
-      Animated.parallel([
-        Animated.timing(blobX, { toValue: targetX, duration, easing: sinEase, useNativeDriver: true }),
-        Animated.timing(blobY, { toValue: targetY, duration, easing: sinEase, useNativeDriver: true }),
-        Animated.timing(blobScale, { toValue: targetScale, duration, easing: sinEase, useNativeDriver: true }),
-        Animated.timing(blobOpacity, { toValue: targetOpacity, duration, easing: sinEase, useNativeDriver: true }),
-      ]);
-
-    const primaryLoop = Animated.loop(
-      Animated.sequence([
-        moveStep(P2.x, P2.y, P2.scale, P2.opacity, 6500),
-        moveStep(P3.x, P3.y, P3.scale, P3.opacity, 7000),
-        moveStep(P4.x, P4.y, P4.scale, P4.opacity, 6500),
-        moveStep(P1.x, P1.y, P1.scale, P1.opacity, 6000),
-      ])
-    );
-
-    // 2. Secondary blob counter-float (~14s loop)
-    const secondaryLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(secBlobY, { toValue: -28, duration: 7000, easing: sinEase, useNativeDriver: true }),
-        Animated.timing(secBlobY, { toValue: 0, duration: 7000, easing: sinEase, useNativeDriver: true }),
-      ])
-    );
-
-    // 3. Leaf drift
-    const slowLoop = (val: Animated.Value, to: number, dur: number) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(val, { toValue: to, duration: dur, easing: sinEase, useNativeDriver: true }),
-          Animated.timing(val, { toValue: 0, duration: dur, easing: sinEase, useNativeDriver: true }),
-        ])
-      );
-
-    const l1 = slowLoop(leaf1X, 16, 12000);
-    const l2 = slowLoop(leaf2Y, -18, 14500);
-
-    // Mandala: 360° rotation over 120s
-    const mandala = Animated.loop(
-      Animated.timing(mandalaRot, {
-        toValue: 1,
-        duration: 120000,
-        useNativeDriver: true,
-      })
-    );
-
-    primaryLoop.start();
-    secondaryLoop.start();
-    l1.start();
-    l2.start();
-    mandala.start();
-
-    return () => {
-      primaryLoop.stop();
-      secondaryLoop.stop();
-      l1.stop();
-      l2.stop();
-      mandala.stop();
-    };
-  }, [blobX, blobY, blobScale, blobOpacity, secBlobY, leaf1X, leaf2Y, mandalaRot, W, H]);
-
-  const mandalaDeg = mandalaRot.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
-  });
+  const Colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const { width: W } = useWindowDimensions();
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {/* Layer 1: Warm ivory base background */}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.bg }]} />
 
-      {/* Layer 2: Contour line arcs */}
       <View style={[styles.contourArc, styles.contourArc1]} />
       <View style={[styles.contourArc, styles.contourArc2]} />
 
-      {/* Layer 3: Floating Green Blobs */}
-      {/* Main floating green blob (3 concentric soft circles) */}
-      <Animated.View
+      <View
         style={[
           styles.blobContainer,
-          {
-            transform: [
-              { translateX: blobX },
-              { translateY: blobY },
-              { scale: blobScale },
-            ],
-            opacity: blobOpacity,
-          },
+          { transform: [{ translateX: W * 0.2 }, { translateY: -10 }] },
         ]}
       >
         <View style={styles.blobOuter} />
         <View style={styles.blobMiddle} />
         <View style={styles.blobInner} />
-      </Animated.View>
+      </View>
 
-      {/* Secondary smaller pale-sage blob near bottom left */}
-      <Animated.View
-        style={[
-          styles.secBlobContainer,
-          { transform: [{ translateY: secBlobY }] },
-        ]}
-      >
+      <View style={styles.secBlobContainer}>
         <View style={styles.secBlobOuter} />
         <View style={styles.secBlobInner} />
-      </Animated.View>
+      </View>
 
-      {/* Layer 4: Botanical branch & Mandala ring */}
       <View style={styles.branchContainer}>
         <View style={[styles.branchLine, styles.branchLine1]} />
         <View style={[styles.branchLine, styles.branchLine2]} />
@@ -170,38 +44,20 @@ export default function AnimatedAgricultureBackground() {
         <View style={[styles.branchLeaf, styles.branchLeaf3]} />
       </View>
 
-      <Animated.View
-        style={[
-          styles.mandala,
-          { transform: [{ rotate: mandalaDeg }] },
-        ]}
-      >
+      <View style={styles.mandala}>
         <View style={styles.mandalaRing1} />
         <View style={styles.mandalaRing2} />
         <View style={styles.mandalaRing3} />
-      </Animated.View>
+      </View>
 
-      {/* Layer 5: Drifting leaf outlines */}
-      <Animated.View
-        style={[
-          styles.leaf,
-          styles.leaf1,
-          { transform: [{ translateX: leaf1X }, { rotate: '-22deg' }] },
-        ]}
-      />
-      <Animated.View
-        style={[
-          styles.leaf,
-          styles.leaf2,
-          { transform: [{ translateY: leaf2Y }, { rotate: '35deg' }] },
-        ]}
-      />
+      <View style={[styles.leaf, styles.leaf1, { transform: [{ rotate: '-22deg' }] }]} />
+      <View style={[styles.leaf, styles.leaf2, { transform: [{ rotate: '35deg' }] }]} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  // Contour arcs
+const makeStyles = (Colors: ThemeColors) =>
+  StyleSheet.create({
   contourArc: {
     position: 'absolute',
     borderWidth: 1,
@@ -222,8 +78,6 @@ const styles = StyleSheet.create({
     height: 180,
     opacity: 0.035,
   },
-
-  // Main 3-circle diffused blob (~240px total size)
   blobContainer: {
     position: 'absolute',
     top: 30,
@@ -257,8 +111,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#70C65C',
     opacity: 0.28,
   },
-
-  // Secondary blob (~140px) near bottom opposite edge
   secBlobContainer: {
     position: 'absolute',
     bottom: 60,
@@ -284,8 +136,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#70C65C',
     opacity: 0.25,
   },
-
-  // Botanical branch
   branchContainer: {
     position: 'absolute',
     top: '30%',
@@ -311,8 +161,6 @@ const styles = StyleSheet.create({
   branchLeaf1: { width: 24, height: 36, right: 0, top: 20, transform: [{ rotate: '-40deg' }] },
   branchLeaf2: { width: 20, height: 30, right: 26, top: 55, transform: [{ rotate: '20deg' }] },
   branchLeaf3: { width: 18, height: 28, right: 4, top: 80, transform: [{ rotate: '-15deg' }] },
-
-  // Mandala ring
   mandala: {
     position: 'absolute',
     bottom: -90,
@@ -347,8 +195,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Colors.primary,
   },
-
-  // Drifting leaf outlines
   leaf: {
     position: 'absolute',
     borderWidth: 1.5,
@@ -370,4 +216,3 @@ const styles = StyleSheet.create({
     opacity: 0.07,
   },
 });
-

@@ -35,6 +35,13 @@
         {
           "locationWhenInUsePermission": "Allow Yogya Sahyog to find your farm and mark your land."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow Yogya Sahyog to photograph your field for a crop plan.",
+          "photosPermission": "Allow Yogya Sahyog to pick a crop photo."
+        }
       ]
     ]
   }

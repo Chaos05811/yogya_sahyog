@@ -14,12 +14,15 @@ import BrandHeader from '../auth/components/select-language/BrandHeader';
 import LanguageCard from '../auth/components/select-language/LanguageCard';
 import { LANGUAGES } from '../auth/constants/languages';
 import { saveLanguageId } from '../services/userStore';
+import type { ThemeColors } from '../theme/colors';
+import { useThemedStyles } from '../theme/ThemeProvider';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LanguageSelect'>;
 
 export function LanguageSelectScreen({ navigation }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const styles = useThemedStyles(makeStyles);
 
   async function handleContinue() {
     if (!selectedId) {
@@ -81,15 +84,11 @@ export function LanguageSelectScreen({ navigation }: Props) {
   );
 }
 
-const PRIMARY = '#075B20';
-const BG = '#FBFCF7';
-const MUTED_TEXT = '#607064';
-const LIGHT_BORDER = '#D8E4D5';
-
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: BG,
+    backgroundColor: colors.background,
   },
   scroll: {
     flex: 1,
@@ -106,44 +105,44 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 12,
     paddingBottom: 24,
-    backgroundColor: BG,
+    backgroundColor: colors.background,
     borderTopWidth: 1,
-    borderTopColor: LIGHT_BORDER,
+    borderTopColor: colors.border,
   },
   continueButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: PRIMARY,
+    backgroundColor: colors.primary,
     borderRadius: 14,
     paddingVertical: 18,
     paddingHorizontal: 24,
-    shadowColor: PRIMARY,
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 8,
     elevation: 6,
   },
   continueButtonDisabled: {
-    backgroundColor: '#D8E4D5',
+    backgroundColor: colors.border,
     shadowOpacity: 0,
     elevation: 0,
   },
   continueText: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     letterSpacing: 0.3,
   },
   continueTextDisabled: {
-    color: MUTED_TEXT,
+    color: colors.textMuted,
   },
   arrowWrapper: {
     marginLeft: 8,
   },
   arrowText: {
     fontSize: 18,
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     fontWeight: '600',
   },
 });

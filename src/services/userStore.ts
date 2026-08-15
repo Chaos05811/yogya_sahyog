@@ -59,6 +59,11 @@ export async function saveLanguageId(languageId: string): Promise<void> {
   await writeAppData(data);
 }
 
+export async function getLanguageId(): Promise<string> {
+  const data = await readAppData();
+  return data.languageId || 'en';
+}
+
 export async function registerUser(input: {
   name: string;
   mobile: string;

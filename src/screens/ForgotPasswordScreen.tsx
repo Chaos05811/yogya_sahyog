@@ -7,12 +7,16 @@ import AuthScreenLayout from '../auth/components/AuthScreenLayout';
 import FormInput from '../auth/components/FormInput';
 import PrimaryButton from '../auth/components/PrimaryButton';
 import { getTranslations } from '../auth/data/auth-translations';
-import { Colors, FontSize } from '../auth/constants/theme';
+import { FontSize } from '../auth/constants/theme';
+import { useColors, useThemedStyles } from '../theme/ThemeProvider';
+import type { ThemeColors } from '../theme/colors';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ForgotPassword'>;
 
 export function ForgotPasswordScreen({ navigation, route }: Props) {
+  const Colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const languageId = route.params?.languageId ?? 'en';
   const t = getTranslations(languageId);
 
@@ -120,7 +124,8 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (Colors: ThemeColors) =>
+  StyleSheet.create({
   buttonWrapper: {
     marginTop: 6,
     marginBottom: 20,

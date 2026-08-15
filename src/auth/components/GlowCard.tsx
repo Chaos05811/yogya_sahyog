@@ -9,7 +9,7 @@ import {
   AccessibilityRole,
   Easing,
 } from 'react-native';
-import { Colors } from '../constants/theme';
+import { useColors } from '../../theme/ThemeProvider';
 
 export type GlowCardProps = {
   children: React.ReactNode;
@@ -51,6 +51,7 @@ export default function GlowCard({
   accessibilityState,
   disabled,
 }: GlowCardProps) {
+  const Colors = useColors();
   // Glow intensity (0 to 1)
   const animValue = useRef(new Animated.Value(selected || isFocused ? 1 : 0)).current;
   // Press scale (1 to 1.02)
@@ -135,7 +136,7 @@ export default function GlowCard({
     ? Colors.primary
     : Colors.border;
 
-  const cardBg = selected ? '#F0F7EC' : Colors.white;
+  const cardBg = selected ? Colors.selectedCard : Colors.surface;
 
   const GlowLayers = (
     <>

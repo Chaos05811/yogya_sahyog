@@ -7,6 +7,8 @@ import {
 } from 'react-native';
 import type { Language } from '../../constants/languages';
 import GlowCard from '../GlowCard';
+import type { ThemeColors } from '../../../theme/colors';
+import { useThemedStyles } from '../../../theme/ThemeProvider';
 
 type Props = {
   language: Language;
@@ -15,6 +17,8 @@ type Props = {
 };
 
 export default function LanguageCard({ language, selected, onPress }: Props) {
+  const styles = useThemedStyles(makeStyles);
+
   return (
     <GlowCard
       variant="language"
@@ -45,13 +49,8 @@ export default function LanguageCard({ language, selected, onPress }: Props) {
   );
 }
 
-const PRIMARY = '#075B20';
-const SECONDARY = '#2E7D32';
-const MAIN_TEXT = '#102318';
-const MUTED_TEXT = '#607064';
-const LIGHT_BORDER = '#D8E4D5';
-
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   cardInner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -59,46 +58,42 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 18,
   },
-
-  /* ── Labels ── */
   labelGroup: {
     flex: 1,
   },
   nativeLabel: {
     fontSize: 20,
     fontWeight: '600',
-    color: MAIN_TEXT,
+    color: colors.text,
     letterSpacing: 0.1,
   },
   nativeLabelSelected: {
-    color: SECONDARY,
+    color: colors.secondary,
   },
   englishLabel: {
     fontSize: 13,
-    color: MUTED_TEXT,
+    color: colors.textMuted,
     marginTop: 2,
   },
-
-  /* ── Radio ── */
   radio: {
     width: 26,
     height: 26,
     borderRadius: 13,
     borderWidth: 2,
-    borderColor: LIGHT_BORDER,
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 16,
   },
   radioSelected: {
-    borderColor: PRIMARY,
-    backgroundColor: PRIMARY,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.onPrimary,
   },
 });

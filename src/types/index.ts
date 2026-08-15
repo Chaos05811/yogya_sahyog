@@ -25,10 +25,15 @@ export type SavedLandSelection = {
   hasLandArea: boolean;
 };
 
+export type FarmPlanStatus = 'ongoing' | 'completed';
+
 export type FarmPlan = {
   id: string;
   title: string;
   description: string;
+  status: FarmPlanStatus;
+  createdAt: string;
+  season?: string;
 };
 
 export type WeatherDay = {
@@ -37,6 +42,8 @@ export type WeatherDay = {
   lowC: number;
   rainChance: number;
 };
+
+export * from './chat';
 
 export type WeatherSnapshot = {
   locationName: string;
@@ -55,5 +62,16 @@ export type RootStackParamList = {
   Location: undefined;
   Home: undefined;
   Plans: undefined;
-  AskAI: undefined;
+  PlanDetail: { planId: string };
+  AskAI:
+    | {
+        intent?: 'createPlan' | 'chat' | 'diagnose';
+        imageUri?: string;
+        prompt?: string;
+      }
+    | undefined;
+  FinancialAdvisory: undefined;
+  HealthCheckup: undefined;
+  FertilizerAdvice: undefined;
+  PestControl: undefined;
 };

@@ -6,7 +6,9 @@ import {
   ActivityIndicator,
   Animated,
 } from 'react-native';
-import { Colors, FontSize, Radius, getFontFamily } from '../constants/theme';
+import { FontSize, Radius, getFontFamily } from '../constants/theme';
+import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
+import type { ThemeColors } from '../../theme/colors';
 
 type Props = {
   label: string;
@@ -31,6 +33,8 @@ export default function PrimaryButton({
   loading = false,
   languageId = 'en',
 }: Props) {
+  const Colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
@@ -78,7 +82,8 @@ export default function PrimaryButton({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (Colors: ThemeColors) =>
+  StyleSheet.create({
   button: {
     width: '100%',
     height: 54,

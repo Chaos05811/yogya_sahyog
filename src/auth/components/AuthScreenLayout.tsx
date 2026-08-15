@@ -15,7 +15,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import AnimatedAgricultureBackground from './AnimatedAgricultureBackground';
 import GlowCard from './GlowCard';
-import { Colors, FontSize, Radius, Spacing, getFontFamily } from '../constants/theme';
+import { FontSize, Radius, Spacing, getFontFamily } from '../constants/theme';
+import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
+import type { ThemeColors } from '../../theme/colors';
 import { getTranslations } from '../data/auth-translations';
 import { LANGUAGES } from '../constants/languages';
 import type { RootStackParamList } from '../../types';
@@ -58,6 +60,8 @@ export default function AuthScreenLayout({
   onBack,
   children,
 }: Props) {
+  const Colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const t = getTranslations(languageId);
   const lang = LANGUAGES.find((l) => l.id === languageId);
@@ -158,7 +162,8 @@ export default function AuthScreenLayout({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (Colors: ThemeColors) =>
+  StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: Colors.bg,

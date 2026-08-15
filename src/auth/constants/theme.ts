@@ -5,54 +5,10 @@
 
 // ── Colours ──────────────────────────────────────────────────────────────────
 
-export const Colors = {
-  /** Warm ivory background */
-  bg: '#FBFCF7',
-  /** Deep government green */
-  primary: '#075B20',
-  /** Secondary green */
-  secondary: '#2E7D32',
-  /** Main readable text */
-  mainText: '#102318',
-  /** Muted / supporting text */
-  mutedText: '#607064',
-  /** Pale sage — card/chip backgrounds */
-  paleSage: '#EAF3E4',
-  /** Light green — subtle fills */
-  lightGreen: '#DDEFD5',
-  /** Border colour */
-  border: '#D8E4D5',
-  /** Error / validation red */
-  error: '#C43D3D',
-  /** Saffron accent (small use only) */
-  saffron: '#D98A24',
-  /** Pure white */
-  white: '#FFFFFF',
-  /** Input background */
-  inputBg: '#FAFCF8',
-  /** Card glow default — pale green */
-  glowDefault: '#BFDDB5',
-  /** Card glow selected — medium soft green */
-  glowSelected: '#78B66A',
+import { lightColors } from '../../theme/colors';
 
-  // Legacy Expo template support
-  light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: '#0a7ea4',
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: '#0a7ea4',
-  },
-  dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: '#fff',
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: '#fff',
-  },
-} as const;
+/** Static light fallback. Screens should use `useColors()` for dark theme. */
+export const Colors = lightColors;
 
 // ── Typography scale ──────────────────────────────────────────────────────────
 

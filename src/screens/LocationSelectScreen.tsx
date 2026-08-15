@@ -17,7 +17,8 @@ import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { saveCurrentUserLocation } from '../services/userStore';
-import { colors } from '../theme/colors';
+import type { ThemeColors } from '../theme/colors';
+import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { spacing } from '../theme/spacing';
 import type { Coord, LandPlot, RootStackParamList, SavedLandSelection } from '../types';
 import {
@@ -53,6 +54,7 @@ function VertexDot({
   isFirst: boolean;
   onPress?: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const [tracksViewChanges, setTracksViewChanges] = useState(true);
 
   useEffect(() => {
@@ -75,6 +77,8 @@ function VertexDot({
 
 export function LocationSelectScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const mapRef = useRef<MapView>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDrawingRef = useRef(false);
@@ -583,7 +587,8 @@ export function LocationSelectScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#111111',

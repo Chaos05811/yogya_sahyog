@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors } from '../theme/colors';
 import { fonts } from '../theme/typography';
+import type { ThemeColors } from '../theme/colors';
+import { useThemedStyles } from '../theme/ThemeProvider';
 
 type PrimaryButtonProps = {
   label: string;
@@ -10,6 +11,8 @@ type PrimaryButtonProps = {
 };
 
 export function PrimaryButton({ label, onPress, disabled }: PrimaryButtonProps) {
+  const styles = useThemedStyles(makeStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,7 +29,8 @@ export function PrimaryButton({ label, onPress, disabled }: PrimaryButtonProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   button: {
     backgroundColor: colors.primary,
     borderRadius: 16,
@@ -42,7 +46,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paleSage,
   },
   label: {
-    color: colors.surface,
+    color: colors.onPrimary,
     fontSize: 16,
     fontFamily: fonts.semibold,
     textAlign: 'center',

@@ -6,7 +6,9 @@ import {
   StyleSheet,
   TextInputProps,
 } from 'react-native';
-import { Colors, FontSize, Radius, getFontFamily } from '../constants/theme';
+import { FontSize, Radius, getFontFamily } from '../constants/theme';
+import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
+import type { ThemeColors } from '../../theme/colors';
 import { AuthFocusContext } from './AuthScreenLayout';
 
 type Props = TextInputProps & {
@@ -35,6 +37,8 @@ export default function FormInput({
   onBlur,
   ...rest
 }: Props) {
+  const Colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const inputRef = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
   const authFocus = useContext(AuthFocusContext);
@@ -99,7 +103,8 @@ export default function FormInput({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (Colors: ThemeColors) =>
+  StyleSheet.create({
   wrapper: {
     marginBottom: 14,
   },
