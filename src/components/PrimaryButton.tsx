@@ -1,21 +1,27 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '../theme/colors';
-import { spacing } from '../theme/spacing';
+import { fonts } from '../theme/typography';
 
 type PrimaryButtonProps = {
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 };
 
-export function PrimaryButton({ label, onPress }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, disabled }: PrimaryButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, disabled && styles.disabledLabel]}>{label}</Text>
     </Pressable>
   );
 }
@@ -23,17 +29,25 @@ export function PrimaryButton({ label, onPress }: PrimaryButtonProps) {
 const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
+    borderRadius: 16,
+    minHeight: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
   },
   pressed: {
     backgroundColor: colors.primaryDark,
   },
+  disabled: {
+    backgroundColor: colors.paleSage,
+  },
   label: {
     color: colors.surface,
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: fonts.semibold,
     textAlign: 'center',
+  },
+  disabledLabel: {
+    color: colors.textMuted,
   },
 });

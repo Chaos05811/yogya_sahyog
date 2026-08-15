@@ -1,0 +1,147 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
+
+import { LAND_STORAGE_KEY } from '../constants/app';
+import type { SavedLandSelection } from '../types';
+
+export type StoredUser = {
+  name: string;
+  mobile: string;
+  password: string;
+  languageId: string;
+  createdAt: string;
+  hasCompletedLocation: boolean;
+  location: SavedLandSelection | null;
+};
+
+export type AppDataFile = {
+  languageId: string;
+  currentUserMobile: string | null;
+  users: StoredUser[];
+};
+
+const FILE_NAME = 'yogya-sahyog-user-data.json';
+
+function filePath(): string {
+  return `${FileSystem.documentDirectory ?? ''}${FILE_NAME}`;
+}
+
+function emptyData(): AppDataFile {
+  return {
+    languageId: 'en',
+    currentUserMobile: null,
+    users: [],
+  };
+}
+
+export async function readAppData(): Promise<AppDataFile> {
+  try {
+    const path = filePath();
+    const info = await FileSystem.getInfoAsync(path);
+    if (!info.exists) {
+      return emptyData();
+    }
+    const raw = await FileSystem.readAsStringAsync(path);
+    return JSON.parse(raw) as AppDataFile;
+  } catch {
+    return emptyData();
+  }
+}
+
+export async function writeAppData(data: AppDataFile): Promise<void> {
+  const path = filePath();
+  await FileSystem.writeAsStringAsync(path, JSON.stringify(data, null, 2));
+}
+
+export async function saveLanguageId(languageId: string): Promise<void> {
+  const data = await readAppData();
+  data.languageId = languageId;
+  await writeAppData(data);
+}
+
+export async function registerUser(input: {
+  name: string;
+  mobile: string;
+  password: string;
+  languageId: string;
+}): Promise<StoredUser> {
+  const data = await readAppData();
+  const existing = data.users.find((user) => user.mobile === input.mobile);
+  if (existing) {
+    throw new Error('This mobile number already has an account. Please login.');
+  }
+
+  const user: StoredUser = {
+    name: input.name.trim(),
+    mobile: input.mobile,
+    password: input.password,
+    languageId: input.languageId,
+    createdAt: new Date().toISOString(),
+    hasCompletedLocation: false,
+    location: null,
+  };
+
+  data.languageId = input.languageId;
+  data.currentUserMobile = user.mobile;
+  data.users.push(user);
+  await writeAppData(data);
+  return user;
+}
+
+export async function loginUser(mobile: string, password: string): Promise<StoredUser> {
+  const data = await readAppData();
+  const user = data.users.find((entry) => entry.mobile === mobile);
+  if (!user) {
+    throw new Error('No account found. Please create an account.');
+  }
+  if (user.password !== password) {
+    throw new Error('Mobile number or password is incorrect.');
+  }
+
+  data.currentUserMobile = user.mobile;
+  await writeAppData(data);
+  return user;
+}
+
+export async function getCurrentUser(): Promise<StoredUser | null> {
+  const data = await readAppData();
+  if (!data.currentUserMobile) {
+    return null;
+  }
+  return data.users.find((user) => user.mobile === data.currentUserMobile) ?? null;
+}
+
+export async function saveCurrentUserLocation(
+  location: SavedLandSelection,
+  options?: { completed?: boolean },
+): Promise<void> {
+  const completed = options?.completed ?? false;
+  const withArea = {
+    ...location,
+    hasLandArea: Boolean(location.lands && location.lands.length > 0),
+  };
+
+  const data = await readAppData();
+  const mobile = data.currentUserMobile;
+  if (!mobile) {
+    await AsyncStorage.setItem(LAND_STORAGE_KEY, JSON.stringify(withArea));
+    return;
+  }
+
+  data.users = data.users.map((user) => {
+    if (user.mobile !== mobile) {
+      return user;
+    }
+    return {
+      ...user,
+      hasCompletedLocation: completed || user.hasCompletedLocation,
+      location: withArea,
+    };
+  });
+  await writeAppData(data);
+  await AsyncStorage.setItem(LAND_STORAGE_KEY, JSON.stringify(withArea));
+}
+
+export function locationHasLandArea(location: SavedLandSelection | null): boolean {
+  return Boolean(location?.lands && location.lands.length > 0);
+}
