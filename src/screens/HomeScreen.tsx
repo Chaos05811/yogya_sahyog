@@ -19,9 +19,10 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { WeatherCard } from '../components/WeatherCard';
 import { PLACEHOLDER_USER_NAME } from '../constants/app';
+import { LANGUAGES } from '../auth/constants/languages';
 import { getHomeCopy } from '../i18n/home';
 import { coordFromLandSelection, getSavedLandSelection } from '../services/savedLocation';
-import { getCurrentUser, getLanguageId } from '../services/userStore';
+import { getCurrentUser, getLanguageId, saveLanguageId } from '../services/userStore';
 import { fetchWeather } from '../services/weather';
 import { spacing } from '../theme/spacing';
 import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
@@ -136,9 +137,14 @@ export function HomeScreen({ navigation }: Props) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <View style={styles.avatar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={userName}
+              onPress={() => navigation.navigate('Profile')}
+              style={styles.avatar}
+            >
               <Text style={styles.avatarLetter}>{initial}</Text>
-            </View>
+            </Pressable>
 
             <View style={styles.welcomeBlock}>
               <Text style={[styles.welcomeCursive, isIndic && styles.welcomeIndic]}>{copy.welcome}</Text>
@@ -253,9 +259,29 @@ export function HomeScreen({ navigation }: Props) {
                 accessibilityLabel={copy.darkTheme}
               />
             </View>
-            <Text style={styles.menuItem}>{copy.profileSoon}</Text>
+            <Text style={styles.langHeading}>{copy.language}</Text>
+            {LANGUAGES.map((lang) => {
+              const selected = languageId === lang.id;
+              return (
+                <Pressable
+                  key={lang.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={async () => {
+                    await saveLanguageId(lang.id);
+                    setLanguageId(lang.id);
+                    setMenuOpen(false);
+                  }}
+                  style={styles.langRow}
+                >
+                  <Text style={[styles.langText, selected && styles.langTextSelected]}>
+                    {lang.nativeLabel}
+                  </Text>
+                  {selected ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
+                </Pressable>
+              );
+            })}
             <Text style={styles.menuItem}>{copy.settingsSoon}</Text>
-            <Text style={styles.menuItem}>{copy.languageSoon}</Text>
             <Pressable onPress={() => setMenuOpen(false)} style={styles.menuClose}>
               <Text style={styles.menuCloseText}>{copy.close}</Text>
             </Pressable>
@@ -618,7 +644,29 @@ const makeStyles = (colors: ThemeColors) =>
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.card,
-    width: 240,
+    width: 268,
+  },
+  langHeading: {
+    color: colors.secondary,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 40,
+  },
+  langText: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 15,
+  },
+  langTextSelected: {
+    color: colors.primary,
+    fontFamily: fonts.semibold,
   },
   themeRow: {
     flexDirection: 'row',

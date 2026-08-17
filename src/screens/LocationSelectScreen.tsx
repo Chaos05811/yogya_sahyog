@@ -75,7 +75,8 @@ function VertexDot({
   );
 }
 
-export function LocationSelectScreen({ navigation }: Props) {
+export function LocationSelectScreen({ navigation, route }: Props) {
+  const fromProfile = route.params?.from === 'profile';
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -390,7 +391,11 @@ export function LocationSelectScreen({ navigation }: Props) {
     setIsSaving(true);
     try {
       await persistSelection(payloadFrom(deviceLocationRef.current, landsRef.current), true);
-      navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+      if (fromProfile) {
+        navigation.goBack();
+      } else {
+        navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+      }
     } catch {
       Alert.alert('Could not save', 'Please try OK again.');
     } finally {
@@ -418,7 +423,11 @@ export function LocationSelectScreen({ navigation }: Props) {
         totalAreaHectares: null,
         hasLandArea: false,
       }, true);
-      navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+      if (fromProfile) {
+        navigation.goBack();
+      } else {
+        navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+      }
     } catch {
       Alert.alert('Could not save', 'Please try GPS only again.');
     } finally {

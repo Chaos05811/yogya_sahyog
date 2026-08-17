@@ -12,6 +12,7 @@ export type StoredUser = {
   createdAt: string;
   hasCompletedLocation: boolean;
   location: SavedLandSelection | null;
+  placeName?: string;
 };
 
 export type AppDataFile = {
@@ -56,6 +57,11 @@ export async function writeAppData(data: AppDataFile): Promise<void> {
 export async function saveLanguageId(languageId: string): Promise<void> {
   const data = await readAppData();
   data.languageId = languageId;
+  if (data.currentUserMobile) {
+    data.users = data.users.map((user) =>
+      user.mobile === data.currentUserMobile ? { ...user, languageId } : user,
+    );
+  }
   await writeAppData(data);
 }
 
@@ -149,4 +155,42 @@ export async function saveCurrentUserLocation(
 
 export function locationHasLandArea(location: SavedLandSelection | null): boolean {
   return Boolean(location?.lands && location.lands.length > 0);
+}
+
+export async function updateCurrentUser(patch: {
+  name?: string;
+  mobile?: string;
+  placeName?: string;
+}): Promise<StoredUser> {
+  const data = await readAppData();
+  const mobile = data.currentUserMobile;
+  if (!mobile) {
+    throw new Error('NO_USER');
+  }
+
+  const user = data.users.find((entry) => entry.mobile === mobile);
+  if (!user) {
+    throw new Error('NO_USER');
+  }
+
+  let nextMobile = user.mobile;
+  if (patch.mobile && patch.mobile !== user.mobile) {
+    const taken = data.users.some((entry) => entry.mobile === patch.mobile);
+    if (taken) {
+      throw new Error('PHONE_TAKEN');
+    }
+    nextMobile = patch.mobile;
+    data.currentUserMobile = nextMobile;
+  }
+
+  const updated: StoredUser = {
+    ...user,
+    name: patch.name?.trim() ?? user.name,
+    mobile: nextMobile,
+    placeName: patch.placeName !== undefined ? patch.placeName.trim() : user.placeName,
+  };
+
+  data.users = data.users.map((entry) => (entry.mobile === mobile ? updated : entry));
+  await writeAppData(data);
+  return updated;
 }

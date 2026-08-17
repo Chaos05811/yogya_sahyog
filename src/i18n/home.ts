@@ -19,9 +19,8 @@ export type HomeCopy = {
   pest: string;
   options: string;
   darkTheme: string;
-  profileSoon: string;
+  language: string;
   settingsSoon: string;
-  languageSoon: string;
   close: string;
   diagnoseMessage: string;
   moneySoon: string;
@@ -52,9 +51,8 @@ const HOME: Record<string, HomeCopy> = {
     pest: 'Pest care',
     options: 'Options',
     darkTheme: 'Dark theme',
-    profileSoon: 'Profile — coming soon',
+    language: 'Language',
     settingsSoon: 'Settings — coming soon',
-    languageSoon: 'Language — coming soon',
     close: 'Close',
     diagnoseMessage: 'Please look at this photo and make a crop plan for my field.',
     moneySoon: 'Loan, subsidy and farm money help will open here.',
@@ -83,9 +81,8 @@ const HOME: Record<string, HomeCopy> = {
     pest: 'कीट दवा',
     options: 'विकल्प',
     darkTheme: 'डार्क थीम',
-    profileSoon: 'प्रोफ़ाइल — जल्द',
+    language: 'भाषा',
     settingsSoon: 'सेटिंग — जल्द',
-    languageSoon: 'भाषा — जल्द',
     close: 'बंद करें',
     diagnoseMessage: 'इस फोटो को देखकर मेरे खेत की फसल योजना बताएं।',
     moneySoon: 'कर्ज, योजना और पैसे की मदद यहाँ खुलेगी।',
@@ -114,9 +111,8 @@ const HOME: Record<string, HomeCopy> = {
     pest: 'જીવાત દવા',
     options: 'વિકલ્પો',
     darkTheme: 'ડાર્ક થીમ',
-    profileSoon: 'પ્રોફાઇલ — જલ્દી',
+    language: 'ભાષા',
     settingsSoon: 'સેટિંગ — જલ્દી',
-    languageSoon: 'ભાષા — જલ્દી',
     close: 'બંધ કરો',
     diagnoseMessage: 'આ ફોટો જોઈને મારા ખેતરની પાક યોજના આપો.',
     moneySoon: 'લોન, યોજના અને પૈસાની મદદ અહીં ખુલશે.',

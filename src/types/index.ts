@@ -59,8 +59,9 @@ export type RootStackParamList = {
   Login: { languageId?: string };
   SignUp: { languageId?: string };
   ForgotPassword: { languageId?: string };
-  Location: undefined;
+  Location: { from?: 'profile' } | undefined;
   Home: undefined;
+  Profile: undefined;
   Plans: undefined;
   PlanDetail: { planId: string };
   AskAI:

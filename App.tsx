@@ -29,6 +29,7 @@ import { LocationSelectScreen } from './src/screens/LocationSelectScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { PlanDetailScreen } from './src/screens/PlanDetailScreen';
 import { PlansScreen } from './src/screens/PlansScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import type { RootStackParamList } from './src/types';
@@ -57,6 +58,7 @@ function AppShell() {
           <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           <Stack.Screen name="Location" component={LocationSelectScreen} />
           <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
           <Stack.Screen name="Plans" component={PlansScreen} />
           <Stack.Screen name="PlanDetail" component={PlanDetailScreen} />
           <Stack.Screen name="AskAI" component={AskAIScreen} />

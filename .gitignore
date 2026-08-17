@@ -42,3 +42,4 @@ yarn-error.*
 
 # local agent briefing (do not commit)
 kontext.md
+farmer-friendly-tips.md

@@ -16,6 +16,7 @@ const HIDDEN_ON: Array<keyof RootStackParamList> = [
   'ForgotPassword',
   'AskAI',
   'PlanDetail',
+  'Profile',
   'FinancialAdvisory',
   'HealthCheckup',
   'FertilizerAdvice',
