@@ -10,7 +10,7 @@ import { getTranslations } from '../auth/data/auth-translations';
 import { FontSize } from '../auth/constants/theme';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import type { ThemeColors } from '../theme/colors';
-import { loginUser } from '../services/userStore';
+import { loginWithMobile } from '../services/firebaseAuth';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
@@ -60,7 +60,7 @@ export function LoginScreen({ navigation, route }: Props) {
 
     setLoading(true);
     try {
-      await loginUser(mobile, password);
+      await loginWithMobile(mobile, password, languageId);
       navigation.reset({
         index: 0,
         routes: [{ name: 'Home' }],

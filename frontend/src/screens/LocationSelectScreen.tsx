@@ -18,6 +18,7 @@ import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from 'react-nativ
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getLocationCopy } from '../i18n/location';
+import { saveLandSelectionRemote } from '../services/farmerProfile';
 import { getLanguageId, saveCurrentUserLocation } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
@@ -405,7 +406,9 @@ export function LocationSelectScreen({ navigation, route }: Props) {
 
     setIsSaving(true);
     try {
-      await persistSelection(payloadFrom(deviceLocationRef.current, landsRef.current), true);
+      const payload = payloadFrom(deviceLocationRef.current, landsRef.current);
+      await persistSelection(payload, true);
+      await saveLandSelectionRemote(payload);
       if (fromProfile) {
         navigation.goBack();
       } else {
@@ -430,14 +433,16 @@ export function LocationSelectScreen({ navigation, route }: Props) {
         return;
       }
 
-      await persistSelection({
+      const payload = {
         savedAt: new Date().toISOString(),
         deviceLocation: location,
         lands: null,
         totalAreaAcres: null,
         totalAreaHectares: null,
         hasLandArea: false,
-      }, true);
+      };
+      await persistSelection(payload, true);
+      await saveLandSelectionRemote(payload);
       if (fromProfile) {
         navigation.goBack();
       } else {

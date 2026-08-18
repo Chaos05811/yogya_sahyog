@@ -11,7 +11,8 @@ import { getTranslations } from '../auth/data/auth-translations';
 import { FontSize } from '../auth/constants/theme';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import type { ThemeColors } from '../theme/colors';
-import { registerUser } from '../services/userStore';
+import { signUpWithMobile } from '../services/firebaseAuth';
+import { createFarmerProfile } from '../services/farmerProfile';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
@@ -70,7 +71,8 @@ export function SignUpScreen({ navigation, route }: Props) {
 
     setLoading(true);
     try {
-      await registerUser({ name, mobile, password, languageId });
+      await signUpWithMobile({ name, mobile, password, languageId });
+      await createFarmerProfile({ name, phone_no: mobile });
       navigation.replace('Location');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not create account.';

@@ -13,6 +13,7 @@ export type StoredUser = {
   hasCompletedLocation: boolean;
   location: SavedLandSelection | null;
   placeName?: string;
+  uuid?: string;
 };
 
 export type AppDataFile = {
@@ -127,6 +128,24 @@ export async function getCurrentUser(): Promise<StoredUser | null> {
     return null;
   }
   return data.users.find((user) => user.mobile === data.currentUserMobile) ?? null;
+}
+
+export async function getCurrentUserUuid(): Promise<string | null> {
+  const user = await getCurrentUser();
+  return user?.uuid ?? null;
+}
+
+export async function saveCurrentUserUuid(uuid: string): Promise<void> {
+  const data = await readAppData();
+  const mobile = data.currentUserMobile;
+  if (!mobile) {
+    return;
+  }
+
+  data.users = data.users.map((user) =>
+    user.mobile === mobile ? { ...user, uuid } : user,
+  );
+  await writeAppData(data);
 }
 
 export async function saveCurrentUserLocation(
