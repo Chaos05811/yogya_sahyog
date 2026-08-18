@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "302044134012",
+    "project_id": "yogya-7b688",
+    "storage_bucket": "yogya-7b688.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:302044134012:android:8b5714b7ea05808126e7f9",
+        "android_client_info": {
+          "package_name": "com.yogya.sahyog"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUdeMuQo6W7i7jW_z3ha1t_2ZMgfsIzXg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

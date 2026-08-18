@@ -16,7 +16,8 @@
       "bundleIdentifier": "com.yogyasahyog.app"
     },
     "android": {
-      "package": "com.yogyasahyog.app",
+      "package": "com.yogya.sahyog",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F4F7F6",
         "foregroundImage": "./assets/android-icon-foreground.png",

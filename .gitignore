@@ -31,6 +31,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -39,6 +40,13 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+frontend/ios
+frontend/android
+
+# Firebase Admin credentials — never commit
+backend/serviceAccount.json
+**/serviceAccount*.json
+backend/.env
 
 # local agent briefing (do not commit)
 kontext.md

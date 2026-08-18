@@ -22,7 +22,8 @@ import { PLACEHOLDER_USER_NAME } from '../constants/app';
 import { getHomeCopy } from '../i18n/home';
 import { coordFromLandSelection, getSavedLandSelection } from '../services/savedLocation';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
-import { getCurrentUser, getLanguageId, logoutCurrentUser } from '../services/userStore';
+import { getSessionUser, logoutSession } from '../services/firebaseAuth';
+import { getLanguageId } from '../services/userStore';
 import { fetchWeather } from '../services/weather';
 import { spacing } from '../theme/spacing';
 import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
@@ -68,7 +69,7 @@ export function HomeScreen({ navigation }: Props) {
         const coord = coordFromLandSelection(savedLand);
         const [nextWeather, user, lang] = await Promise.all([
           fetchWeather(coord),
-          getCurrentUser(),
+          getSessionUser(),
           getLanguageId(),
         ]);
         if (active) {
@@ -280,7 +281,7 @@ export function HomeScreen({ navigation }: Props) {
                     style: 'destructive',
                     onPress: async () => {
                       setMenuOpen(false);
-                      await logoutCurrentUser();
+                      await logoutSession();
                       navigation.reset({
                         index: 0,
                         routes: [{ name: 'Login', params: { languageId } }],
