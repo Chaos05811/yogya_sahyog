@@ -6,7 +6,7 @@ import {
   Text,
   StyleSheet,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import BackgroundAnimation from '../auth/components/select-language/BackgroundAnimation';
@@ -23,6 +23,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'LanguageSelect'>;
 export function LanguageSelectScreen({ navigation }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
 
   async function handleContinue() {
     if (!selectedId) {
@@ -35,7 +36,7 @@ export function LanguageSelectScreen({ navigation }: Props) {
   const selectedLanguage = LANGUAGES.find((lang) => lang.id === selectedId);
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <BackgroundAnimation />
 
       <ScrollView
@@ -58,7 +59,7 @@ export function LanguageSelectScreen({ navigation }: Props) {
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 16 }]}>
         <TouchableOpacity
           style={[styles.continueButton, !selectedId && styles.continueButtonDisabled]}
           onPress={handleContinue}
@@ -103,8 +104,7 @@ const makeStyles = (colors: ThemeColors) =>
   },
   footer: {
     paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 24,
+    paddingTop: 16,
     backgroundColor: colors.background,
     borderTopWidth: 1,
     borderTopColor: colors.border,

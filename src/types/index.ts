@@ -36,8 +36,10 @@ export type FarmPlan = {
   season?: string;
 };
 
+export type WeatherDayKey = 'today' | 'tomorrow' | 'day3';
+
 export type WeatherDay = {
-  dayLabel: string;
+  dayKey: WeatherDayKey;
   highC: number;
   lowC: number;
   rainChance: number;

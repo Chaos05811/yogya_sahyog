@@ -4,6 +4,8 @@ import {
   Text,
   StyleSheet,
   AccessibilityRole,
+  StyleProp,
+  ViewStyle,
 } from 'react-native';
 import type { Language } from '../../constants/languages';
 import GlowCard from '../GlowCard';
@@ -14,9 +16,10 @@ type Props = {
   language: Language;
   selected: boolean;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
 };
 
-export default function LanguageCard({ language, selected, onPress }: Props) {
+export default function LanguageCard({ language, selected, onPress, style }: Props) {
   const styles = useThemedStyles(makeStyles);
 
   return (
@@ -25,6 +28,7 @@ export default function LanguageCard({ language, selected, onPress }: Props) {
       selected={selected}
       onPress={onPress}
       borderRadius={16}
+      style={style}
       accessibilityRole={'radio' as AccessibilityRole}
       accessibilityLabel={language.nativeLabel}
       accessibilityState={{ checked: selected }}
@@ -55,8 +59,9 @@ const makeStyles = (colors: ThemeColors) =>
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 18,
+    paddingHorizontal: 22,
+    paddingVertical: 20,
+    minHeight: 72,
   },
   labelGroup: {
     flex: 1,

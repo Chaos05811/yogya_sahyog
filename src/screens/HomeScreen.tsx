@@ -3,7 +3,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import {
   Alert,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -15,14 +14,15 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import * as ImagePicker from 'expo-image-picker';
 
 import { WeatherCard } from '../components/WeatherCard';
+import { ChangeLanguageModal } from '../components/ChangeLanguageModal';
+import { PhotoSourceSheet, type PhotoCaptureCopy } from '../components/PhotoCapture';
 import { PLACEHOLDER_USER_NAME } from '../constants/app';
-import { LANGUAGES } from '../auth/constants/languages';
 import { getHomeCopy } from '../i18n/home';
 import { coordFromLandSelection, getSavedLandSelection } from '../services/savedLocation';
-import { getCurrentUser, getLanguageId, saveLanguageId } from '../services/userStore';
+import { pickPhoto, type PhotoSource } from '../services/photoPicker';
+import { getCurrentUser, getLanguageId, logoutCurrentUser } from '../services/userStore';
 import { fetchWeather } from '../services/weather';
 import { spacing } from '../theme/spacing';
 import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
@@ -42,11 +42,22 @@ export function HomeScreen({ navigation }: Props) {
   const [userName, setUserName] = useState(PLACEHOLDER_USER_NAME);
   const [languageId, setLanguageId] = useState('en');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
-  const [previewUri, setPreviewUri] = useState<string | null>(null);
   const initial = userName.trim().charAt(0).toUpperCase() || 'Y';
   const copy = getHomeCopy(languageId);
   const isIndic = languageId === 'hi' || languageId === 'gu';
+  const photoCopy: PhotoCaptureCopy = {
+    camera: copy.camera,
+    gallery: copy.gallery,
+    cancel: copy.cancel,
+    photoSourceTitle: copy.photoSourceTitle,
+    photoSourceLede: copy.photoSourceLede,
+    retake: copy.retake,
+    ok: copy.ok,
+    back: copy.back,
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -76,39 +87,29 @@ export function HomeScreen({ navigation }: Props) {
     }, []),
   );
 
-  async function openCamera() {
-    try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert(copy.cameraDeniedTitle, copy.cameraDeniedBody);
+  function capturePhoto(source: PhotoSource) {
+    setSourceOpen(false);
+    setTimeout(async () => {
+      const result = await pickPhoto(source);
+      if (result.ok) {
+        navigation.navigate('AskAI', {
+          intent: 'diagnose',
+          imageUri: result.uri,
+          prompt: copy.diagnoseMessage,
+        });
         return;
       }
-
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        setPreviewUri(result.assets[0].uri);
+      if (result.reason === 'denied') {
+        Alert.alert(
+          source === 'camera' ? copy.cameraDeniedTitle : copy.galleryDeniedTitle,
+          source === 'camera' ? copy.cameraDeniedBody : copy.galleryDeniedBody,
+        );
+        return;
       }
-    } catch {
-      Alert.alert(copy.cameraError);
-    }
-  }
-
-  function sendPhotoToAskAI() {
-    if (!previewUri) {
-      return;
-    }
-    const imageUri = previewUri;
-    setPreviewUri(null);
-    navigation.navigate('AskAI', {
-      intent: 'diagnose',
-      imageUri,
-      prompt: copy.diagnoseMessage,
-    });
+      if (result.reason === 'failed') {
+        Alert.alert(copy.cameraError);
+      }
+    }, 280);
   }
 
   const quickActions: Array<{
@@ -165,7 +166,7 @@ export function HomeScreen({ navigation }: Props) {
             </Pressable>
           </View>
 
-          {weather ? <WeatherCard weather={weather} /> : <View style={styles.weatherPlaceholder} />}
+          {weather ? <WeatherCard weather={weather} languageId={languageId} /> : <View style={styles.weatherPlaceholder} />}
 
           <View style={styles.getPlanCard}>
             <Text style={styles.getPlanTitle}>{copy.getPlanTitle}</Text>
@@ -183,25 +184,22 @@ export function HomeScreen({ navigation }: Props) {
               <Ionicons name="chevron-forward" size={16} color={colors.mutedSage} />
               <View style={styles.step}>
                 <View style={styles.stepIconBox}>
-                  <Ionicons name="phone-portrait-outline" size={22} color={colors.text} />
-                  <View style={styles.stepBadge}>
-                    <Ionicons name="checkmark" size={10} color={colors.onPrimary} />
-                  </View>
+                  <Ionicons name="cloud-upload-outline" size={22} color={colors.text} />
                 </View>
-                <Text style={styles.stepLabel}>{copy.stepSeePlan}</Text>
+                <Text style={styles.stepLabel}>{copy.stepUpload}</Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={colors.mutedSage} />
               <View style={styles.step}>
                 <View style={styles.stepIconBox}>
-                  <Ionicons name="leaf-outline" size={24} color={colors.primary} />
+                  <Ionicons name="pulse-outline" size={24} color={colors.primary} />
                 </View>
-                <Text style={styles.stepLabel}>{copy.stepFollow}</Text>
+                <Text style={styles.stepLabel}>{copy.stepAnalysis}</Text>
               </View>
             </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={copy.takePicture}
-              onPress={openCamera}
+              onPress={() => setSourceOpen(true)}
               style={({ pressed }) => [styles.takePhotoBtn, pressed && styles.takePhotoBtnPressed]}
             >
               <Text style={styles.takePhotoText}>{copy.takePicture}</Text>
@@ -259,29 +257,42 @@ export function HomeScreen({ navigation }: Props) {
                 accessibilityLabel={copy.darkTheme}
               />
             </View>
-            <Text style={styles.langHeading}>{copy.language}</Text>
-            {LANGUAGES.map((lang) => {
-              const selected = languageId === lang.id;
-              return (
-                <Pressable
-                  key={lang.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={async () => {
-                    await saveLanguageId(lang.id);
-                    setLanguageId(lang.id);
-                    setMenuOpen(false);
-                  }}
-                  style={styles.langRow}
-                >
-                  <Text style={[styles.langText, selected && styles.langTextSelected]}>
-                    {lang.nativeLabel}
-                  </Text>
-                  {selected ? <Ionicons name="checkmark" size={18} color={colors.primary} /> : null}
-                </Pressable>
-              );
-            })}
-            <Text style={styles.menuItem}>{copy.settingsSoon}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.changeLanguage}
+              onPress={() => {
+                setMenuOpen(false);
+                setTimeout(() => setLanguageOpen(true), 220);
+              }}
+              style={styles.optionRow}
+            >
+              <Text style={styles.themeLabel}>{copy.changeLanguage}</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.logout}
+              onPress={() => {
+                Alert.alert(copy.logoutTitle, copy.logoutBody, [
+                  { text: copy.cancel, style: 'cancel' },
+                  {
+                    text: copy.logout,
+                    style: 'destructive',
+                    onPress: async () => {
+                      setMenuOpen(false);
+                      await logoutCurrentUser();
+                      navigation.reset({
+                        index: 0,
+                        routes: [{ name: 'Login', params: { languageId } }],
+                      });
+                    },
+                  },
+                ]);
+              }}
+              style={styles.optionRow}
+            >
+              <Text style={styles.logoutLabel}>{copy.logout}</Text>
+            </Pressable>
             <Pressable onPress={() => setMenuOpen(false)} style={styles.menuClose}>
               <Text style={styles.menuCloseText}>{copy.close}</Text>
             </Pressable>
@@ -289,33 +300,19 @@ export function HomeScreen({ navigation }: Props) {
         </Pressable>
       </Modal>
 
-      <Modal visible={Boolean(previewUri)} transparent animationType="fade" onRequestClose={() => setPreviewUri(null)}>
-        <View style={styles.previewBackdrop}>
-          <View style={styles.previewSheet}>
-            {previewUri ? (
-              <Image source={{ uri: previewUri }} style={styles.previewImage} resizeMode="cover" />
-            ) : null}
-            <View style={styles.previewActions}>
-              <Pressable
-                onPress={openCamera}
-                style={styles.previewSecondary}
-                accessibilityRole="button"
-                accessibilityLabel={copy.retake}
-              >
-                <Text style={styles.previewSecondaryText}>{copy.retake}</Text>
-              </Pressable>
-              <Pressable
-                onPress={sendPhotoToAskAI}
-                style={styles.previewPrimary}
-                accessibilityRole="button"
-                accessibilityLabel={copy.looksGood}
-              >
-                <Text style={styles.previewPrimaryText}>{copy.looksGood}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ChangeLanguageModal
+        visible={languageOpen}
+        languageId={languageId}
+        onClose={() => setLanguageOpen(false)}
+        onChanged={setLanguageId}
+      />
+
+      <PhotoSourceSheet
+        visible={sourceOpen}
+        copy={photoCopy}
+        onClose={() => setSourceOpen(false)}
+        onPick={capturePhoto}
+      />
     </View>
   );
 }
@@ -430,7 +427,8 @@ const makeStyles = (colors: ThemeColors) =>
   getPlanTitle: {
     color: colors.text,
     fontFamily: fonts.bold,
-    fontSize: 22,
+    fontSize: 20,
+    lineHeight: 26,
     marginBottom: spacing.md,
   },
   stepsRow: {
@@ -482,17 +480,6 @@ const makeStyles = (colors: ThemeColors) =>
     borderBottomWidth: 2,
     borderRightWidth: 2,
   },
-  stepBadge: {
-    position: 'absolute',
-    right: 8,
-    bottom: 8,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   stepLabel: {
     color: colors.text,
     fontFamily: fonts.medium,
@@ -530,56 +517,6 @@ const makeStyles = (colors: ThemeColors) =>
     color: colors.primary,
     fontFamily: fonts.semibold,
     fontSize: 16,
-  },
-  previewBackdrop: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.screen,
-  },
-  previewSheet: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  previewImage: {
-    width: '100%',
-    height: 320,
-    backgroundColor: colors.paleSage,
-  },
-  previewActions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  previewSecondary: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewSecondaryText: {
-    color: colors.text,
-    fontFamily: fonts.semibold,
-    fontSize: 15,
-  },
-  previewPrimary: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 14,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewPrimaryText: {
-    color: colors.onPrimary,
-    fontFamily: fonts.bold,
-    fontSize: 15,
   },
   quickBlock: {
     marginTop: 80,
@@ -644,29 +581,7 @@ const makeStyles = (colors: ThemeColors) =>
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.card,
-    width: 268,
-  },
-  langHeading: {
-    color: colors.secondary,
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  langRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 40,
-  },
-  langText: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 15,
-  },
-  langTextSelected: {
-    color: colors.primary,
-    fontFamily: fonts.semibold,
+    width: 240,
   },
   themeRow: {
     flexDirection: 'row',
@@ -680,17 +595,23 @@ const makeStyles = (colors: ThemeColors) =>
     fontFamily: fonts.semibold,
     fontSize: 15,
   },
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    marginBottom: spacing.xs,
+  },
+  logoutLabel: {
+    color: colors.error,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+  },
   menuTitle: {
     color: colors.text,
     fontFamily: fonts.semibold,
     fontSize: 16,
     marginBottom: spacing.md,
-  },
-  menuItem: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 15,
-    paddingVertical: spacing.compact,
   },
   menuClose: {
     marginTop: spacing.sm,

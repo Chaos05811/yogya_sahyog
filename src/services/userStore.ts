@@ -114,6 +114,13 @@ export async function loginUser(mobile: string, password: string): Promise<Store
   return user;
 }
 
+export async function logoutCurrentUser(): Promise<void> {
+  const data = await readAppData();
+  data.currentUserMobile = null;
+  await writeAppData(data);
+  await AsyncStorage.removeItem(LAND_STORAGE_KEY);
+}
+
 export async function getCurrentUser(): Promise<StoredUser | null> {
   const data = await readAppData();
   if (!data.currentUserMobile) {

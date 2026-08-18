@@ -12,8 +12,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 
+import { PhotoSourceSheet, type PhotoCaptureCopy } from '../components/PhotoCapture';
 import { BackgroundDecoration } from '../components/chat/BackgroundDecoration';
 import { ChatBubble } from '../components/chat/ChatBubble';
 import { ChatComposer } from '../components/chat/ChatComposer';
@@ -22,7 +22,10 @@ import { ListeningStatus } from '../components/chat/ListeningStatus';
 import { RecentChatsDrawer } from '../components/chat/RecentChatsDrawer';
 import { SelectedImagePreview } from '../components/chat/SelectedImagePreview';
 import { SuggestionChips } from '../components/chat/SuggestionChips';
+import { getHomeCopy } from '../i18n/home';
 import { loadRecentChats, saveRecentChats, SEED_CONVERSATIONS } from '../services/chatStorage';
+import { pickPhoto, type PhotoSource } from '../services/photoPicker';
+import { getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
@@ -50,8 +53,14 @@ export function AskAIScreen({ navigation, route }: Props) {
   const [inputText, setInputText] = useState('');
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
+  const [languageId, setLanguageId] = useState('en');
+  const [sourceOpen, setSourceOpen] = useState(false);
 
   const scrollViewRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    getLanguageId().then(setLanguageId);
+  }, []);
 
   // Load saved recent chats from AsyncStorage on mount
   useEffect(() => {
@@ -130,31 +139,41 @@ export function AskAIScreen({ navigation, route }: Props) {
     conversations.find((c) => c.id === activeConversationId) || conversations[0];
 
   const currentMessages = activeConversation?.messages ?? [];
+  const homeCopy = getHomeCopy(languageId);
+  const photoCopy: PhotoCaptureCopy = {
+    camera: homeCopy.camera,
+    gallery: homeCopy.gallery,
+    cancel: homeCopy.cancel,
+    photoSourceTitle: homeCopy.photoSourceTitle,
+    photoSourceLede: homeCopy.photoSourceLede,
+    retake: homeCopy.retake,
+    ok: homeCopy.ok,
+    back: homeCopy.back,
+  };
 
-  const handleAttachImage = async () => {
-    try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
+  const capturePhoto = (source: PhotoSource) => {
+    setSourceOpen(false);
+    setTimeout(async () => {
+      const result = await pickPhoto(source);
+      if (result.ok) {
+        setSelectedImageUri(result.uri);
+        return;
+      }
+      if (result.reason === 'denied') {
         Alert.alert(
-          'Permission Required',
-          'Please allow access to your media library to select a crop image.',
-          [{ text: 'OK' }]
+          source === 'camera' ? homeCopy.cameraDeniedTitle : homeCopy.galleryDeniedTitle,
+          source === 'camera' ? homeCopy.cameraDeniedBody : homeCopy.galleryDeniedBody,
         );
         return;
       }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets && result.assets[0]?.uri) {
-        setSelectedImageUri(result.assets[0].uri);
+      if (result.reason === 'failed') {
+        Alert.alert(homeCopy.cameraError);
       }
-    } catch (error) {
-      Alert.alert('Error', 'Could not access image library. Please try again.');
-    }
+    }, 280);
+  };
+
+  const handleAttachImage = () => {
+    setSourceOpen(true);
   };
 
   const updateConversationState = (
@@ -411,6 +430,13 @@ export function AskAIScreen({ navigation, route }: Props) {
         onSelectConversation={handleSelectConversation}
         onDeleteConversation={handleDeleteConversation}
         onNewConversation={handleNewConversation}
+      />
+
+      <PhotoSourceSheet
+        visible={sourceOpen}
+        copy={photoCopy}
+        onClose={() => setSourceOpen(false)}
+        onPick={capturePhoto}
       />
     </SafeAreaView>
   );

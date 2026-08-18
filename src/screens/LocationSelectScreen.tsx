@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
@@ -14,12 +15,14 @@ import {
   View,
 } from 'react-native';
 import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { saveCurrentUserLocation } from '../services/userStore';
+import { getLocationCopy } from '../i18n/location';
+import { getLanguageId, saveCurrentUserLocation } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { spacing } from '../theme/spacing';
+import { fonts } from '../theme/typography';
 import type { Coord, LandPlot, RootStackParamList, SavedLandSelection } from '../types';
 import {
   formatAcres,
@@ -80,6 +83,8 @@ export function LocationSelectScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const [step, setStep] = useState<'choose' | 'draw'>(fromProfile ? 'draw' : 'choose');
+  const [languageId, setLanguageId] = useState('en');
   const mapRef = useRef<MapView>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDrawingRef = useRef(false);
@@ -99,6 +104,14 @@ export function LocationSelectScreen({ navigation, route }: Props) {
   const [lands, setLands] = useState<LandPlot[]>([]);
 
   useEffect(() => {
+    getLanguageId().then(setLanguageId);
+  }, []);
+
+  useEffect(() => {
+    if (step !== 'draw') {
+      return;
+    }
+
     requestAndCenterGps(false);
 
     return () => {
@@ -106,7 +119,9 @@ export function LocationSelectScreen({ navigation, route }: Props) {
         clearTimeout(searchTimer.current);
       }
     };
-  }, []);
+    // GPS is requested whenever the farmer opens the map step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   async function persistSelection(payload: SavedLandSelection, completed = false) {
     await saveCurrentUserLocation(payload, { completed });
@@ -378,13 +393,13 @@ export function LocationSelectScreen({ navigation, route }: Props) {
     if (isDrawingRef.current) {
       Alert.alert(
         'Finish your land first',
-        'Tap your first point again to close the field, or tap GPS only if you do not want to mark land.',
+        'Tap your first point again to close the field.',
       );
       return;
     }
 
     if (landsRef.current.length === 0) {
-      Alert.alert('Select your land', 'Mark at least one field, then tap OK. Or use GPS only.');
+      Alert.alert('Select your land', 'Mark at least one field, then tap OK.');
       return;
     }
 
@@ -435,7 +450,59 @@ export function LocationSelectScreen({ navigation, route }: Props) {
     }
   }
 
+  const locCopy = getLocationCopy(languageId);
   const drawingLine = currentPoints.length > 1 ? currentPoints : [];
+  const drawLabel = isDrawing
+    ? locCopy.drawing
+    : lands.length > 0
+      ? locCopy.drawAnotherLand
+      : locCopy.drawLand;
+
+  if (step === 'choose') {
+    return (
+      <View style={styles.chooseScreen}>
+        <View pointerEvents="none" style={styles.chooseBlob} />
+        <SafeAreaView style={styles.chooseSafe}>
+          <View style={styles.chooseHeader}>
+            <Text style={styles.chooseTitle}>{locCopy.title}</Text>
+            <Text style={styles.chooseLede}>{locCopy.lede}</Text>
+          </View>
+
+          <View style={styles.chooseActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={locCopy.gpsOnly}
+              onPress={handleGpsOnly}
+              disabled={isSaving}
+              style={styles.choosePrimary}
+            >
+              {isSaving || gpsLoading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <>
+                  <Ionicons name="navigate-outline" size={22} color="#FFFFFF" />
+                  <Text style={styles.choosePrimaryText}>{locCopy.gpsOnly}</Text>
+                </>
+              )}
+            </Pressable>
+            <Text style={styles.chooseHint}>{locCopy.gpsOnlyHint}</Text>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={locCopy.markLand}
+              onPress={() => setStep('draw')}
+              disabled={isSaving}
+              style={styles.chooseSecondary}
+            >
+              <Ionicons name="map-outline" size={22} color={colors.primary} />
+              <Text style={styles.chooseSecondaryText}>{locCopy.markLand}</Text>
+            </Pressable>
+            <Text style={styles.chooseHint}>{locCopy.markLandHint}</Text>
+          </View>
+        </SafeAreaView>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -487,15 +554,31 @@ export function LocationSelectScreen({ navigation, route }: Props) {
         pointerEvents="box-none"
         style={[styles.topChrome, { top: insets.top + 8 }]}
       >
-        <TextInput
-          value={searchText}
-          onChangeText={onSearchChange}
-          onSubmitEditing={searchOnSubmit}
-          placeholder="Search city or location in India..."
-          placeholderTextColor={colors.textMuted}
-          style={styles.searchInput}
-          returnKeyType="search"
-        />
+        <View style={styles.searchRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={locCopy.back}
+            onPress={() => {
+              if (fromProfile) {
+                navigation.goBack();
+                return;
+              }
+              setStep('choose');
+            }}
+            style={styles.mapBackBtn}
+          >
+            <Ionicons name="chevron-back" size={22} color={colors.primary} />
+          </Pressable>
+          <TextInput
+            value={searchText}
+            onChangeText={onSearchChange}
+            onSubmitEditing={searchOnSubmit}
+            placeholder="Search city or location in India..."
+            placeholderTextColor={colors.textMuted}
+            style={styles.searchInput}
+            returnKeyType="search"
+          />
+        </View>
         {searchHits.length > 0 ? (
           <View style={styles.searchList}>
             {searchHits.map((hit) => (
@@ -520,18 +603,11 @@ export function LocationSelectScreen({ navigation, route }: Props) {
             {gpsLoading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.toolButtonText}>Use GPS</Text>
+              <Text style={styles.toolButtonText}>{locCopy.useGps}</Text>
             )}
           </Pressable>
-          <Pressable
-            onPress={startDrawing}
-            style={[styles.toolButton, isDrawing && styles.toolButtonActive]}
-            accessibilityRole="button"
-          >
-            <Text style={styles.toolButtonText}>{isDrawing ? 'Drawing...' : 'Draw land'}</Text>
-          </Pressable>
           <Pressable onPress={clearAll} style={[styles.toolButton, styles.clearButton]}>
-            <Text style={styles.toolButtonText}>Clear</Text>
+            <Text style={styles.toolButtonText}>{locCopy.clear}</Text>
           </Pressable>
         </View>
 
@@ -546,14 +622,14 @@ export function LocationSelectScreen({ navigation, route }: Props) {
 
       <View style={[styles.bottomCard, { bottom: Math.max(insets.bottom, 10) }]}>
         <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total area</Text>
+          <Text style={styles.totalLabel}>{locCopy.totalArea}</Text>
           <Text style={styles.totalValue}>{formatAcres(totalAreaAcres)}</Text>
         </View>
         <Text style={styles.hectareText}>{totalAreaHectares.toFixed(2)} hectares</Text>
 
         <ScrollView style={styles.landList} nestedScrollEnabled>
           {lands.length === 0 ? (
-            <Text style={styles.emptyText}>No land selected yet. Draw one or more fields.</Text>
+            <Text style={styles.emptyText}>{locCopy.noLand}</Text>
           ) : (
             lands.map((land, index) => (
               <View key={land.id} style={styles.landRow}>
@@ -569,28 +645,27 @@ export function LocationSelectScreen({ navigation, route }: Props) {
         </ScrollView>
 
         <Pressable
+          onPress={startDrawing}
+          disabled={isDrawing}
+          style={[styles.drawLandButton, isDrawing && styles.drawLandButtonActive]}
+          accessibilityRole="button"
+          accessibilityLabel={drawLabel}
+        >
+          <Text style={styles.drawLandText}>{drawLabel}</Text>
+        </Pressable>
+        <Pressable
           onPress={handleOk}
           disabled={isSaving}
           style={[styles.okButton, lands.length === 0 && styles.okButtonDisabled]}
           accessibilityRole="button"
-          accessibilityLabel="OK"
+          accessibilityLabel={locCopy.ok}
         >
           {isSaving ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Text style={styles.okText}>OK</Text>
+            <Text style={styles.okText}>{locCopy.ok}</Text>
           )}
         </Pressable>
-        <Pressable
-          onPress={handleGpsOnly}
-          disabled={isSaving}
-          style={styles.gpsOnlyButton}
-          accessibilityRole="button"
-          accessibilityLabel="GPS only"
-        >
-          <Text style={styles.gpsOnlyText}>GPS only</Text>
-        </Pressable>
-        <Text style={styles.gpsOnlyHint}>No land to mark? GPS only saves your location.</Text>
       </View>
     </View>
   );
@@ -610,7 +685,23 @@ const makeStyles = (colors: ThemeColors) =>
     left: 12,
     right: 12,
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  mapBackBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   searchInput: {
+    flex: 1,
     backgroundColor: colors.surface,
     borderRadius: 10,
     paddingHorizontal: spacing.md,
@@ -725,8 +816,8 @@ const makeStyles = (colors: ThemeColors) =>
     marginBottom: spacing.sm,
   },
   landList: {
-    maxHeight: 120,
-    marginBottom: spacing.md,
+    maxHeight: 72,
+    marginBottom: spacing.sm,
   },
   emptyText: {
     color: colors.textMuted,
@@ -751,6 +842,24 @@ const makeStyles = (colors: ThemeColors) =>
     color: '#B45309',
     fontWeight: '700',
   },
+  drawLandButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 14,
+    minHeight: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  drawLandButtonActive: {
+    backgroundColor: colors.primaryDark,
+  },
+  drawLandText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontFamily: fonts.bold,
+    letterSpacing: 0.3,
+  },
   okButton: {
     backgroundColor: colors.primary,
     borderRadius: 12,
@@ -767,25 +876,92 @@ const makeStyles = (colors: ThemeColors) =>
     fontWeight: '800',
     letterSpacing: 1,
   },
-  gpsOnlyButton: {
-    marginTop: spacing.sm,
-    borderRadius: 12,
-    minHeight: 46,
+  chooseScreen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  chooseBlob: {
+    position: 'absolute',
+    top: -40,
+    right: -50,
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: colors.paleSage,
+    opacity: 0.8,
+  },
+  chooseSafe: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+  },
+  chooseHeader: {
+    position: 'absolute',
+    top: '22%',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  chooseTitle: {
+    color: colors.text,
+    fontFamily: fonts.serif,
+    fontSize: 32,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  chooseLede: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'center',
+  },
+  chooseActions: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  choosePrimary: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
+    minHeight: 58,
+    borderRadius: 16,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.lg,
+  },
+  choosePrimaryText: {
+    color: '#FFFFFF',
+    fontFamily: fonts.bold,
+    fontSize: 18,
+  },
+  chooseSecondary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: 58,
+    borderRadius: 16,
     borderWidth: 2,
     borderColor: colors.primary,
     backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
   },
-  gpsOnlyText: {
+  chooseSecondaryText: {
     color: colors.primary,
-    fontSize: 16,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
+    fontSize: 18,
   },
-  gpsOnlyHint: {
-    marginTop: 6,
+  chooseHint: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: 'center',
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
 });

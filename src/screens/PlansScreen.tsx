@@ -84,7 +84,6 @@ export function PlansScreen({ navigation }: Props) {
             <Ionicons name="chevron-back" size={22} color={colors.primary} />
           </Pressable>
           <Text style={styles.topTitle}>All plans</Text>
-          <View style={styles.backBtn} />
         </View>
 
         <ScrollView
@@ -104,12 +103,7 @@ export function PlansScreen({ navigation }: Props) {
                 onPress={() => navigation.navigate('PlanDetail', { planId: current.id })}
               />
             </>
-          ) : (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No plan yet</Text>
-              <Text style={styles.cardBody}>Use the plus button to create a plan with Ask AI.</Text>
-            </View>
-          )}
+          ) : null}
 
           {others.length > 0 ? (
             <>
@@ -151,9 +145,10 @@ const makeStyles = (colors: ThemeColors) =>
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     paddingHorizontal: spacing.screen,
     paddingVertical: spacing.sm,
+    gap: spacing.md,
   },
   backBtn: {
     width: 44,
@@ -169,6 +164,7 @@ const makeStyles = (colors: ThemeColors) =>
     color: colors.primary,
     fontFamily: fonts.semibold,
     fontSize: 16,
+    flex: 1,
   },
   content: {
     paddingHorizontal: spacing.screen,
@@ -246,18 +242,5 @@ const makeStyles = (colors: ThemeColors) =>
     fontFamily: fonts.body,
     fontSize: 14,
     lineHeight: 21,
-  },
-  emptyCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-    padding: spacing.card,
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    marginBottom: spacing.xs,
   },
 });

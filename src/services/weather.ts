@@ -14,19 +14,19 @@ function dummyFromCoord(coord: Coord) {
     rainfallProbability,
     forecast: [
       {
-        dayLabel: 'Today',
+        dayKey: 'today' as const,
         highC: temperatureC + 2,
         lowC: temperatureC - 5,
         rainChance: rainfallProbability,
       },
       {
-        dayLabel: 'Tomorrow',
+        dayKey: 'tomorrow' as const,
         highC: temperatureC + 1,
         lowC: temperatureC - 4,
         rainChance: Math.min(90, rainfallProbability + 7),
       },
       {
-        dayLabel: 'Day 3',
+        dayKey: 'day3' as const,
         highC: temperatureC - 1,
         lowC: temperatureC - 6,
         rainChance: Math.max(5, rainfallProbability - 12),

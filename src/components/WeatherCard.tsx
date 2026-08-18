@@ -1,44 +1,61 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { getWeatherCopy } from '../i18n/weather';
 import { spacing } from '../theme/spacing';
 import { fonts } from '../theme/typography';
 import type { ThemeColors } from '../theme/colors';
 import { useThemedStyles } from '../theme/ThemeProvider';
-import type { WeatherSnapshot } from '../types';
+import type { WeatherDayKey, WeatherSnapshot } from '../types';
 
 type WeatherCardProps = {
   weather: WeatherSnapshot;
+  languageId: string;
 };
 
-export function WeatherCard({ weather }: WeatherCardProps) {
+function dayLabel(key: WeatherDayKey, languageId: string): string {
+  const copy = getWeatherCopy(languageId);
+  if (key === 'today') {
+    return copy.today;
+  }
+  if (key === 'tomorrow') {
+    return copy.tomorrow;
+  }
+  return copy.day3;
+}
+
+export function WeatherCard({ weather, languageId }: WeatherCardProps) {
   const styles = useThemedStyles(makeStyles);
+  const copy = getWeatherCopy(languageId);
+  const place = weather.locationName === 'Your farm' ? copy.yourFarm : weather.locationName;
 
   return (
     <View style={styles.card}>
-      <Text style={styles.kicker}>Weather</Text>
-      <Text style={styles.place}>{weather.locationName}</Text>
+      <Text style={styles.kicker}>{copy.weather}</Text>
+      <Text style={styles.place}>{place}</Text>
       <Text style={styles.temp}>{weather.temperatureC}°C</Text>
 
       <View style={styles.statsRow}>
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>Humidity</Text>
+          <Text style={styles.statLabel}>{copy.humidity}</Text>
           <Text style={styles.statValue}>{weather.humidityPercent}%</Text>
         </View>
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>Rain chance</Text>
+          <Text style={styles.statLabel}>{copy.rainChance}</Text>
           <Text style={styles.statValue}>{weather.rainfallProbability}%</Text>
         </View>
       </View>
 
-      <Text style={styles.forecastTitle}>Next 3 days</Text>
+      <Text style={styles.forecastTitle}>{copy.nextDays}</Text>
       <View style={styles.forecastRow}>
         {weather.forecast.map((day) => (
-          <View key={day.dayLabel} style={styles.forecastDay}>
-            <Text style={styles.forecastLabel}>{day.dayLabel}</Text>
+          <View key={day.dayKey} style={styles.forecastDay}>
+            <Text style={styles.forecastLabel}>{dayLabel(day.dayKey, languageId)}</Text>
             <Text style={styles.forecastTemp}>
               {day.highC}° / {day.lowC}°
             </Text>
-            <Text style={styles.forecastRain}>{day.rainChance}% rain</Text>
+            <Text style={styles.forecastRain}>
+              {day.rainChance}% {copy.rain}
+            </Text>
           </View>
         ))}
       </View>
