@@ -5,13 +5,16 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 SRC_DIR = Path(__file__).resolve().parent
@@ -19,7 +22,8 @@ sys.path.insert(0, str(SRC_DIR))
 sys.path.insert(0, str(SRC_DIR.parents[1]))
 
 from config import BRAIN_URL, CLIENT_TIMEOUT_S, HOST, LLM_MODEL, LLM_PORT  # noqa: E402
-from processor import process_fusion  # noqa: E402
+from main.llm_client import generate_stream  # noqa: E402
+from processor import IRRELEVANT_REPLY, SYSTEM, build_prompt, process_fusion  # noqa: E402
 
 app = FastAPI(title="Farm LLM Frontend", version="1.0.0")
 app.add_middleware(
@@ -43,11 +47,91 @@ class ChatBody(BaseModel):
     season: str | None = None
     year: int | None = None
     fusion_id: str | None = None
+    image_base64: str | None = None
+    image_name: str | None = None
 
 
 def _brain_payload(body: ChatBody) -> dict[str, Any]:
-    data = body.model_dump(exclude={"fusion_id"})
+    data = body.model_dump(exclude={"fusion_id", "image_base64", "image_name"})
     return {k: v for k, v in data.items() if v is not None}
+
+
+def _is_off_topic(fusion: dict[str, Any]) -> bool:
+    if fusion.get("off_topic"):
+        return True
+    intents = (fusion.get("intent") or {}).get("intents") or []
+    farm = {"disease", "advisory", "best_crop", "knowledge"}
+    return "irrelevant" in intents and not (farm & set(intents))
+
+
+def _sources(fusion: dict[str, Any]) -> list[dict[str, Any]]:
+    sources = []
+    rag = fusion.get("rag") or {}
+    for hit in rag.get("sources") or []:
+        sources.append(
+            {
+                "source": hit.get("source") or (hit.get("metadata") or {}).get("source"),
+                "type": hit.get("type") or (hit.get("metadata") or {}).get("type"),
+                "text": (hit.get("text") or "")[:400],
+            }
+        )
+    return sources
+
+
+def _done_payload(question: str, fusion: dict[str, Any], answer: str, model: str) -> dict[str, Any]:
+    return {
+        "answer": answer,
+        "model": model,
+        "fusion_id": fusion.get("fusion_id"),
+        "intents": (fusion.get("intent") or {}).get("intents") or [],
+        "models_called": fusion.get("models_called") or [],
+        "sources": _sources(fusion),
+        "fusion": fusion,
+        "question": question,
+    }
+
+
+def _sse(event: str, data: dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
+
+
+def _resolve_chat(body: ChatBody) -> tuple[str, dict[str, Any]]:
+    if body.fusion_id:
+        fusion = _pull_fusion(body.fusion_id)
+        question = body.question or fusion.get("question") or ""
+        return question, fusion
+
+    fields = _brain_payload(body)
+    image_b64 = (body.image_base64 or "").strip()
+    if image_b64:
+        try:
+            image_bytes = base64.b64decode(image_b64)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Invalid image_base64") from exc
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="Empty image")
+        fusion = _call_brain_image(fields, image_bytes, body.image_name or "leaf.jpg")
+        return body.question, fusion
+
+    fusion = _call_brain_json(fields)
+    return body.question, fusion
+
+
+def _token_events(question: str, fusion: dict[str, Any]) -> Iterator[str]:
+    if _is_off_topic(fusion):
+        answer = fusion.get("canned_reply") or IRRELEVANT_REPLY
+        yield _sse("token", {"text": answer})
+        yield _sse("done", _done_payload(question, fusion, answer, "off_topic_guard"))
+        return
+
+    collected: list[str] = []
+    for piece in generate_stream(build_prompt(question, fusion), system=SYSTEM, temperature=0.2):
+        if not piece:
+            continue
+        collected.append(piece)
+        yield _sse("token", {"text": piece})
+    answer = "".join(collected)
+    yield _sse("done", _done_payload(question, fusion, answer, LLM_MODEL))
 
 
 def _pull_fusion(fusion_id: str | None) -> dict[str, Any]:
@@ -106,17 +190,48 @@ def health():
 
 @app.post("/chat")
 def chat(body: ChatBody):
-    """Frontend entry: run fusion (or pull a saved JSON), then generate the reply."""
-    if body.fusion_id:
-        fusion = _pull_fusion(body.fusion_id)
-        question = body.question or fusion.get("question") or ""
-    else:
-        fusion = _call_brain_json(_brain_payload(body))
-        question = body.question
+    """Overall JSON entry: farm fields + optional image_base64, then farmer reply."""
     try:
+        question, fusion = _resolve_chat(body)
         return process_fusion(question, fusion)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/chat-stream")
+def chat_stream(body: ChatBody):
+    """Same overall JSON as /chat; streams only the final farmer-facing LLM text."""
+
+    def events() -> Iterator[str]:
+        yield _sse("status", {"stage": "fusing"})
+        try:
+            question, fusion = _resolve_chat(body)
+            yield _sse(
+                "status",
+                {
+                    "stage": "writing",
+                    "fusion_id": fusion.get("fusion_id"),
+                    "intents": (fusion.get("intent") or {}).get("intents") or [],
+                    "models_called": fusion.get("models_called") or [],
+                },
+            )
+            yield from _token_events(question, fusion)
+        except HTTPException as exc:
+            yield _sse("error", {"error": exc.detail if isinstance(exc.detail, str) else str(exc.detail)})
+        except Exception as exc:
+            yield _sse("error", {"error": str(exc)})
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.post("/chat-image")

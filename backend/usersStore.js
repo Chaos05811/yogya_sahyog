@@ -123,6 +123,32 @@ async function updateLocation(uuid, { coordinate, area }) {
   }
 }
 
+async function saveUserScheme(uuid, scheme) {
+  try {
+    const result = await doc.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { [PK]: uuid },
+        UpdateExpression: 'SET #scheme = :scheme',
+        ExpressionAttributeNames: {
+          '#scheme': 'scheme',
+          '#pk': PK,
+        },
+        ExpressionAttributeValues: {
+          ':scheme': scheme,
+        },
+        ConditionExpression: 'attribute_exists(#pk)',
+        ReturnValues: 'ALL_NEW',
+      }),
+    );
+    devLog('dynamodb', `saveUserScheme uuid=${uuid}`);
+    return shapeUser(result.Attributes);
+  } catch (error) {
+    devError('dynamodb', 'saveUserScheme failed', error);
+    throw mapAwsError(error, 'Could not save schemes.');
+  }
+}
+
 async function updateProfile(uuid, { name, phone_no, village }) {
   const current = await getUser(uuid);
   if (!current) {
@@ -176,5 +202,6 @@ module.exports = {
   getUser,
   createUser,
   updateLocation,
+  saveUserScheme,
   updateProfile,
 };

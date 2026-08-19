@@ -10,7 +10,8 @@ const { getFieldWeather } = require('./weather');
 const { ensureAppTables, pingS3 } = require('./aws');
 const { seedDummyConvos } = require('./seedConvos');
 const { listConversations, listMessages, getConversation, deleteConversation } = require('./convoStore');
-const { sendChat } = require('./chatService');
+const { sendChat, sendChatStream } = require('./chatService');
+const { refreshFarmerSchemes, savedSchemesForFarmer } = require('./ragClient');
 const { uploadPending } = require('./s3Store');
 const { createPlan, addPlanImage } = require('./planStore');
 const { devError, devLog } = require('./devLog');
@@ -133,7 +134,15 @@ app.patch('/users/:uuid/location', async (req, res) => {
 
   try {
     const updated = await updateLocation(uuid, { coordinate, area });
-    res.json(updated);
+    try {
+      const scheme = await refreshFarmerSchemes(uuid);
+      res.json({ ...updated, scheme });
+      return;
+    } catch (schemeError) {
+      devError('error', `schemes after location ${uuid}`, schemeError);
+      res.json(updated);
+      return;
+    }
   } catch (error) {
     devError('error', `PATCH /users/${uuid}/location`, error);
     const message = error.message || 'Could not save land location.';
@@ -174,6 +183,23 @@ app.patch('/users/:uuid', async (req, res) => {
     const message = error.message || 'Could not update farmer profile.';
     const status = message.includes('not found') ? 404 : 500;
     res.status(status).json({ error: message });
+  }
+});
+
+app.get('/schemes', async (req, res) => {
+  const uuid = typeof req.query.uuid === 'string' ? req.query.uuid.trim() : '';
+  const refresh = req.query.refresh === '1' || req.query.refresh === 'true';
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  try {
+    const result = await savedSchemesForFarmer(uuid, { refresh });
+    res.json(result);
+  } catch (error) {
+    devError('error', 'GET /schemes', error);
+    const status = error.status || 502;
+    res.status(status).json({ error: error.message || 'Could not load schemes.' });
   }
 });
 
@@ -260,12 +286,17 @@ app.post('/conversations/:convoid/delete', async (req, res) => {
   }
 });
 
-app.post('/conversations/messages', async (req, res) => {
+function chatRequestFields(req) {
   const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
   const question = typeof req.body?.question === 'string' ? req.body.question : '';
   const convoid = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
   const s3Key = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
   const intentHint = typeof req.body?.intent === 'string' ? req.body.intent : '';
+  return { uuid, question, convoid, s3Key, intentHint };
+}
+
+app.post('/conversations/messages', async (req, res) => {
+  const { uuid, question, convoid, s3Key, intentHint } = chatRequestFields(req);
   if (!uuid) {
     res.status(400).json({ error: 'uuid is required' });
     return;
@@ -291,6 +322,48 @@ app.post('/conversations/messages', async (req, res) => {
       ...(error.convoid ? { convoid: error.convoid } : {}),
       ...(error.s3_key ? { s3_key: error.s3_key } : {}),
     });
+  }
+});
+
+app.post('/conversations/messages/stream', async (req, res) => {
+  const { uuid, question, convoid, s3Key, intentHint } = chatRequestFields(req);
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  if (!question.trim() && !s3Key) {
+    res.status(400).json({ error: 'question or s3_key is required' });
+    return;
+  }
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') {
+    res.flushHeaders();
+  }
+  try {
+    await sendChatStream(res, {
+      uuid,
+      convoid: convoid || undefined,
+      question: question.trim(),
+      s3Key: s3Key || undefined,
+      intentHint: intentHint || undefined,
+    });
+  } catch (error) {
+    devError('error', 'POST /conversations/messages/stream', error);
+    const payload = {
+      error: error.message || 'Could not send message.',
+      ...(error.convoid ? { convoid: error.convoid } : {}),
+      ...(error.s3_key ? { s3_key: error.s3_key } : {}),
+    };
+    if (!res.headersSent) {
+      res.status(error.status || 500).json(payload);
+      return;
+    }
+    res.write(`event: error\ndata: ${JSON.stringify(payload)}\n\n`);
+  } finally {
+    res.end();
   }
 });
 

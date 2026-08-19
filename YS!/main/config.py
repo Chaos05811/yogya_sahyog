@@ -22,7 +22,7 @@ RAG_PORT = int(os.getenv("RAG_PORT", "8001"))
 CNN_PORT = int(os.getenv("CNN_PORT", "8002"))
 PREDICTION_PORT = int(os.getenv("PREDICTION_PORT", "8003"))
 LLM_PORT = int(os.getenv("LLM_PORT", "8004"))
-FRONTEND_PORT = int(os.getenv("FRONTEND_PORT", "8080"))
+FRONTEND_PORT = int(os.getenv("FRONTEND_PORT", "8085"))
 
 
 def _url(key: str, port: int) -> str:

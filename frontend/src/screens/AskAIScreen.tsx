@@ -31,7 +31,7 @@ import {
   fetchMessages,
   greetConversation,
   isDraftId,
-  sendConversationMessage,
+  streamConversationMessage,
   toUiConversation,
   uploadPhoto,
 } from '../services/convo';
@@ -244,12 +244,69 @@ export function AskAIScreen({ navigation, route }: Props) {
           isDraftId(targetConvId) ? undefined : targetConvId,
         );
       }
-      const result = await sendConversationMessage({
-        convoid: isDraftId(targetConvId) ? undefined : targetConvId,
-        question: trimmedText,
-        s3Key: s3Key || undefined,
-        intent,
-      });
+      const streamId = `llm-stream-${Date.now()}`;
+      const streamMsg: ChatMessage = {
+        id: streamId,
+        role: 'assistant',
+        text: '',
+        timestamp: formatChatTime(),
+      };
+      updateConversationState(targetConvId, (conv) => ({
+        ...conv,
+        messages: [...conv.messages, streamMsg],
+      }));
+
+      const result = await streamConversationMessage(
+        {
+          convoid: isDraftId(targetConvId) ? undefined : targetConvId,
+          question: trimmedText,
+          s3Key: s3Key || undefined,
+          intent,
+        },
+        {
+          onStart: (data) => {
+            if (data.user_message?.s3_key) {
+              setPendingS3Key(data.user_message.s3_key);
+            }
+            setConversations((prev) =>
+              prev.map((conv) => {
+                if (!conv.messages.some((msg) => msg.id === userMsg.id || msg.id === streamId)) {
+                  return conv;
+                }
+                return {
+                  ...conv,
+                  id: data.convoid,
+                  messages: conv.messages.map((msg) =>
+                    msg.id === userMsg.id
+                      ? { ...msg, id: data.user_message.message_id }
+                      : msg,
+                  ),
+                };
+              }),
+            );
+            targetConvId = data.convoid;
+            setActiveConversationId(data.convoid);
+          },
+          onToken: (text) => {
+            setConversations((prev) =>
+              prev.map((conv) => {
+                if (!conv.messages.some((msg) => msg.id === streamId)) {
+                  return conv;
+                }
+                return {
+                  ...conv,
+                  messages: conv.messages.map((msg) => {
+                    if (msg.id !== streamId) {
+                      return msg;
+                    }
+                    return { ...msg, text: `${msg.text || ''}${text}` };
+                  }),
+                };
+              }),
+            );
+          },
+        },
+      );
       setPendingS3Key(result.user_message.s3_key || s3Key);
 
       const llmMsg: ChatMessage = {
@@ -267,7 +324,7 @@ export function AskAIScreen({ navigation, route }: Props) {
 
       setConversations((prev) => {
         const next = prev.map((conv) => {
-          if (conv.id !== targetConvId) {
+          if (conv.id !== targetConvId && conv.id !== result.convoid) {
             return conv;
           }
           return {
@@ -276,10 +333,19 @@ export function AskAIScreen({ navigation, route }: Props) {
             title: result.title || conv.title,
             preview: result.answer.slice(0, 45),
             updatedAt: Date.now(),
-            messages: [...conv.messages.filter((m) => m.id !== userMsg.id), {
-              ...userMsg,
-              id: result.user_message.message_id,
-            }, llmMsg],
+            messages: [
+              ...conv.messages.filter(
+                (m) =>
+                  m.id !== userMsg.id &&
+                  m.id !== streamId &&
+                  m.id !== result.user_message.message_id,
+              ),
+              {
+                ...userMsg,
+                id: result.user_message.message_id,
+              },
+              llmMsg,
+            ],
           };
         });
         next.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -304,6 +370,12 @@ export function AskAIScreen({ navigation, route }: Props) {
       if (movedKey) {
         setPendingS3Key(movedKey);
       }
+      setConversations((prev) =>
+        prev.map((conv) => ({
+          ...conv,
+          messages: conv.messages.filter((msg) => !msg.id.startsWith('llm-stream-') || Boolean(msg.text)),
+        })),
+      );
       Alert.alert(error instanceof Error ? error.message : 'Could not send.');
     } finally {
       sendingLock.current = false;

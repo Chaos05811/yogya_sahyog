@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default=os.getenv("HOST", "127.0.0.1"))
-    parser.add_argument("--port", type=int, default=int(os.getenv("FRONTEND_PORT", "8080")))
+    parser.add_argument("--port", type=int, default=int(os.getenv("FRONTEND_PORT", "8085")))
     args = parser.parse_args()
     handler = partial(SimpleHTTPRequestHandler, directory=str(HERE))
     httpd = ThreadingHTTPServer((args.host, args.port), handler)

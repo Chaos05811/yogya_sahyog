@@ -185,32 +185,181 @@ export async function fetchMessages(convoid: string): Promise<{
   );
 }
 
-export async function sendConversationMessage(input: {
-  convoid?: string;
-  question: string;
-  s3Key?: string;
-  intent?: string;
-}): Promise<{
+export type SendMessageResult = {
   convoid: string;
   title: string;
   user_message: ServerMessage;
   llm_message: ServerMessage;
   answer: string;
   metadata?: ServerMessage['metadata'];
-}> {
+};
+
+function chatBody(uuid: string, input: {
+  convoid?: string;
+  question: string;
+  s3Key?: string;
+  intent?: string;
+}) {
+  return JSON.stringify({
+    uuid,
+    convoid: input.convoid,
+    question: input.question,
+    s3_key: input.s3Key,
+    intent: input.intent,
+  });
+}
+
+export async function sendConversationMessage(input: {
+  convoid?: string;
+  question: string;
+  s3Key?: string;
+  intent?: string;
+}): Promise<SendMessageResult> {
   const uuid = await getCurrentUserUuid();
   if (!uuid) {
     throw new Error('NO_USER');
   }
   return request('/conversations/messages', {
     method: 'POST',
-    body: JSON.stringify({
-      uuid,
-      convoid: input.convoid,
-      question: input.question,
-      s3_key: input.s3Key,
-      intent: input.intent,
-    }),
+    body: chatBody(uuid, input),
+  });
+}
+
+function parseSseChunk(buffer: string): { events: Array<{ event: string; data: unknown }>; rest: string } {
+  const events: Array<{ event: string; data: unknown }> = [];
+  let rest = buffer.replace(/\r\n/g, '\n');
+  let idx = rest.indexOf('\n\n');
+  while (idx !== -1) {
+    const raw = rest.slice(0, idx);
+    rest = rest.slice(idx + 2);
+    let event = 'message';
+    const dataLines: string[] = [];
+    raw.split('\n').forEach((line) => {
+      if (line.startsWith('event:')) {
+        event = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).trim());
+      }
+    });
+    if (dataLines.length) {
+      const text = dataLines.join('\n');
+      try {
+        events.push({ event, data: JSON.parse(text) });
+      } catch {
+        events.push({ event, data: text });
+      }
+    }
+    idx = rest.indexOf('\n\n');
+  }
+  return { events, rest };
+}
+
+export async function streamConversationMessage(
+  input: {
+    convoid?: string;
+    question: string;
+    s3Key?: string;
+    intent?: string;
+  },
+  handlers: {
+    onStart?: (data: { convoid: string; user_message: ServerMessage }) => void;
+    onToken?: (text: string) => void;
+    onDone?: (result: SendMessageResult) => void;
+  } = {},
+): Promise<SendMessageResult> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    throw new Error('NO_USER');
+  }
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let processed = 0;
+    let rest = '';
+    let result: SendMessageResult | null = null;
+    let failed: (Error & { convoid?: string; s3_key?: string }) | null = null;
+
+    const consume = (chunk: string) => {
+      const split = parseSseChunk(rest + chunk);
+      rest = split.rest;
+      for (const item of split.events) {
+        const data = item.data as Record<string, unknown>;
+        if (item.event === 'start' && handlers.onStart && data) {
+          handlers.onStart({
+            convoid: String(data.convoid || ''),
+            user_message: data.user_message as ServerMessage,
+          });
+        }
+        if (item.event === 'token' && typeof data?.text === 'string') {
+          handlers.onToken?.(data.text);
+        }
+        if (item.event === 'done') {
+          result = data as SendMessageResult;
+          handlers.onDone?.(result);
+        }
+        if (item.event === 'error') {
+          const error = new Error(String(data?.error || 'Could not send.')) as Error & {
+            convoid?: string;
+            s3_key?: string;
+          };
+          if (typeof data?.convoid === 'string') {
+            error.convoid = data.convoid;
+          }
+          if (typeof data?.s3_key === 'string') {
+            error.s3_key = data.s3_key;
+          }
+          failed = error;
+        }
+      }
+    };
+
+    xhr.onprogress = () => {
+      const next = xhr.responseText.slice(processed);
+      processed = xhr.responseText.length;
+      if (next) {
+        consume(next);
+      }
+    };
+    xhr.onerror = () => {
+      reject(new Error('Could not reach the server. Start the backend and try again.'));
+    };
+    xhr.onload = () => {
+      if (xhr.responseText.length > processed) {
+        consume(xhr.responseText.slice(processed));
+      }
+      if (failed) {
+        reject(failed);
+        return;
+      }
+      if (xhr.status >= 400) {
+        try {
+          const body = JSON.parse(xhr.responseText) as {
+            error?: string;
+            convoid?: string;
+            s3_key?: string;
+          };
+          const error = new Error(body.error || 'Request failed.') as Error & {
+            convoid?: string;
+            s3_key?: string;
+          };
+          error.convoid = body.convoid;
+          error.s3_key = body.s3_key;
+          reject(error);
+        } catch {
+          reject(new Error('Request failed.'));
+        }
+        return;
+      }
+      if (!result) {
+        reject(new Error('The assistant did not finish the reply.'));
+        return;
+      }
+      resolve(result);
+    };
+    xhr.open('POST', `${apiBaseUrl()}/conversations/messages/stream`);
+    xhr.setRequestHeader('Accept', 'text/event-stream');
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.send(chatBody(uuid, input));
   });
 }
 
