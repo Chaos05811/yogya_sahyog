@@ -1,18 +1,60 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle, Path } from 'react-native-svg';
 
+import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
+import { goToAskAI } from '../navigation';
 import { getAllPlans } from '../services/plan';
 import type { ThemeColors } from '../theme/colors';
-import { useColors, useThemedStyles } from '../theme/ThemeProvider';
+import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
 import { spacing } from '../theme/spacing';
-import type { FarmPlan, RootStackParamList } from '../types';
+import type { FarmPlan, HomeStackParamList } from '../types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Plans'>;
+type Props = NativeStackScreenProps<HomeStackParamList, 'Plans'>;
+
+function SeedSproutMark({ color }: { color: string }) {
+  return (
+    <Svg width={88} height={88} viewBox="0 0 88 88">
+      <Path
+        d="M44 72 C 44 58, 44 46, 44 34"
+        stroke={color}
+        strokeWidth={1.6}
+        fill="none"
+        strokeLinecap="round"
+      />
+      <Path
+        d="M44 48 C 34 46, 28 38, 30 28 C 38 30, 43 36, 44 44"
+        stroke={color}
+        strokeWidth={1.6}
+        fill="none"
+        strokeLinecap="round"
+      />
+      <Path
+        d="M44 42 C 52 38, 60 30, 58 22 C 50 24, 46 32, 44 40"
+        stroke={color}
+        strokeWidth={1.6}
+        fill="none"
+        strokeLinecap="round"
+      />
+      <Circle cx={44} cy={74} r={3.2} fill={color} />
+    </Svg>
+  );
+}
+
+function planStatusMeta(plan: FarmPlan): {
+  label: string;
+  tone: 'active' | 'upcoming' | 'completed';
+} {
+  if (plan.status === 'ongoing') {
+    return { label: 'Active', tone: 'active' };
+  }
+  return { label: 'Completed', tone: 'completed' };
+}
 
 function PlanRow({
   plan,
@@ -23,24 +65,46 @@ function PlanRow({
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  const ongoing = plan.status === 'ongoing';
+  const { tone, label } = planStatusMeta(plan);
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.card, ongoing && styles.cardLive, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.cardTop}>
-        <View style={[styles.pill, ongoing ? styles.pillLive : styles.pillPast]}>
-          <Text style={[styles.pillText, ongoing ? styles.pillLiveText : styles.pillPastText]}>
-            {ongoing ? 'Ongoing now' : 'Earlier'}
+        <View
+          style={[
+            styles.pill,
+            tone === 'active' && styles.pillActive,
+            tone === 'upcoming' && styles.pillUpcoming,
+            tone === 'completed' && styles.pillCompleted,
+          ]}
+        >
+          <Text
+            style={[
+              styles.pillText,
+              tone === 'active' && styles.pillActiveText,
+              tone === 'upcoming' && styles.pillUpcomingText,
+              tone === 'completed' && styles.pillCompletedText,
+            ]}
+          >
+            {label}
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.mutedSage} />
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </View>
       <Text style={styles.cardTitle}>{plan.title}</Text>
-      <Text style={styles.cardBody} numberOfLines={3}>
+      <Text style={styles.cardMeta} numberOfLines={1}>
+        {plan.season ?? (tone === 'active' ? 'From sowing to harvest' : 'Earlier season')}
+      </Text>
+      {tone === 'active' ? (
+        <View style={styles.progressTrack} accessibilityLabel="Active crop progress">
+          <View style={styles.progressFill} />
+        </View>
+      ) : null}
+      <Text style={styles.cardBody} numberOfLines={2}>
         {plan.description}
       </Text>
     </Pressable>
@@ -50,8 +114,9 @@ function PlanRow({
 export function PlansScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const { isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const [plans, setPlans] = useState<FarmPlan[]>([]);
+  const [plans, setPlans] = useState<FarmPlan[] | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -67,14 +132,15 @@ export function PlansScreen({ navigation }: Props) {
     }, []),
   );
 
-  const current = plans.find((plan) => plan.status === 'ongoing') ?? null;
-  const others = plans.filter((plan) => plan.id !== current?.id);
+  const list = plans ?? [];
+  const empty = plans !== null && plans.length === 0;
+  const current = list.find((plan) => plan.status === 'ongoing') ?? null;
+  const others = list.filter((plan) => plan.id !== current?.id);
 
   return (
     <View style={styles.screen}>
-      <View pointerEvents="none" style={styles.blob} />
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.topBar}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back"
@@ -83,17 +149,64 @@ export function PlansScreen({ navigation }: Props) {
           >
             <Ionicons name="chevron-back" size={22} color={colors.primary} />
           </Pressable>
-          <Text style={styles.topTitle}>All plans</Text>
+          <View style={styles.headerCopy} pointerEvents="none">
+            <Text style={styles.headerTitle}>My Crop Plans</Text>
+            <Text style={styles.headerSubtitle}>Track your crops from sowing to harvest.</Text>
+          </View>
+          {empty || plans === null ? (
+            <View style={styles.headerSide} />
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Create a new plan"
+              onPress={() => goToAskAI({ intent: 'createPlan' })}
+              style={styles.backBtn}
+            >
+              <Ionicons name="add" size={22} color={colors.primary} />
+            </Pressable>
+          )}
         </View>
 
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) + 108 }]}
+          contentContainerStyle={[
+            styles.content,
+            empty && styles.emptyContent,
+            { paddingBottom: TAB_BAR_CONTENT_HEIGHT + Math.max(insets.bottom, 8) + 28 },
+          ]}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.heading}>Your crop plans</Text>
-          <Text style={styles.lede}>
-            The plan you are following now sits on top. Tap any plan for more detail.
-          </Text>
+          {empty ? (
+            <View style={styles.empty}>
+              <View style={[styles.emptyArt, isDark && styles.emptyArtDark]}>
+                <SeedSproutMark color={colors.primary} />
+              </View>
+              <Text style={styles.emptyTitle}>No crop plans yet</Text>
+              <Text style={styles.emptyBody}>
+                Start a plan to follow your crop from sowing through harvest.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Create Your First Plan"
+                onPress={() => goToAskAI({ intent: 'createPlan' })}
+                style={styles.primaryBtn}
+              >
+                <Text style={styles.primaryLabel}>Create Your First Plan</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ask Yogya which crop to grow"
+                onPress={() =>
+                  goToAskAI({
+                    intent: 'chat',
+                    prompt: 'Which crop should I grow next on my land?',
+                  })
+                }
+                style={styles.textAction}
+              >
+                <Text style={styles.textActionLabel}>Ask Yogya which crop to grow</Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           {current ? (
             <>
@@ -125,122 +238,210 @@ export function PlansScreen({ navigation }: Props) {
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  blob: {
-    position: 'absolute',
-    top: -40,
-    left: -50,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: colors.paleSage,
-    opacity: 0.8,
-  },
-  safe: {
-    flex: 1,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingHorizontal: spacing.screen,
-    paddingVertical: spacing.sm,
-    gap: spacing.md,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topTitle: {
-    color: colors.primary,
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.screen,
-  },
-  heading: {
-    color: colors.text,
-    fontFamily: fonts.serif,
-    fontSize: 30,
-    marginBottom: spacing.sm,
-  },
-  lede: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: spacing.lg,
-  },
-  section: {
-    color: colors.secondary,
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    marginBottom: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-    padding: spacing.card,
-    marginBottom: spacing.md,
-  },
-  cardLive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.selectedCard,
-  },
-  cardPressed: {
-    opacity: 0.88,
-  },
-  cardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-  },
-  pill: {
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  pillLive: {
-    backgroundColor: colors.paleSage,
-  },
-  pillPast: {
-    backgroundColor: colors.lightGreen,
-  },
-  pillText: {
-    fontFamily: fonts.semibold,
-    fontSize: 12,
-  },
-  pillLiveText: {
-    color: colors.primary,
-  },
-  pillPastText: {
-    color: colors.secondary,
-  },
-  cardTitle: {
-    color: colors.text,
-    fontFamily: fonts.bold,
-    fontSize: 18,
-    marginBottom: spacing.xs,
-  },
-  cardBody: {
-    color: colors.textMuted,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
-  },
-});
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    safe: {
+      flex: 1,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: spacing.screen,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
+      gap: spacing.sm,
+    },
+    backBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 1,
+    },
+    headerSide: {
+      width: 44,
+      height: 44,
+    },
+    headerCopy: {
+      flex: 1,
+      minWidth: 0,
+      alignItems: 'center',
+    },
+    headerTitle: {
+      fontFamily: fonts.serif,
+      fontSize: 25,
+      lineHeight: 30,
+      color: colors.text,
+      textAlign: 'center',
+    },
+    headerSubtitle: {
+      marginTop: 4,
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.textMuted,
+      textAlign: 'center',
+    },
+    content: {
+      paddingHorizontal: spacing.screen,
+      flexGrow: 1,
+    },
+    emptyContent: {
+      justifyContent: 'center',
+    },
+    empty: {
+      alignItems: 'center',
+      paddingHorizontal: 8,
+    },
+    emptyArt: {
+      width: 112,
+      height: 112,
+      borderRadius: 56,
+      backgroundColor: colors.paleSage,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 20,
+    },
+    emptyArtDark: {
+      backgroundColor: colors.elevatedSurface,
+    },
+    emptyTitle: {
+      fontFamily: fonts.semibold,
+      fontSize: 20,
+      lineHeight: 26,
+      color: colors.text,
+      textAlign: 'center',
+    },
+    emptyBody: {
+      marginTop: 8,
+      fontFamily: fonts.body,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.textMuted,
+      textAlign: 'center',
+      maxWidth: 280,
+      marginBottom: 24,
+    },
+    primaryBtn: {
+      alignSelf: 'stretch',
+      minHeight: 54,
+      borderRadius: 14,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 18,
+    },
+    primaryLabel: {
+      fontFamily: fonts.semibold,
+      fontSize: 16,
+      color: colors.onPrimary,
+    },
+    textAction: {
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 8,
+    },
+    textActionLabel: {
+      fontFamily: fonts.semibold,
+      fontSize: 15,
+      color: colors.primary,
+      textAlign: 'center',
+    },
+    section: {
+      color: colors.textMuted,
+      fontFamily: fonts.semibold,
+      fontSize: 13,
+      marginBottom: 10,
+      marginTop: 8,
+    },
+    card: {
+      backgroundColor: colors.elevatedSurface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 14,
+      marginBottom: 12,
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 6,
+      elevation: 2,
+    },
+    cardPressed: {
+      opacity: 0.88,
+    },
+    cardTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 8,
+    },
+    pill: {
+      borderRadius: 20,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    pillActive: {
+      backgroundColor: colors.paleSage,
+    },
+    pillUpcoming: {
+      backgroundColor: 'rgba(224, 160, 58, 0.18)',
+    },
+    pillCompleted: {
+      backgroundColor: colors.lightGreen,
+    },
+    pillText: {
+      fontFamily: fonts.semibold,
+      fontSize: 12,
+    },
+    pillActiveText: {
+      color: colors.primary,
+    },
+    pillUpcomingText: {
+      color: colors.saffron,
+    },
+    pillCompletedText: {
+      color: colors.mutedSage,
+    },
+    cardTitle: {
+      color: colors.text,
+      fontFamily: fonts.semibold,
+      fontSize: 16,
+      lineHeight: 22,
+    },
+    cardMeta: {
+      marginTop: 3,
+      color: colors.textMuted,
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    progressTrack: {
+      marginTop: 10,
+      height: 4,
+      borderRadius: 999,
+      backgroundColor: colors.paleSage,
+      overflow: 'hidden',
+    },
+    progressFill: {
+      width: '62%',
+      height: '100%',
+      borderRadius: 999,
+      backgroundColor: colors.primary,
+    },
+    cardBody: {
+      marginTop: 8,
+      color: colors.textMuted,
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+    },
+  });

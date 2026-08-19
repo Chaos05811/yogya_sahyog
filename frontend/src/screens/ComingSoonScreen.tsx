@@ -5,25 +5,32 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 
+import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { getHomeCopy, type HomeCopy } from '../i18n/home';
 import { getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
 import { spacing } from '../theme/spacing';
-import type { RootStackParamList } from '../types';
+import type { HomeStackParamList } from '../types';
 
-type ScreenName = 'FinancialAdvisory' | 'HealthCheckup' | 'FertilizerAdvice' | 'PestControl';
-type Props<Name extends ScreenName> = NativeStackScreenProps<RootStackParamList, Name>;
+type ScreenName = 'FinancialAdvisory' | 'HealthCheckup';
+type Props<Name extends ScreenName> = NativeStackScreenProps<HomeStackParamList, Name>;
 
 function ComingSoonBody({
   navigation,
   kind,
   icon,
+  pageHeader,
 }: {
   navigation: Props<ScreenName>['navigation'];
   kind: 'money' | 'cropHealth' | 'fertilizer' | 'pest';
   icon: keyof typeof Ionicons.glyphMap;
+  pageHeader?: {
+    title: string;
+    subtitle: string;
+    icon: keyof typeof Ionicons.glyphMap;
+  };
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -64,21 +71,29 @@ function ComingSoonBody({
     <View style={styles.screen}>
       <View pointerEvents="none" style={styles.blobOne} />
       <View pointerEvents="none" style={styles.blobTwo} />
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={() => navigation.goBack()}
-            style={styles.backBtn}
-          >
-            <Ionicons name="chevron-back" size={22} color={colors.primary} />
-          </Pressable>
-          <Text style={styles.topTitle}>{title}</Text>
-          <View style={styles.backBtn} />
-        </View>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        {pageHeader ? (
+          <QuickHelpPageHeader
+            title={pageHeader.title}
+            subtitle={pageHeader.subtitle}
+            icon={<Ionicons name={pageHeader.icon} size={22} color={colors.primary} />}
+            onBack={() => navigation.goBack()}
+          />
+        ) : (
+          <View style={styles.topBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={() => navigation.goBack()}
+              style={styles.backBtn}
+            >
+              <Ionicons name="chevron-back" size={22} color={colors.primary} />
+            </Pressable>
+            <Text style={styles.topTitle}>{title}</Text>
+          </View>
+        )}
 
-        <View style={styles.body}>
+        <View style={[styles.body, pageHeader ? styles.bodyAfterHeader : null]}>
           <View style={styles.iconWrap}>
             <Ionicons name={icon} size={32} color={colors.primary} />
           </View>
@@ -100,14 +115,6 @@ export function FinancialAdvisoryScreen({ navigation }: Props<'FinancialAdvisory
 
 export function HealthCheckupScreen({ navigation }: Props<'HealthCheckup'>) {
   return <ComingSoonBody navigation={navigation} kind="cropHealth" icon="medkit-outline" />;
-}
-
-export function FertilizerAdviceScreen({ navigation }: Props<'FertilizerAdvice'>) {
-  return <ComingSoonBody navigation={navigation} kind="fertilizer" icon="leaf-outline" />;
-}
-
-export function PestControlScreen({ navigation }: Props<'PestControl'>) {
-  return <ComingSoonBody navigation={navigation} kind="pest" icon="bug-outline" />;
 }
 
 const makeStyles = (colors: ThemeColors) =>
@@ -142,7 +149,7 @@ const makeStyles = (colors: ThemeColors) =>
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.sm,
     paddingHorizontal: spacing.screen,
     paddingVertical: spacing.sm,
   },
@@ -157,15 +164,17 @@ const makeStyles = (colors: ThemeColors) =>
     justifyContent: 'center',
   },
   topTitle: {
+    flex: 1,
     color: colors.primary,
     fontFamily: fonts.semibold,
     fontSize: 16,
-    maxWidth: 200,
-    textAlign: 'center',
   },
   body: {
     paddingHorizontal: spacing.screen,
     paddingTop: spacing.lg,
+  },
+  bodyAfterHeader: {
+    paddingTop: 0,
   },
   iconWrap: {
     width: 64,

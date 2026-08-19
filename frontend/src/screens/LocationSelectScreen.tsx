@@ -19,6 +19,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { getLocationCopy } from '../i18n/location';
 import { saveLandSelectionRemote } from '../services/farmerProfile';
+import { resetToMain } from '../navigation';
 import { getLanguageId, saveCurrentUserLocation } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
@@ -412,7 +413,7 @@ export function LocationSelectScreen({ navigation, route }: Props) {
       if (fromProfile) {
         navigation.goBack();
       } else {
-        navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+        resetToMain();
       }
     } catch {
       Alert.alert('Could not save', 'Please try OK again.');
@@ -446,7 +447,7 @@ export function LocationSelectScreen({ navigation, route }: Props) {
       if (fromProfile) {
         navigation.goBack();
       } else {
-        navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+        resetToMain();
       }
     } catch {
       Alert.alert('Could not save', 'Please try GPS only again.');

@@ -1,4 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import {
@@ -13,7 +16,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
 
 import { WeatherCard } from '../components/WeatherCard';
 import { ChangeLanguageModal } from '../components/ChangeLanguageModal';
@@ -21,6 +23,7 @@ import { PhotoSourceSheet, type PhotoCaptureCopy } from '../components/PhotoCapt
 import { PLACEHOLDER_USER_NAME } from '../constants/app';
 import { getHomeCopy } from '../i18n/home';
 import { coordFromLandSelection, getSavedLandSelection } from '../services/savedLocation';
+import { resetToLogin } from '../navigation';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
 import { getSessionUser, logoutSession } from '../services/firebaseAuth';
 import { getLanguageId } from '../services/userStore';
@@ -29,9 +32,15 @@ import { spacing } from '../theme/spacing';
 import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import type { ThemeColors } from '../theme/colors';
 import { fonts } from '../theme/typography';
-import type { RootStackParamList, WeatherSnapshot } from '../types';
+import type { HomeStackParamList, MainTabParamList, RootStackParamList, WeatherSnapshot } from '../types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<HomeStackParamList, 'Home'>,
+  CompositeScreenProps<
+    BottomTabScreenProps<MainTabParamList>,
+    NativeStackScreenProps<RootStackParamList>
+  >
+>;
 
 export function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -119,8 +128,8 @@ export function HomeScreen({ navigation }: Props) {
     icon: keyof typeof Ionicons.glyphMap;
     route: keyof RootStackParamList;
   }> = [
-    { key: 'finance', label: copy.money, icon: 'cash-outline', route: 'FinancialAdvisory' },
-    { key: 'health', label: copy.cropHealth, icon: 'medkit-outline', route: 'HealthCheckup' },
+    { key: 'finance', label: copy.money, icon: 'cash-outline', route: 'FinancialSupport' },
+    { key: 'schemes', label: copy.schemes, icon: 'ribbon-outline', route: 'Schemes' },
     { key: 'fertilizer', label: copy.fertilizer, icon: 'leaf-outline', route: 'FertilizerAdvice' },
     { key: 'pesticides', label: copy.pest, icon: 'bug-outline', route: 'PestControl' },
   ];
@@ -130,7 +139,7 @@ export function HomeScreen({ navigation }: Props) {
       <View pointerEvents="none" style={styles.blobOne} />
       <View pointerEvents="none" style={styles.blobTwo} />
 
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
         <ScrollView
           contentContainerStyle={[
             styles.content,
@@ -142,7 +151,7 @@ export function HomeScreen({ navigation }: Props) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={userName}
-              onPress={() => navigation.navigate('Profile')}
+              onPress={() => navigation.navigate('ProfileTab')}
               style={styles.avatar}
             >
               <Text style={styles.avatarLetter}>{initial}</Text>
@@ -236,7 +245,9 @@ export function HomeScreen({ navigation }: Props) {
                   <View style={styles.quickIcon}>
                     <Ionicons name={action.icon} size={22} color={colors.primary} />
                   </View>
-                  <Text style={styles.quickLabel}>{action.label}</Text>
+                  <Text style={styles.quickLabel} numberOfLines={2}>
+                    {action.label}
+                  </Text>
                 </Pressable>
               ))}
             </View>
@@ -282,10 +293,7 @@ export function HomeScreen({ navigation }: Props) {
                     onPress: async () => {
                       setMenuOpen(false);
                       await logoutSession();
-                      navigation.reset({
-                        index: 0,
-                        routes: [{ name: 'Login', params: { languageId } }],
-                      });
+                      resetToLogin(languageId);
                     },
                   },
                 ]);
@@ -542,13 +550,13 @@ const makeStyles = (colors: ThemeColors) =>
     gap: spacing.md,
   },
   quickTile: {
-    minHeight: 124,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 18,
     padding: spacing.md,
-    justifyContent: 'space-between',
+    minHeight: 122,
+    justifyContent: 'flex-start',
   },
   quickTilePressed: {
     backgroundColor: colors.selectedCard,
@@ -567,6 +575,7 @@ const makeStyles = (colors: ThemeColors) =>
     fontFamily: fonts.semibold,
     fontSize: 15,
     lineHeight: 20,
+    minHeight: 40,
   },
   menuBackdrop: {
     flex: 1,

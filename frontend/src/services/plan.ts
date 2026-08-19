@@ -10,10 +10,21 @@ type PlanStore = {
   samplesSeeded: boolean;
 };
 
+const DUMMY_CURRENT_PLAN: FarmPlan = {
+  id: 'plan-dummy-wheat-2026',
+  title: 'Rabi wheat 2026',
+  cropName: 'Wheat',
+  description: 'Wheat on 2 acres. Land work and sowing are done; fertilizer is the current step.',
+  status: 'ongoing',
+  createdAt: '2026-11-18T00:00:00.000Z',
+  season: 'Rabi 2026',
+};
+
 const SAMPLE_PAST_PLANS: FarmPlan[] = [
   {
     id: 'plan-sample-rabi-2025',
     title: 'Rabi wheat 2025',
+    cropName: 'Wheat',
     description: 'Wheat on 2 acres with irrigation rounds and a harvest window.',
     status: 'completed',
     createdAt: '2025-11-10T00:00:00.000Z',
@@ -22,6 +33,7 @@ const SAMPLE_PAST_PLANS: FarmPlan[] = [
   {
     id: 'plan-sample-kharif-2025',
     title: 'Kharif groundnut 2025',
+    cropName: 'Groundnut',
     description: 'Groundnut cycle with sowing, pest watch, and harvest notes.',
     status: 'completed',
     createdAt: '2025-06-02T00:00:00.000Z',
@@ -32,9 +44,25 @@ const SAMPLE_PAST_PLANS: FarmPlan[] = [
 function emptyStore(): PlanStore {
   return {
     version: 2,
-    currentPlanId: null,
-    plans: [],
-    samplesSeeded: false,
+    currentPlanId: DUMMY_CURRENT_PLAN.id,
+    plans: [DUMMY_CURRENT_PLAN, ...SAMPLE_PAST_PLANS],
+    samplesSeeded: true,
+  };
+}
+
+function ensureDemoPlans(store: PlanStore): PlanStore {
+  const hasDummy = store.plans.some((plan) => plan.id === DUMMY_CURRENT_PLAN.id);
+  if (hasDummy && store.plans.length > 0) {
+    return store;
+  }
+  if (store.plans.length === 0) {
+    return emptyStore();
+  }
+  return {
+    ...store,
+    currentPlanId: store.currentPlanId ?? DUMMY_CURRENT_PLAN.id,
+    plans: [DUMMY_CURRENT_PLAN, ...store.plans],
+    samplesSeeded: true,
   };
 }
 
@@ -48,14 +76,20 @@ function withCurrentFlags(store: PlanStore): FarmPlan[] {
 async function readStore(): Promise<PlanStore> {
   const raw = await AsyncStorage.getItem(PLAN_STORAGE_KEY);
   if (!raw) {
-    return emptyStore();
+    const seeded = emptyStore();
+    await writeStore(seeded);
+    return seeded;
   }
 
   try {
     const parsed = JSON.parse(raw) as PlanStore | FarmPlan;
 
     if (parsed && typeof parsed === 'object' && 'version' in parsed && parsed.version === 2) {
-      return parsed;
+      const next = ensureDemoPlans(parsed);
+      if (next !== parsed) {
+        await writeStore(next);
+      }
+      return next;
     }
 
     if (parsed && typeof parsed === 'object' && 'id' in parsed && 'title' in parsed) {

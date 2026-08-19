@@ -34,6 +34,18 @@ export type FarmPlan = {
   status: FarmPlanStatus;
   createdAt: string;
   season?: string;
+  cropName?: string;
+};
+
+export type PlanMilestoneStatus = 'done' | 'current' | 'upcoming';
+
+export type PlanMilestone = {
+  id: string;
+  title: string;
+  status: PlanMilestoneStatus;
+  summary?: boolean;
+  detail?: string;
+  value?: string;
 };
 
 export type WeatherDayKey = 'today' | 'tomorrow' | 'day3';
@@ -45,7 +57,21 @@ export type WeatherDay = {
   rainChance: number;
 };
 
+import type {
+  CalculatedCropEstimate,
+  FinancialSupportDraft,
+  GovernmentSchemeFilterParams,
+} from './financial';
+import type {
+  FertilizerAdviceDraft,
+  FertilizerRecommendationParams,
+} from './fertilizer';
+import type { PestDiagnosisResultParams } from './pest';
+
 export * from './chat';
+export * from './financial';
+export * from './fertilizer';
+export * from './pest';
 
 export type WeatherSnapshot = {
   locationName: string;
@@ -56,12 +82,39 @@ export type WeatherSnapshot = {
   source: 'dummy';
 };
 
+export type HomeStackParamList = {
+  Home: undefined;
+  Plans: undefined;
+  PlanDetail: { planId: string };
+  FinancialAdvisory: undefined;
+  FinancialSupport: { draft?: FinancialSupportDraft } | undefined;
+  FinancialEstimate: {
+    estimate: CalculatedCropEstimate;
+    draft: FinancialSupportDraft;
+  };
+  HealthCheckup: undefined;
+  FertilizerAdvice: { draft?: FertilizerAdviceDraft } | undefined;
+  FertilizerRecommendation: FertilizerRecommendationParams;
+  PestControl: { resetToken?: number } | undefined;
+  PestDiagnosisResult: PestDiagnosisResultParams;
+  Schemes: undefined;
+  GovernmentSchemes: GovernmentSchemeFilterParams | undefined;
+};
+
+export type MainTabParamList = {
+  HomeTab: undefined;
+  NewsTab: undefined;
+  KnowledgeTab: undefined;
+  ProfileTab: undefined;
+};
+
 export type RootStackParamList = {
   LanguageSelect: undefined;
   Login: { languageId?: string };
   SignUp: { languageId?: string };
   ForgotPassword: { languageId?: string };
   Location: { from?: 'profile' } | undefined;
+  Main: undefined;
   Home: undefined;
   Profile: undefined;
   Plans: undefined;
@@ -74,7 +127,16 @@ export type RootStackParamList = {
       }
     | undefined;
   FinancialAdvisory: undefined;
+  FinancialSupport: { draft?: FinancialSupportDraft } | undefined;
+  FinancialEstimate: {
+    estimate: CalculatedCropEstimate;
+    draft: FinancialSupportDraft;
+  };
   HealthCheckup: undefined;
-  FertilizerAdvice: undefined;
-  PestControl: undefined;
+  FertilizerAdvice: { draft?: FertilizerAdviceDraft } | undefined;
+  FertilizerRecommendation: FertilizerRecommendationParams;
+  PestControl: { resetToken?: number } | undefined;
+  PestDiagnosisResult: PestDiagnosisResultParams;
+  Schemes: undefined;
+  GovernmentSchemes: GovernmentSchemeFilterParams | undefined;
 };

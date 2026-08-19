@@ -1,14 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { goToAskAI } from '../navigation';
 import type { ThemeColors } from '../theme/colors';
-import { useColors, useThemedStyles } from '../theme/ThemeProvider';
+import { useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
-import type { RootStackParamList } from '../types';
 
-const HIDDEN_ON: Array<keyof RootStackParamList> = [
+const HIDDEN_ON: string[] = [
   'LanguageSelect',
   'Location',
   'Login',
@@ -17,10 +16,22 @@ const HIDDEN_ON: Array<keyof RootStackParamList> = [
   'AskAI',
   'PlanDetail',
   'Profile',
+  'ProfileTab',
+  'NewsTab',
+  'News',
+  'KnowledgeTab',
+  'Knowledge',
   'FinancialAdvisory',
+  'FinancialSupport',
+  'FinancialEstimate',
+  'GovernmentSchemes',
   'HealthCheckup',
   'FertilizerAdvice',
+  'FertilizerRecommendation',
   'PestControl',
+  'PestDiagnosisResult',
+  'Schemes',
+  'Plans',
 ];
 
 type AskAIFabProps = {
@@ -29,29 +40,16 @@ type AskAIFabProps = {
 
 export function AskAIFab({ routeName }: AskAIFabProps) {
   const insets = useSafeAreaInsets();
-  const colors = useColors();
   const styles = useThemedStyles(makeStyles);
 
-  if (!routeName || HIDDEN_ON.includes(routeName as keyof RootStackParamList)) {
+  if (!routeName || HIDDEN_ON.includes(routeName)) {
     return null;
   }
 
-  const bottom = Math.max(insets.bottom, 16) + 44;
-  const showPlus = routeName === 'Plans';
+  const bottom = Math.max(insets.bottom, 8) + TAB_BAR_CONTENT_HEIGHT + 44;
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      {showPlus ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Create a new plan"
-          onPress={() => goToAskAI({ intent: 'createPlan' })}
-          style={[styles.plusFab, { bottom }]}
-        >
-          <Ionicons name="add" size={32} color={colors.primary} />
-        </Pressable>
-      ) : null}
-
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Ask AI"
@@ -66,24 +64,6 @@ export function AskAIFab({ routeName }: AskAIFabProps) {
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-  plusFab: {
-    position: 'absolute',
-    left: 20,
-    zIndex: 50,
-    elevation: 12,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: colors.paleSage,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
-  },
   askFab: {
     position: 'absolute',
     right: 20,

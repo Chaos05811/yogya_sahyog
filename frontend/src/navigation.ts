@@ -1,4 +1,4 @@
-import { createNavigationContainerRef } from '@react-navigation/native';
+import { CommonActions, createNavigationContainerRef } from '@react-navigation/native';
 
 import type { RootStackParamList } from './types';
 
@@ -12,4 +12,28 @@ export function goToAskAI(params?: {
   if (navigationRef.isReady()) {
     navigationRef.navigate('AskAI', params ?? {});
   }
+}
+
+export function resetToMain() {
+  if (!navigationRef.isReady()) {
+    return;
+  }
+  navigationRef.dispatch(
+    CommonActions.reset({
+      index: 0,
+      routes: [{ name: 'Main' }],
+    }),
+  );
+}
+
+export function resetToLogin(languageId: string) {
+  if (!navigationRef.isReady()) {
+    return;
+  }
+  navigationRef.dispatch(
+    CommonActions.reset({
+      index: 0,
+      routes: [{ name: 'Login', params: { languageId } }],
+    }),
+  );
 }

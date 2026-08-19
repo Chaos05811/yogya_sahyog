@@ -26,6 +26,7 @@ export type HomeCopy = {
   cropHealth: string;
   fertilizer: string;
   pest: string;
+  schemes: string;
   options: string;
   darkTheme: string;
   changeLanguage: string;
@@ -68,10 +69,11 @@ const HOME: Record<string, HomeCopy> = {
     viewPlans: 'View your plans',
     quickHeading: 'Quick help',
     quickLede: 'Tap what you need for the farm today.',
-    money: 'Money help',
+    money: 'Financial Support',
     cropHealth: 'Crop health',
-    fertilizer: 'Fertilizer',
-    pest: 'Pest care',
+    fertilizer: 'Fertilizer Advice',
+    pest: 'Pest Diagnosis',
+    schemes: 'Government Schemes',
     options: 'Options',
     darkTheme: 'Dark theme',
     changeLanguage: 'Change language',
@@ -112,10 +114,11 @@ const HOME: Record<string, HomeCopy> = {
     viewPlans: 'अपनी योजनाएँ देखें',
     quickHeading: 'जल्दी मदद',
     quickLede: 'आज खेत के लिए जो चाहिए, उस पर दबाएँ।',
-    money: 'पैसे की मदद',
+    money: 'वित्तीय सहायता',
     cropHealth: 'फसल सेहत',
-    fertilizer: 'खाद',
-    pest: 'कीट दवा',
+    fertilizer: 'खाद सलाह',
+    pest: 'कीट पहचान',
+    schemes: 'सरकारी योजनाएँ',
     options: 'विकल्प',
     darkTheme: 'डार्क थीम',
     changeLanguage: 'भाषा बदलें',
@@ -156,10 +159,11 @@ const HOME: Record<string, HomeCopy> = {
     viewPlans: 'તમારી યોજનાઓ જુઓ',
     quickHeading: 'ઝડપી મદદ',
     quickLede: 'આજે ખેતર માટે જે જોઈએ તેને દબાવો.',
-    money: 'પૈસાની મદદ',
+    money: 'નાણાકીય સહાય',
     cropHealth: 'પાકની તબિયત',
-    fertilizer: 'ખાતર',
-    pest: 'જીવાત દવા',
+    fertilizer: 'ખાતર સલાહ',
+    pest: 'જીવાત નિદાન',
+    schemes: 'સરકારી યોજનાઓ',
     options: 'વિકલ્પો',
     darkTheme: 'ડાર્ક થીમ',
     changeLanguage: 'ભાષા બદલો',

@@ -7,6 +7,7 @@ import { lightColors, paletteFor, type ThemeColors, type ThemeScheme } from './c
 type ThemeContextValue = {
   scheme: ThemeScheme;
   isDark: boolean;
+  ready: boolean;
   colors: ThemeColors;
   setScheme: (scheme: ThemeScheme) => void;
   toggleScheme: () => void;
@@ -16,14 +17,25 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [scheme, setSchemeState] = useState<ThemeScheme>('light');
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(THEME_STORAGE_KEY).then((value) => {
-      if (active && (value === 'light' || value === 'dark')) {
-        setSchemeState(value);
-      }
-    });
+    AsyncStorage.getItem(THEME_STORAGE_KEY)
+      .then((value) => {
+        if (!active) {
+          return;
+        }
+        if (value === 'light' || value === 'dark') {
+          setSchemeState(value);
+        }
+        setReady(true);
+      })
+      .catch(() => {
+        if (active) {
+          setReady(true);
+        }
+      });
     return () => {
       active = false;
     };
@@ -38,11 +50,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return {
       scheme,
       isDark: scheme === 'dark',
+      ready,
       colors: paletteFor(scheme),
       setScheme,
       toggleScheme: () => setScheme(scheme === 'dark' ? 'light' : 'dark'),
     };
-  }, [scheme]);
+  }, [scheme, ready]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -53,6 +66,7 @@ export function useTheme() {
     return {
       scheme: 'light' as const,
       isDark: false,
+      ready: true,
       colors: lightColors,
       setScheme: () => undefined,
       toggleScheme: () => undefined,

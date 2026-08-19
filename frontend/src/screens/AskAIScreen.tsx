@@ -131,8 +131,12 @@ export function AskAIScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (route.params?.intent === 'createPlan') {
       setInputText('Help me create a crop plan for my farm.');
+      return;
     }
-  }, [route.params?.intent]);
+    if (route.params?.intent === 'chat' && route.params.prompt) {
+      setInputText(route.params.prompt);
+    }
+  }, [route.params?.intent, route.params?.prompt]);
 
   // Find active conversation
   const activeConversation =

@@ -11,6 +11,7 @@ import { FontSize } from '../auth/constants/theme';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import type { ThemeColors } from '../theme/colors';
 import { loginWithMobile } from '../services/firebaseAuth';
+import { resetToMain } from '../navigation';
 import type { RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
@@ -61,10 +62,7 @@ export function LoginScreen({ navigation, route }: Props) {
     setLoading(true);
     try {
       await loginWithMobile(mobile, password, languageId);
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'Home' }],
-      });
+      resetToMain();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Login failed.';
       setPasswordError(message);

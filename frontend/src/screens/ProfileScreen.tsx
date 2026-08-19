@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import {
@@ -22,9 +24,12 @@ import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
 import { spacing } from '../theme/spacing';
-import type { RootStackParamList } from '../types';
+import type { MainTabParamList, RootStackParamList } from '../types';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'ProfileTab'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 
 function formatLand(acres: number | null | undefined, languageId: string): string {
   if (acres == null) {
@@ -144,16 +149,20 @@ export function ProfileScreen({ navigation }: Props) {
   return (
     <View style={styles.screen}>
       <View pointerEvents="none" style={styles.blob} />
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={homeCopy.close}
-            onPress={() => navigation.goBack()}
-            style={styles.iconBtn}
-          >
-            <Ionicons name="chevron-back" size={22} color={colors.primary} />
-          </Pressable>
+          {navigation.canGoBack() ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={homeCopy.close}
+              onPress={() => navigation.goBack()}
+              style={styles.iconBtn}
+            >
+              <Ionicons name="chevron-back" size={22} color={colors.primary} />
+            </Pressable>
+          ) : (
+            <View style={styles.iconBtn} />
+          )}
           <Text style={styles.topTitle}>{copy.title}</Text>
           {editing ? (
             <View style={styles.iconBtn} />
