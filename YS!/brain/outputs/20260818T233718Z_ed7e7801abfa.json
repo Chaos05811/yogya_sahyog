@@ -1,0 +1,80 @@
+{
+  "fusion_id": "ed7e7801abfa",
+  "generated_at": "2026-08-18T23:37:18.403484+00:00",
+  "question": "tell me the recipe of how to make soup",
+  "intent": {
+    "intents": [
+      "knowledge"
+    ],
+    "wants": [
+      "knowledge"
+    ],
+    "needs_cnn": false,
+    "needs_prediction": false,
+    "needs_rag": true,
+    "prediction_mode": "none",
+    "extracted": {
+      "state": "Uttar Pradesh",
+      "district": "Agra",
+      "town": "Fatehabad",
+      "acres": 2.0,
+      "temp": 22.0,
+      "humidity": 58.0,
+      "rain": 45.0
+    },
+    "reason": "Request is about soup recipe which falls under general knowledge/how-to category",
+    "via": "llm"
+  },
+  "inputs": {
+    "state": "Uttar Pradesh",
+    "district": "Agra",
+    "town": "Fatehabad",
+    "acres": 2.0,
+    "temp": 22.0,
+    "humidity": 58.0,
+    "rain": 45.0
+  },
+  "models_called": [
+    "intent",
+    "rag"
+  ],
+  "errors": [],
+  "rag": {
+    "question": "tell me the recipe of how to make soup",
+    "sources": [
+      {
+        "id": "md:fusion_usage::0",
+        "text": "# How the fusion orchestrator should use RAG and the prediction models The farmer-facing answer is not the raw JSON. Fusion should: 1. Run the prediction model with location, crop (optional), weather, acres. 2. If the farmer did not pick a crop, use best-crop ranking (highest suitability). 3. Call this RAG knowledge base with the question plus the model JSON as extra context. 4. Ask DeepSeek to write a short, practical answer in simple language, citing schemes only if they match the farmer's state and crop. 5. Never invent MSP, yield, or fertilizer numbers. Use the numbers from the prediction JSON. 6. CNN plant-health output (when present in cnn_health) should be mentioned separately from yield prediction. ## Prediction JSON fields - suitability.score / category / reasons - fertilizer.n_kg_ha, p2o5_kg_ha, k2o_kg_ha (use these) - budget.inr_per_acre, yield_q_per_acre, profit_inr_per_acre",
+        "source": "fusion_usage.md",
+        "type": "knowledge",
+        "distance": 0.7925022840499878
+      },
+      {
+        "id": "weather:schema::0",
+        "text": "Weather API mapping for the farm models: {\"description\": \"Map a future weather API payload onto model Weather_* columns. Paste values for now.\", \"model_fields\": {\"Weather_Temperature_C\": {\"unit\": \"celsius\", \"openweather\": \"main.temp\", \"notes\": \"Use current or daily-mean temperature in C.\"}, \"Weather_Humidity_Percent\": {\"unit\": \"percent\", \"openweather\": \"main.humidity\"}, \"Weather_Rainfall_mm\": {\"unit\": \"mm\", \"openweather\": \"rain.1h or rain.3h; prefer last-30-day or seasonal total when available\", \"notes\": \"Training used seasonal rainfall, not hourly. Sum forecast/recent rain to a comparable window.\"}}}",
+        "source": "weather_api_schema.json",
+        "type": "schema",
+        "distance": 0.8490192890167236
+      },
+      {
+        "id": "profile:Oil seeds::0",
+        "text": "Crop profile for Oil seeds (Oilseed, season Rabi). Typical required N 62.9, P 35.1, K 42.3. Temperature 25.2 C, humidity 61.4%, rainfall 103.1 mm, pH 6.55. ICAR NPK kg/ha: 80.0/40.0/40.0. Typical yield 6.76 q/acre, market price 6298.5650000000005 INR/quintal, MSP 5650.0 INR/quintal, typical cost 22736.91 INR/acre.",
+        "source": "crop_profile.csv",
+        "type": "crop_profile",
+        "distance": 0.8497387170791626
+      },
+      {
+        "id": "profile:Millets::0",
+        "text": "Crop profile for Millets (Cereal, season Kharif). Typical required N 53.1, P 24.1, K 39.6. Temperature 30.9 C, humidity 53.9%, rainfall 73.2 mm, pH 6.35. ICAR NPK kg/ha: 60.0/30.0/30.0. Typical yield 10.14 q/acre, market price 2785.205 INR/quintal, MSP 2500.0 INR/quintal, typical cost 16420.870000000003 INR/acre.",
+        "source": "crop_profile.csv",
+        "type": "crop_profile",
+        "distance": 0.851874828338623
+      }
+    ],
+    "answer": null,
+    "model": null
+  },
+  "missing": [],
+  "notes": [],
+  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\YS\\brain\\outputs\\20260818T233718Z_ed7e7801abfa.json"
+}

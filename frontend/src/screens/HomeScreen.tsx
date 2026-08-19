@@ -25,6 +25,7 @@ import { getHomeCopy } from '../i18n/home';
 import { resetToLogin } from '../navigation';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
 import { getFarmerProfile } from '../services/farmerProfile';
+import { uploadPhoto } from '../services/convo';
 import { getSessionUser, logoutSession } from '../services/firebaseAuth';
 import { getCurrentUser, getLanguageId } from '../services/userStore';
 import { spacing } from '../theme/spacing';
@@ -100,9 +101,16 @@ export function HomeScreen({ navigation }: Props) {
     setTimeout(async () => {
       const result = await pickPhoto(source);
       if (result.ok) {
+        let s3Key: string | undefined;
+        try {
+          s3Key = await uploadPhoto(result.uri);
+        } catch {
+          s3Key = undefined;
+        }
         navigation.navigate('AskAI', {
           intent: 'diagnose',
           imageUri: result.uri,
+          s3Key,
           prompt: copy.diagnoseMessage,
         });
         return;

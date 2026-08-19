@@ -1,0 +1,80 @@
+{
+  "fusion_id": "dee7b42940f8",
+  "generated_at": "2026-08-19T10:38:02.797284+00:00",
+  "question": "tell me the recipe of tomato soup",
+  "intent": {
+    "intents": [
+      "knowledge"
+    ],
+    "wants": [
+      "knowledge"
+    ],
+    "needs_cnn": false,
+    "needs_prediction": false,
+    "needs_rag": true,
+    "prediction_mode": "none",
+    "extracted": {
+      "state": "Uttar Pradesh",
+      "district": "Agra",
+      "town": "Fatehabad",
+      "acres": 2.0,
+      "temp": 22.0,
+      "humidity": 58.0,
+      "rain": 45.0
+    },
+    "reason": "Question is about a recipe, not agriculture or farming topics.",
+    "via": "llm"
+  },
+  "inputs": {
+    "state": "Uttar Pradesh",
+    "district": "Agra",
+    "town": "Fatehabad",
+    "acres": 2.0,
+    "temp": 22.0,
+    "humidity": 58.0,
+    "rain": 45.0
+  },
+  "models_called": [
+    "intent",
+    "rag"
+  ],
+  "errors": [],
+  "notes": [],
+  "missing": [],
+  "rag": {
+    "question": "tell me the recipe of tomato soup",
+    "sources": [
+      {
+        "id": "md:fusion_usage::0",
+        "text": "# How the fusion orchestrator should use RAG and the prediction models The farmer-facing answer is not the raw JSON. Fusion should: 1. Run the prediction model with location, crop (optional), weather, acres. 2. If the farmer did not pick a crop, use best-crop ranking (highest suitability). 3. Call this RAG knowledge base with the question plus the model JSON as extra context. 4. Ask DeepSeek to write a short, practical answer in simple language, citing schemes only if they match the farmer's state and crop. 5. Never invent MSP, yield, or fertilizer numbers. Use the numbers from the prediction JSON. 6. CNN plant-health output (when present in cnn_health) should be mentioned separately from yield prediction. ## Prediction JSON fields - suitability.score / category / reasons - fertilizer.n_kg_ha, p2o5_kg_ha, k2o_kg_ha (use these) - budget.inr_per_acre, yield_q_per_acre, profit_inr_per_acre",
+        "source": "fusion_usage.md",
+        "type": "knowledge",
+        "distance": 0.7579802870750427
+      },
+      {
+        "id": "profile:Maize::0",
+        "text": "Crop profile for Maize (Cereal, season Kharif). Typical required N 76.8, P 36.9, K 52.0. Temperature 27.4 C, humidity 65.7%, rainfall 128.6 mm, pH 6.46. ICAR NPK kg/ha: 150.0/75.0/60.0. Typical yield 19.36 q/acre, market price 2341.75 INR/quintal, MSP 2090.0 INR/quintal, typical cost 19948.53 INR/acre.",
+        "source": "crop_profile.csv",
+        "type": "crop_profile",
+        "distance": 0.8127215504646301
+      },
+      {
+        "id": "profile:Barley::0",
+        "text": "Crop profile for Barley (Cereal, season Rabi). Typical required N 61.8, P 28.7, K 42.9. Temperature 18.3 C, humidity 57.2%, rainfall 83.1 mm, pH 6.05. ICAR NPK kg/ha: 60.0/30.0/20.0. Typical yield 13.48 q/acre, market price 1956.27 INR/quintal, MSP 1735.0 INR/quintal, typical cost 17697.300000000003 INR/acre.",
+        "source": "crop_profile.csv",
+        "type": "crop_profile",
+        "distance": 0.8263348937034607
+      },
+      {
+        "id": "md:crops::1",
+        "text": "where water is limited in western UP and parts of Gujarat rabi. ## Oil seeds / mustard-type (Rabi oilseed) - Typical season: Rabi - Temperature about 25 C, rainfall about 103 mm, pH about 6.6 - ICAR: N 80, P2O5 40, K2O 40 kg/ha - Higher market price than cereals. Avoid waterlogging. Sulphur matters for oilseeds. ## Tobacco (Rabi cash crop) - Typical season: Rabi - Temperature about 27 C, humidity about 70%, pH about 5.7 (slightly acidic) - ICAR: N 80, P2O5 40, K2O 40 kg/ha - Alkaline or saline soils reduce quality. Not a food-security crop; treat as high-cost cash crop. ## Cotton (Kharif cash crop) - Typical season: Kharif - Temperature about 29 C, rainfall about 122 mm, pH about 6.3 - ICAR: N 100, P2O5 50, K2O 50 kg/ha - Needs warmth. Cool rabi weather is a poor fit. Watch pink bollworm and water stress in Gujarat. ## Maize (Kharif cereal) - Typical season: Kharif - Temperature about 27",
+        "source": "crops.md",
+        "type": "knowledge",
+        "distance": 0.8264304399490356
+      }
+    ],
+    "answer": null,
+    "model": null
+  },
+  "output_path": "C:\\Users\\Chronos\\OneDrive\\Desktop\\YS!\\brain\\outputs\\20260819T103802Z_dee7b42940f8.json"
+}

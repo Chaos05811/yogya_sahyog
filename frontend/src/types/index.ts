@@ -123,6 +123,7 @@ export type RootStackParamList = {
     | {
         intent?: 'createPlan' | 'chat' | 'diagnose';
         imageUri?: string;
+        s3Key?: string;
         prompt?: string;
       }
     | undefined;

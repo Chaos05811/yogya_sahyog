@@ -14,6 +14,7 @@ type ChatComposerProps = {
   onToggleListening: () => void;
   onAttachImage: () => void;
   hasImage?: boolean;
+  sending?: boolean;
 };
 
 export function ChatComposer({
@@ -24,10 +25,11 @@ export function ChatComposer({
   onToggleListening,
   onAttachImage,
   hasImage = false,
+  sending = false,
 }: ChatComposerProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  const canSend = text.trim().length > 0 || hasImage;
+  const canSend = !sending && (text.trim().length > 0 || hasImage);
 
   return (
     <View style={styles.outerContainer}>

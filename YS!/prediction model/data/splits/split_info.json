@@ -1,0 +1,43 @@
+{
+  "random_state": 42,
+  "test_size": 0.2,
+  "stratify": "Crop",
+  "n_train": 80000,
+  "n_test": 20000,
+  "crop_counts": {
+    "train": {
+      "Barley": 8000,
+      "Cotton": 8000,
+      "Ground Nuts": 8000,
+      "Maize": 8000,
+      "Millets": 8000,
+      "Oil seeds": 8000,
+      "Pulses": 8000,
+      "Sugarcane": 8000,
+      "Tobacco": 8000,
+      "Wheat": 8000
+    },
+    "test": {
+      "Barley": 2000,
+      "Cotton": 2000,
+      "Ground Nuts": 2000,
+      "Maize": 2000,
+      "Millets": 2000,
+      "Oil seeds": 2000,
+      "Pulses": 2000,
+      "Sugarcane": 2000,
+      "Tobacco": 2000,
+      "Wheat": 2000
+    }
+  },
+  "suitability_train": {
+    "Medium": 46433,
+    "Low": 24920,
+    "High": 8647
+  },
+  "suitability_test": {
+    "Medium": 11591,
+    "Low": 6262,
+    "High": 2147
+  }
+}

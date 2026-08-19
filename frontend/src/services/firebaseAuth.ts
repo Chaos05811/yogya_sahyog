@@ -7,6 +7,7 @@ import {
   type User,
 } from 'firebase/auth';
 
+import { resetAskAiSession } from './askAiSession';
 import { createFarmerProfile } from './farmerProfile';
 import { auth } from './firebase';
 import {
@@ -183,6 +184,7 @@ export async function getSessionUser(): Promise<StoredUser | null> {
 }
 
 export async function logoutSession(): Promise<void> {
+  resetAskAiSession();
   await signOut(auth);
   await logoutCurrentUser();
 }

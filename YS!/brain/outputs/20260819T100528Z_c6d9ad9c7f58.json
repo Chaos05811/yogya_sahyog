@@ -1,0 +1,87 @@
+{
+  "fusion_id": "c6d9ad9c7f58",
+  "generated_at": "2026-08-19T10:05:28.710986+00:00",
+  "question": "tell me about it and suggest me fertilizer for afterwords",
+  "intent": {
+    "intents": [
+      "disease",
+      "advisory"
+    ],
+    "wants": [
+      "fertilizer"
+    ],
+    "needs_cnn": true,
+    "needs_prediction": true,
+    "needs_rag": true,
+    "prediction_mode": "advisory",
+    "extracted": {
+      "state": "Uttar Pradesh",
+      "district": "Agra",
+      "town": "Fatehabad",
+      "acres": 2.0,
+      "temp": 22.0,
+      "humidity": 58.0,
+      "rain": 45.0
+    },
+    "reason": "Leaf image attached indicates disease intent, and request for fertilizer suggests advisory intent",
+    "via": "llm"
+  },
+  "inputs": {
+    "state": "Uttar Pradesh",
+    "district": "Agra",
+    "town": "Fatehabad",
+    "acres": 2.0,
+    "temp": 22.0,
+    "humidity": 58.0,
+    "rain": 45.0,
+    "crop": "Wheat"
+  },
+  "models_called": [
+    "intent",
+    "cnn",
+    "prediction.best_crop",
+    "prediction.advisory",
+    "rag"
+  ],
+  "errors": [],
+  "notes": [
+    "No crop was given; used the top ranked crop from the prediction model."
+  ],
+  "missing": [],
+  "advisory": {
+    "generated_at": "2026-08-19T10:05:28.459347+00:00",
+    "inputs": {
+      "location": {
+        "state": "Uttar Pradesh",
+        "district": "Agra",
+        "town": "Fatehabad",
+        "matched_level": "town"
+      },
+      "crop": "Wheat",
+      "season": "Rabi",
+      "year": 2026,
+      "acres": 2.0,
+      "weather": {
+        "temperature_c": 22.0,
+        "humidity_percent": 58.0,
+        "rainfall_mm": 45.0
+      }
+    },
+    "fertilizer": {
+      "name": "14-35-14",
+      "n_kg_ha": 140.59,
+      "p2o5_kg_ha": 63.49,
+      "k2o_kg_ha": 42.34,
+      "icar_n_kg_ha": 120.0,
+      "icar_p2o5_kg_ha": 60.0,
+      "icar_k2o_kg_ha": 40.0
+    },
+    "nutrient_gaps": {
+      "n": -72.71,
+      "p": 22.54,
+      "k": -116.37
+    },
+    "crop": "Wheat"
+  },
+  "output_path": "C:\\Users\\Chronos\\OneDrive\\Desktop\\YS!\\brain\\outputs\\20260819T100528Z_c6d9ad9c7f58.json"
+}

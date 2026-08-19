@@ -1,0 +1,64 @@
+{
+  "generated_at": "2026-08-19T10:05:28.459347+00:00",
+  "inputs": {
+    "location": {
+      "state": "Uttar Pradesh",
+      "district": "Agra",
+      "town": "Fatehabad",
+      "matched_level": "town"
+    },
+    "crop": "Wheat",
+    "season": "Rabi",
+    "year": 2026,
+    "acres": 2.0,
+    "weather": {
+      "temperature_c": 22.0,
+      "humidity_percent": 58.0,
+      "rainfall_mm": 45.0
+    }
+  },
+  "suitability": {
+    "score": 48.74,
+    "category": "Medium",
+    "rule_score": 46.6,
+    "reasons": [
+      "rainfall_short",
+      "ph_alkaline"
+    ]
+  },
+  "fertilizer": {
+    "name": "14-35-14",
+    "n_kg_ha": 140.59,
+    "p2o5_kg_ha": 63.49,
+    "k2o_kg_ha": 42.34,
+    "icar_n_kg_ha": 120.0,
+    "icar_p2o5_kg_ha": 60.0,
+    "icar_k2o_kg_ha": 40.0
+  },
+  "nutrient_gaps": {
+    "n": -72.71,
+    "p": 22.54,
+    "k": -116.37
+  },
+  "budget": {
+    "inr_per_acre": 30981.37,
+    "inr_total": 61962.73
+  },
+  "yield_q_per_acre": 13.276,
+  "price": {
+    "market_inr_per_quintal": 2415.69,
+    "msp_inr_per_quintal": 2125.0
+  },
+  "profit_inr_per_acre": 1089.9,
+  "profit_inr_total": 2179.81,
+  "groundwater": {
+    "depth_m_bgl": 17.64,
+    "extraction": "Critical",
+    "quality": "Fresh"
+  },
+  "cnn_health": null,
+  "warnings": [
+    "groundwater_stressed",
+    "rainfall_below_crop_need"
+  ]
+}

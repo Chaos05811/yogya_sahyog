@@ -83,9 +83,8 @@ async function fetchOpenMeteoJson(coord: Coord): Promise<WeatherSnapshot | null>
   const params = new URLSearchParams({
     latitude: String(coord.latitude),
     longitude: String(coord.longitude),
-    current: 'temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m',
-    hourly: 'precipitation_probability',
-    daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+    hourly:
+      'temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,precipitation_probability',
     forecast_days: '3',
     timezone: 'auto',
     format: 'json',
@@ -104,37 +103,48 @@ async function fetchOpenMeteoJson(coord: Coord): Promise<WeatherSnapshot | null>
   }
 
   const data = await response.json();
-  const current = data.current ?? {};
-  const daily = data.daily ?? {};
-  const hourlyRain = data.hourly?.precipitation_probability ?? [];
-  const min = daily.temperature_2m_min ?? [];
-  const max = daily.temperature_2m_max ?? [];
-  const rain = daily.precipitation_probability_max ?? [];
-  const rainNow = hourlyRain[0] ?? rain[0] ?? current.precipitation_probability;
+  const hourly = data.hourly ?? {};
+  const temp = hourly.temperature_2m ?? [];
+  const humidity = hourly.relative_humidity_2m ?? [];
+  const rainChance = hourly.precipitation_probability ?? [];
+  const dayTemps = (start: number, end: number) => {
+    const slice = temp.slice(start, end).map((value: unknown) => Number(value)).filter((value: number) => Number.isFinite(value));
+    if (slice.length === 0) {
+      return { min: 0, max: 0 };
+    }
+    return { min: Math.min(...slice), max: Math.max(...slice) };
+  };
+  const dayRain = (start: number, end: number) => {
+    const slice = rainChance.slice(start, end).map((value: unknown) => Number(value)).filter((value: number) => Number.isFinite(value));
+    return slice.length ? Math.max(...slice) : 0;
+  };
+  const today = dayTemps(0, 24);
+  const day2 = dayTemps(24, 48);
+  const day3 = dayTemps(48, 72);
 
   return {
     locationName: 'Your farm',
-    temperatureC: round(current.temperature_2m),
-    humidityPercent: round(current.relative_humidity_2m),
-    rainfallProbability: round(rainNow),
+    temperatureC: round(temp[0]),
+    humidityPercent: round(humidity[0]),
+    rainfallProbability: round(rainChance[0]),
     forecast: [
       {
         dayKey: 'today',
-        highC: round(max[0]),
-        lowC: round(min[0]),
-        rainChance: round(rain[0]),
+        highC: round(today.max),
+        lowC: round(today.min),
+        rainChance: round(dayRain(0, 24)),
       },
       {
         dayKey: 'tomorrow',
-        highC: round(max[1]),
-        lowC: round(min[1]),
-        rainChance: round(rain[1]),
+        highC: round(day2.max),
+        lowC: round(day2.min),
+        rainChance: round(dayRain(24, 48)),
       },
       {
         dayKey: 'day3',
-        highC: round(max[2]),
-        lowC: round(min[2]),
-        rainChance: round(rain[2]),
+        highC: round(day3.max),
+        lowC: round(day3.min),
+        rainChance: round(dayRain(48, 72)),
       },
     ],
     source: 'open-meteo',

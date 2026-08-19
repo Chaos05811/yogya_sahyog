@@ -1,0 +1,506 @@
+{
+  "teacher_forcing_test": {
+    "m1_suitability": {
+      "rmse": 1.1624,
+      "mae": 0.795,
+      "r2": 0.9944,
+      "mape_pct": 34561.26,
+      "best_iteration": 349
+    },
+    "m1_suitability_by_crop": [
+      {
+        "crop": "Barley",
+        "n": 2000,
+        "rmse": 1.2173,
+        "mae": 0.8875,
+        "r2": 0.9931,
+        "mape_pct": 1.74
+      },
+      {
+        "crop": "Cotton",
+        "n": 2000,
+        "rmse": 0.8697,
+        "mae": 0.5884,
+        "r2": 0.9956,
+        "mape_pct": 1.75
+      },
+      {
+        "crop": "Ground Nuts",
+        "n": 2000,
+        "rmse": 0.8369,
+        "mae": 0.5617,
+        "r2": 0.9962,
+        "mape_pct": 1.65
+      },
+      {
+        "crop": "Maize",
+        "n": 2000,
+        "rmse": 0.9907,
+        "mae": 0.6661,
+        "r2": 0.9949,
+        "mape_pct": 1.86
+      },
+      {
+        "crop": "Millets",
+        "n": 2000,
+        "rmse": 0.8686,
+        "mae": 0.5903,
+        "r2": 0.9957,
+        "mape_pct": 1.67
+      },
+      {
+        "crop": "Oil seeds",
+        "n": 2000,
+        "rmse": 1.3664,
+        "mae": 0.9582,
+        "r2": 0.9925,
+        "mape_pct": 2.25
+      },
+      {
+        "crop": "Pulses",
+        "n": 2000,
+        "rmse": 1.097,
+        "mae": 0.7518,
+        "r2": 0.9948,
+        "mape_pct": 345594.66
+      },
+      {
+        "crop": "Sugarcane",
+        "n": 2000,
+        "rmse": 1.5303,
+        "mae": 1.1214,
+        "r2": 0.99,
+        "mape_pct": 2.49
+      },
+      {
+        "crop": "Tobacco",
+        "n": 2000,
+        "rmse": 1.2432,
+        "mae": 0.8617,
+        "r2": 0.9933,
+        "mape_pct": 2.53
+      },
+      {
+        "crop": "Wheat",
+        "n": 2000,
+        "rmse": 1.3706,
+        "mae": 0.9624,
+        "r2": 0.9921,
+        "mape_pct": 2.05
+      }
+    ],
+    "m2_fertilizer": {
+      "accuracy": 0.3551,
+      "f1_macro": 0.1938,
+      "best_iteration": 59
+    },
+    "m3_n": {
+      "rmse": 7.8361,
+      "mae": 6.0558,
+      "r2": 0.986,
+      "mape_pct": 9.25,
+      "best_iteration": 148
+    },
+    "m3_p": {
+      "rmse": 3.8124,
+      "mae": 2.8993,
+      "r2": 0.9518,
+      "mape_pct": 7.24,
+      "best_iteration": 107
+    },
+    "m3_k": {
+      "rmse": 4.9345,
+      "mae": 3.899,
+      "r2": 0.967,
+      "mape_pct": 13.4,
+      "best_iteration": 109
+    },
+    "m4_budget": {
+      "rmse": 2394.8179,
+      "mae": 1605.9405,
+      "r2": 0.9873,
+      "mape_pct": 4.54,
+      "best_iteration": 346
+    },
+    "m4_budget_by_crop": [
+      {
+        "crop": "Barley",
+        "n": 2000,
+        "rmse": 983.5813,
+        "mae": 755.2568,
+        "r2": 0.8668,
+        "mape_pct": 4.22
+      },
+      {
+        "crop": "Cotton",
+        "n": 2000,
+        "rmse": 3037.9101,
+        "mae": 2371.2442,
+        "r2": 0.8404,
+        "mape_pct": 4.73
+      },
+      {
+        "crop": "Ground Nuts",
+        "n": 2000,
+        "rmse": 2354.7455,
+        "mae": 1840.9643,
+        "r2": 0.8351,
+        "mape_pct": 4.66
+      },
+      {
+        "crop": "Maize",
+        "n": 2000,
+        "rmse": 1181.2467,
+        "mae": 934.9761,
+        "r2": 0.8367,
+        "mape_pct": 4.65
+      },
+      {
+        "crop": "Millets",
+        "n": 2000,
+        "rmse": 1001.7592,
+        "mae": 774.4745,
+        "r2": 0.8457,
+        "mape_pct": 4.68
+      },
+      {
+        "crop": "Oil seeds",
+        "n": 2000,
+        "rmse": 1309.2963,
+        "mae": 1026.3066,
+        "r2": 0.8425,
+        "mape_pct": 4.51
+      },
+      {
+        "crop": "Pulses",
+        "n": 2000,
+        "rmse": 1187.1898,
+        "mae": 919.2697,
+        "r2": 0.8601,
+        "mape_pct": 4.34
+      },
+      {
+        "crop": "Sugarcane",
+        "n": 2000,
+        "rmse": 4850.7896,
+        "mae": 3764.1841,
+        "r2": 0.8373,
+        "mape_pct": 4.64
+      },
+      {
+        "crop": "Tobacco",
+        "n": 2000,
+        "rmse": 3218.763,
+        "mae": 2515.1154,
+        "r2": 0.8632,
+        "mape_pct": 4.34
+      },
+      {
+        "crop": "Wheat",
+        "n": 2000,
+        "rmse": 1482.3077,
+        "mae": 1157.6136,
+        "r2": 0.8294,
+        "mape_pct": 4.62
+      }
+    ],
+    "m5_yield": {
+      "rmse": 12.8675,
+      "mae": 4.0048,
+      "r2": 0.9809,
+      "mape_pct": 10.33,
+      "best_iteration": 101
+    },
+    "m5_yield_by_crop": [
+      {
+        "crop": "Barley",
+        "n": 2000,
+        "rmse": 1.6465,
+        "mae": 1.3001,
+        "r2": 0.6061,
+        "mape_pct": 9.93
+      },
+      {
+        "crop": "Cotton",
+        "n": 2000,
+        "rmse": 0.9928,
+        "mae": 0.7884,
+        "r2": 0.6335,
+        "mape_pct": 10.56
+      },
+      {
+        "crop": "Ground Nuts",
+        "n": 2000,
+        "rmse": 1.1914,
+        "mae": 0.9367,
+        "r2": 0.6262,
+        "mape_pct": 10.32
+      },
+      {
+        "crop": "Maize",
+        "n": 2000,
+        "rmse": 2.3544,
+        "mae": 1.8151,
+        "r2": 0.7525,
+        "mape_pct": 9.7
+      },
+      {
+        "crop": "Millets",
+        "n": 2000,
+        "rmse": 1.3466,
+        "mae": 1.0752,
+        "r2": 0.4636,
+        "mape_pct": 10.94
+      },
+      {
+        "crop": "Oil seeds",
+        "n": 2000,
+        "rmse": 0.8462,
+        "mae": 0.6715,
+        "r2": 0.6565,
+        "mape_pct": 10.58
+      },
+      {
+        "crop": "Pulses",
+        "n": 2000,
+        "rmse": 0.8135,
+        "mae": 0.6599,
+        "r2": 0.6188,
+        "mape_pct": 12.01
+      },
+      {
+        "crop": "Sugarcane",
+        "n": 2000,
+        "rmse": 40.4596,
+        "mae": 30.4163,
+        "r2": 0.7764,
+        "mape_pct": 9.65
+      },
+      {
+        "crop": "Tobacco",
+        "n": 2000,
+        "rmse": 1.1564,
+        "mae": 0.8995,
+        "r2": 0.699,
+        "mape_pct": 9.75
+      },
+      {
+        "crop": "Wheat",
+        "n": 2000,
+        "rmse": 1.8888,
+        "mae": 1.4853,
+        "r2": 0.7198,
+        "mape_pct": 9.87
+      }
+    ]
+  },
+  "chained_test": {
+    "m2_fertilizer": {
+      "accuracy": 0.3551,
+      "f1_macro": 0.1938
+    },
+    "m3_n": {
+      "rmse": 7.8626,
+      "mae": 6.0701,
+      "r2": 0.9859,
+      "mape_pct": 9.29
+    },
+    "m3_p": {
+      "rmse": 3.8134,
+      "mae": 2.8997,
+      "r2": 0.9518,
+      "mape_pct": 7.24
+    },
+    "m3_k": {
+      "rmse": 4.9967,
+      "mae": 3.9479,
+      "r2": 0.9662,
+      "mape_pct": 13.52
+    },
+    "m4_budget": {
+      "rmse": 2327.7867,
+      "mae": 1563.2105,
+      "r2": 0.988,
+      "mape_pct": 4.42
+    },
+    "m4_budget_by_crop": [
+      {
+        "crop": "Barley",
+        "n": 2000,
+        "rmse": 964.6892,
+        "mae": 744.2296,
+        "r2": 0.8719,
+        "mape_pct": 4.15
+      },
+      {
+        "crop": "Cotton",
+        "n": 2000,
+        "rmse": 2947.2638,
+        "mae": 2303.9006,
+        "r2": 0.8498,
+        "mape_pct": 4.59
+      },
+      {
+        "crop": "Ground Nuts",
+        "n": 2000,
+        "rmse": 2280.9447,
+        "mae": 1790.6232,
+        "r2": 0.8453,
+        "mape_pct": 4.55
+      },
+      {
+        "crop": "Maize",
+        "n": 2000,
+        "rmse": 1165.0992,
+        "mae": 919.152,
+        "r2": 0.8412,
+        "mape_pct": 4.55
+      },
+      {
+        "crop": "Millets",
+        "n": 2000,
+        "rmse": 973.64,
+        "mae": 757.9462,
+        "r2": 0.8543,
+        "mape_pct": 4.56
+      },
+      {
+        "crop": "Oil seeds",
+        "n": 2000,
+        "rmse": 1261.5363,
+        "mae": 985.2131,
+        "r2": 0.8538,
+        "mape_pct": 4.32
+      },
+      {
+        "crop": "Pulses",
+        "n": 2000,
+        "rmse": 1155.6765,
+        "mae": 900.9809,
+        "r2": 0.8674,
+        "mape_pct": 4.27
+      },
+      {
+        "crop": "Sugarcane",
+        "n": 2000,
+        "rmse": 4741.631,
+        "mae": 3662.7453,
+        "r2": 0.8445,
+        "mape_pct": 4.51
+      },
+      {
+        "crop": "Tobacco",
+        "n": 2000,
+        "rmse": 3092.6036,
+        "mae": 2434.2712,
+        "r2": 0.8738,
+        "mape_pct": 4.2
+      },
+      {
+        "crop": "Wheat",
+        "n": 2000,
+        "rmse": 1444.4576,
+        "mae": 1133.0431,
+        "r2": 0.838,
+        "mape_pct": 4.52
+      }
+    ],
+    "m5_yield": {
+      "rmse": 12.9151,
+      "mae": 4.0407,
+      "r2": 0.9808,
+      "mape_pct": 10.46
+    },
+    "m5_yield_by_crop": [
+      {
+        "crop": "Barley",
+        "n": 2000,
+        "rmse": 1.6511,
+        "mae": 1.3038,
+        "r2": 0.6039,
+        "mape_pct": 9.97
+      },
+      {
+        "crop": "Cotton",
+        "n": 2000,
+        "rmse": 1.0066,
+        "mae": 0.8011,
+        "r2": 0.6232,
+        "mape_pct": 10.78
+      },
+      {
+        "crop": "Ground Nuts",
+        "n": 2000,
+        "rmse": 1.1937,
+        "mae": 0.939,
+        "r2": 0.6247,
+        "mape_pct": 10.36
+      },
+      {
+        "crop": "Maize",
+        "n": 2000,
+        "rmse": 2.3918,
+        "mae": 1.8569,
+        "r2": 0.7446,
+        "mape_pct": 10.03
+      },
+      {
+        "crop": "Millets",
+        "n": 2000,
+        "rmse": 1.3531,
+        "mae": 1.0798,
+        "r2": 0.4583,
+        "mape_pct": 11.03
+      },
+      {
+        "crop": "Oil seeds",
+        "n": 2000,
+        "rmse": 0.8532,
+        "mae": 0.6788,
+        "r2": 0.6508,
+        "mape_pct": 10.74
+      },
+      {
+        "crop": "Pulses",
+        "n": 2000,
+        "rmse": 0.8135,
+        "mae": 0.66,
+        "r2": 0.6188,
+        "mape_pct": 12.0
+      },
+      {
+        "crop": "Sugarcane",
+        "n": 2000,
+        "rmse": 40.6068,
+        "mae": 30.6833,
+        "r2": 0.7747,
+        "mape_pct": 9.87
+      },
+      {
+        "crop": "Tobacco",
+        "n": 2000,
+        "rmse": 1.1675,
+        "mae": 0.9089,
+        "r2": 0.6932,
+        "mape_pct": 9.89
+      },
+      {
+        "crop": "Wheat",
+        "n": 2000,
+        "rmse": 1.9018,
+        "mae": 1.4954,
+        "r2": 0.7159,
+        "mape_pct": 9.98
+      }
+    ],
+    "profit_formula": {
+      "rmse": 7990.9838,
+      "mae": 5624.0704,
+      "r2": 0.8252,
+      "mape_pct": 137.45
+    }
+  },
+  "n_fit": 72000,
+  "n_val": 8000,
+  "n_test": 20000
+}

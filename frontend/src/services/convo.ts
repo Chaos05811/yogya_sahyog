@@ -1,0 +1,256 @@
+import Constants from 'expo-constants';
+import * as FileSystem from 'expo-file-system/legacy';
+
+import type { ChatMessage, Conversation } from '../types/chat';
+import { getCurrentUserUuid } from './userStore';
+
+export type ServerConvo = {
+  uuid: string;
+  convoid: string;
+  title: string;
+  createdat: string;
+  updatedat: string;
+};
+
+export type ServerMessage = {
+  conversation_id: string;
+  message_id: string;
+  role: 'user' | 'llm';
+  content: string;
+  created_at: string;
+  s3_key?: string;
+  metadata?: {
+    intent?: string;
+    response_type?: string;
+    analysis?: { crop?: string };
+  };
+};
+
+function apiBaseUrl(): string {
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
+  if (fromEnv) {
+    return fromEnv;
+  }
+  const hostUri = Constants.expoConfig?.hostUri ?? '';
+  const host = hostUri.split(':')[0];
+  if (host && host !== 'localhost' && host !== '127.0.0.1') {
+    return `http://${host}:3001`;
+  }
+  return 'http://127.0.0.1:3001';
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new Error('Could not reach the server. Start the backend and try again.');
+  }
+  const body = (await response.json().catch(() => ({}))) as {
+    error?: string;
+    convoid?: string;
+    s3_key?: string;
+  } & T;
+  if (!response.ok) {
+    const error = new Error(body.error || 'Request failed.') as Error & {
+      convoid?: string;
+      s3_key?: string;
+    };
+    if (typeof body.convoid === 'string' && body.convoid) {
+      error.convoid = body.convoid;
+    }
+    if (typeof body.s3_key === 'string' && body.s3_key) {
+      error.s3_key = body.s3_key;
+    }
+    throw error;
+  }
+  return body;
+}
+
+function formatChatTime(iso?: string): string {
+  const now = iso ? new Date(iso) : new Date();
+  if (Number.isNaN(now.getTime())) {
+    return '';
+  }
+  let hours = now.getHours();
+  const minutes = now.getMinutes();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+  const minutesStr = minutes < 10 ? `0${minutes}` : `${String(minutes)}`;
+  return `${hours}:${minutesStr} ${ampm}`;
+}
+
+export function greetConversation(id: string): Conversation {
+  const timeStr = formatChatTime();
+  return {
+    id,
+    title: 'New conversation',
+    preview: 'Namaste! How can I help with your farm today?',
+    updatedAt: Date.now(),
+    messages: [
+      {
+        id: `greet-${id}`,
+        role: 'assistant',
+        text: 'Namaste! 🌿\n\nHow can I help with your farm today?',
+        timestamp: timeStr,
+      },
+    ],
+  };
+}
+
+export function isDraftId(id: string): boolean {
+  return id.startsWith('draft-');
+}
+
+function toUiMessage(msg: ServerMessage, imageUri?: string): ChatMessage {
+  const intent = msg.metadata?.intent || msg.metadata?.response_type;
+  const showPlan =
+    msg.role === 'llm' &&
+    (intent === 'disease' ||
+      intent === 'advisory' ||
+      intent === 'best_crop' ||
+      intent === 'disease_analysis');
+  return {
+    id: msg.message_id,
+    role: msg.role === 'llm' ? 'assistant' : 'user',
+    text: msg.content || undefined,
+    imageUri: msg.role === 'user' ? imageUri : undefined,
+    timestamp: formatChatTime(msg.created_at),
+    action: showPlan
+      ? { label: 'Create crop plan', type: 'create-plan' }
+      : undefined,
+  };
+}
+
+export function toUiConversation(
+  convo: ServerConvo,
+  messages: ServerMessage[],
+  imageByKey?: Record<string, string>,
+): Conversation {
+  const uiMessages = messages.map((msg) =>
+    toUiMessage(msg, msg.s3_key ? imageByKey?.[msg.s3_key] : undefined),
+  );
+  const last = uiMessages[uiMessages.length - 1];
+  return {
+    id: convo.convoid,
+    title: convo.title || 'Conversation',
+    preview: last?.text?.slice(0, 45) || convo.title,
+    updatedAt: Date.parse(convo.updatedat) || Date.now(),
+    messages:
+      uiMessages.length > 0
+        ? uiMessages
+        : greetConversation(convo.convoid).messages,
+  };
+}
+
+export async function fetchConversations(): Promise<ServerConvo[]> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    return [];
+  }
+  const data = await request<{ conversations: ServerConvo[] }>(
+    `/conversations?uuid=${encodeURIComponent(uuid)}`,
+  );
+  return data.conversations || [];
+}
+
+export async function deleteConversation(convoid: string): Promise<void> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    throw new Error('NO_USER');
+  }
+  await request(
+    `/conversations/${encodeURIComponent(convoid)}/delete`,
+    { method: 'POST', body: JSON.stringify({ uuid }) },
+  );
+}
+
+export async function fetchMessages(convoid: string): Promise<{
+  conversation: ServerConvo;
+  messages: ServerMessage[];
+}> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    throw new Error('NO_USER');
+  }
+  return request(
+    `/conversations/${encodeURIComponent(convoid)}/messages?uuid=${encodeURIComponent(uuid)}`,
+  );
+}
+
+export async function sendConversationMessage(input: {
+  convoid?: string;
+  question: string;
+  s3Key?: string;
+  intent?: string;
+}): Promise<{
+  convoid: string;
+  title: string;
+  user_message: ServerMessage;
+  llm_message: ServerMessage;
+  answer: string;
+  metadata?: ServerMessage['metadata'];
+}> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    throw new Error('NO_USER');
+  }
+  return request('/conversations/messages', {
+    method: 'POST',
+    body: JSON.stringify({
+      uuid,
+      convoid: input.convoid,
+      question: input.question,
+      s3_key: input.s3Key,
+      intent: input.intent,
+    }),
+  });
+}
+
+export async function uploadPhoto(localUri: string, convoid?: string): Promise<string> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    throw new Error('NO_USER');
+  }
+  const image_base64 = await FileSystem.readAsStringAsync(localUri, {
+    encoding: 'base64',
+  });
+  const mime = localUri.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+  const data = await request<{ s3_key: string }>('/photos', {
+    method: 'POST',
+    body: JSON.stringify({
+      uuid,
+      image_base64,
+      mime,
+      ...(convoid && !isDraftId(convoid) ? { convoid } : {}),
+    }),
+  });
+  return data.s3_key;
+}
+
+export async function createPlanFromChat(input: {
+  convoid: string;
+  s3Key?: string;
+  crop?: string;
+}): Promise<{ pid: string }> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    throw new Error('NO_USER');
+  }
+  return request('/plans', {
+    method: 'POST',
+    body: JSON.stringify({
+      uuid,
+      convoid: input.convoid,
+      s3_key: input.s3Key,
+      crop: input.crop,
+    }),
+  });
+}

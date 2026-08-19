@@ -7,6 +7,7 @@ export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 export function goToAskAI(params?: {
   intent?: 'createPlan' | 'chat' | 'diagnose';
   imageUri?: string;
+  s3Key?: string;
   prompt?: string;
 }) {
   if (navigationRef.isReady()) {

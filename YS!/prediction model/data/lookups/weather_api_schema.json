@@ -1,0 +1,19 @@
+{
+  "description": "Map a future weather API payload onto model Weather_* columns. Paste values for now.",
+  "model_fields": {
+    "Weather_Temperature_C": {
+      "unit": "celsius",
+      "openweather": "main.temp",
+      "notes": "Use current or daily-mean temperature in C."
+    },
+    "Weather_Humidity_Percent": {
+      "unit": "percent",
+      "openweather": "main.humidity"
+    },
+    "Weather_Rainfall_mm": {
+      "unit": "mm",
+      "openweather": "rain.1h or rain.3h; prefer last-30-day or seasonal total when available",
+      "notes": "Training used seasonal rainfall, not hourly. Sum forecast/recent rain to a comparable window."
+    }
+  }
+}

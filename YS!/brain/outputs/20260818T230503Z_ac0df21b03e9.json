@@ -1,0 +1,83 @@
+{
+  "fusion_id": "ac0df21b03e9",
+  "generated_at": "2026-08-18T23:05:03.290789+00:00",
+  "question": "my name is ravi kishan and i am a poor farmer and i have very consise budget for farming please help me to get rich",
+  "intent": {
+    "intents": [
+      "advisory"
+    ],
+    "wants": [
+      "budget",
+      "yield"
+    ],
+    "needs_cnn": false,
+    "needs_prediction": true,
+    "needs_rag": true,
+    "prediction_mode": "advisory",
+    "extracted": {
+      "state": "Uttar Pradesh",
+      "district": "Agra",
+      "town": "Fatehabad",
+      "acres": 1.0,
+      "temp": 21.6,
+      "humidity": 58.0,
+      "rain": 45.0
+    },
+    "reason": "Request focuses on maximizing profit with limited budget, indicating need for cost-effective farming strategies.",
+    "via": "llm"
+  },
+  "inputs": {
+    "state": "Uttar Pradesh",
+    "district": "Agra",
+    "town": "Fatehabad",
+    "acres": 1.0,
+    "temp": 21.6,
+    "humidity": 58.0,
+    "rain": 45.0,
+    "crop": "Wheat"
+  },
+  "models_called": [
+    "intent",
+    "prediction.best_crop",
+    "prediction.advisory",
+    "rag"
+  ],
+  "errors": [],
+  "advisory": {
+    "generated_at": "2026-08-18T23:05:01.471916+00:00",
+    "inputs": {
+      "location": {
+        "state": "Uttar Pradesh",
+        "district": "Agra",
+        "town": "Fatehabad",
+        "matched_level": "town"
+      },
+      "crop": "Wheat",
+      "season": "Rabi",
+      "year": 2026,
+      "acres": 1.0,
+      "weather": {
+        "temperature_c": 21.6,
+        "humidity_percent": 58.0,
+        "rainfall_mm": 45.0
+      }
+    },
+    "budget": {
+      "inr_per_acre": 30961.34,
+      "inr_total": 30961.34
+    },
+    "yield_q_per_acre": 13.276,
+    "price": {
+      "market_inr_per_quintal": 2415.69,
+      "msp_inr_per_quintal": 2125.0
+    },
+    "profit_inr_per_acre": 1109.93,
+    "profit_inr_total": 1109.93,
+    "crop": "Wheat"
+  },
+  "missing": [],
+  "notes": [
+    "No crop was given; used the top ranked crop from the prediction model."
+  ],
+  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\YS\\brain\\outputs\\20260818T230503Z_ac0df21b03e9.json"
+}

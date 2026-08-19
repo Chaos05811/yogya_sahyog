@@ -1,0 +1,70 @@
+{
+  "fusion_id": "b2964092c36f",
+  "generated_at": "2026-08-19T05:17:39.526851+00:00",
+  "question": "",
+  "intent": {
+    "intents": [
+      "disease"
+    ],
+    "wants": [
+      "disease"
+    ],
+    "needs_cnn": true,
+    "needs_prediction": false,
+    "needs_rag": true,
+    "prediction_mode": "none",
+    "extracted": {
+      "state": "Uttar Pradesh",
+      "district": "Agra",
+      "town": "Fatehabad",
+      "acres": 2.0,
+      "temp": 22.0,
+      "humidity": 58.0,
+      "rain": 45.0
+    },
+    "reason": "Leaf image attached indicates potential plant disease",
+    "via": "llm"
+  },
+  "inputs": {
+    "state": "Uttar Pradesh",
+    "district": "Agra",
+    "town": "Fatehabad",
+    "acres": 2.0,
+    "temp": 22.0,
+    "humidity": 58.0,
+    "rain": 45.0
+  },
+  "models_called": [
+    "intent",
+    "cnn",
+    "rag"
+  ],
+  "errors": [],
+  "notes": [],
+  "missing": [],
+  "cnn_health": {
+    "label": "Tomato___Late_blight",
+    "raw_predicted_class": "Tomato___Late_blight",
+    "confidence": 0.8934978246688843,
+    "is_confident": true,
+    "threshold": 0.6,
+    "class_probabilities": {
+      "Tomato___Bacterial_spot": 5.259942525981387e-08,
+      "Tomato___Early_blight": 0.10046349465847015,
+      "Tomato___Late_blight": 0.8934978246688843,
+      "Tomato___Leaf_Mold": 0.004805124364793301,
+      "Tomato___Septoria_leaf_spot": 5.8498759614167284e-08,
+      "Tomato___Spider_mites Two-spotted_spider_mite": 3.5140790714649484e-05,
+      "Tomato___Target_Spot": 0.001189410570077598,
+      "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 1.9881584023551113e-07,
+      "Tomato___Tomato_mosaic_virus": 8.392087719188979e-11,
+      "Tomato___healthy": 4.717384399555158e-06,
+      "Wheat_BlackPoint": 4.7485306708949793e-07,
+      "Wheat_FusariumFootRot": 8.188915501250449e-08,
+      "Wheat_HealthyLeaf": 4.1248202364840836e-07,
+      "Wheat_LeafBlight": 8.559178366063236e-10,
+      "Wheat_WheatBlast": 3.035362169612199e-06
+    }
+  },
+  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\YS\\brain\\outputs\\20260819T051739Z_b2964092c36f.json"
+}

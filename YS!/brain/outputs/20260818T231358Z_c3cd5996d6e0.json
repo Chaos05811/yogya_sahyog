@@ -1,0 +1,109 @@
+{
+  "fusion_id": "c3cd5996d6e0",
+  "generated_at": "2026-08-18T23:13:58.520633+00:00",
+  "question": "hii i had planted tomato 1 month ago and i think there is some problem in my crop and i dot know about it so please tell me about the dieses and also suggest some schemes of government",
+  "intent": {
+    "intents": [
+      "disease",
+      "knowledge"
+    ],
+    "wants": [
+      "disease",
+      "knowledge"
+    ],
+    "needs_cnn": true,
+    "needs_prediction": false,
+    "needs_rag": true,
+    "prediction_mode": "none",
+    "extracted": {
+      "state": "gujrat",
+      "district": "Ahmedabad",
+      "town": "ahmedabad",
+      "crop": "tomato",
+      "acres": 2.0,
+      "temp": 22.0,
+      "humidity": 58.0,
+      "rain": 45.0
+    },
+    "reason": "Leaf image attached and asking about tomato diseases and government schemes",
+    "via": "llm"
+  },
+  "inputs": {
+    "state": "gujrat",
+    "district": "Ahmedabad",
+    "town": "ahmedabad",
+    "crop": "tomato",
+    "acres": 2.0,
+    "temp": 22.0,
+    "humidity": 58.0,
+    "rain": 45.0
+  },
+  "models_called": [
+    "intent",
+    "cnn",
+    "rag"
+  ],
+  "errors": [],
+  "cnn_health": {
+    "label": "Tomato___Late_blight",
+    "raw_predicted_class": "Tomato___Late_blight",
+    "confidence": 0.8934978246688843,
+    "is_confident": true,
+    "threshold": 0.6,
+    "class_probabilities": {
+      "Tomato___Bacterial_spot": 5.259942525981387e-08,
+      "Tomato___Early_blight": 0.10046349465847015,
+      "Tomato___Late_blight": 0.8934978246688843,
+      "Tomato___Leaf_Mold": 0.004805124364793301,
+      "Tomato___Septoria_leaf_spot": 5.8498759614167284e-08,
+      "Tomato___Spider_mites Two-spotted_spider_mite": 3.5140790714649484e-05,
+      "Tomato___Target_Spot": 0.001189410570077598,
+      "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 1.9881584023551113e-07,
+      "Tomato___Tomato_mosaic_virus": 8.392087719188979e-11,
+      "Tomato___healthy": 4.717384399555158e-06,
+      "Wheat_BlackPoint": 4.7485306708949793e-07,
+      "Wheat_FusariumFootRot": 8.188915501250449e-08,
+      "Wheat_HealthyLeaf": 4.1248202364840836e-07,
+      "Wheat_LeafBlight": 8.559178366063236e-10,
+      "Wheat_WheatBlast": 3.035362169612199e-06
+    }
+  },
+  "rag": {
+    "question": "hii i had planted tomato 1 month ago and i think there is some problem in my crop and i dot know about it so please tell me about the dieses and also suggest some schemes of government",
+    "sources": [
+      {
+        "id": "md:fusion_usage::1",
+        "text": "ns - fertilizer.n_kg_ha, p2o5_kg_ha, k2o_kg_ha (use these) - budget.inr_per_acre, yield_q_per_acre, profit_inr_per_acre - warnings: groundwater_stressed, rainfall_below_crop_need, saline_soil, heat_stress_risk - ranked_crops in the best-crop output: list alternatives with scores ## Government schemes The knowledge base also contains MyScheme catalogue entries (name + official URL). Prefer schemes relevant to farmers, crop insurance, irrigation, and the farmer's state. Do not promise that the farmer is eligible; tell them to verify on the official URL.",
+        "source": "fusion_usage.md",
+        "type": "knowledge",
+        "distance": 0.5357887744903564
+      },
+      {
+        "id": "profile:Wheat::0",
+        "text": "Crop profile for Wheat (Cereal, season Rabi). Typical required N 77.2, P 35.0, K 44.6. Temperature 19.3 C, humidity 61.6%, rainfall 90.8 mm, pH 6.66. ICAR NPK kg/ha: 120.0/60.0/40.0. Typical yield 15.81 q/acre, market price 2415.69 INR/quintal, MSP 2125.0 INR/quintal, typical cost 24865.32 INR/acre.",
+        "source": "crop_profile.csv",
+        "type": "crop_profile",
+        "distance": 0.5565511584281921
+      },
+      {
+        "id": "profile:Pulses::0",
+        "text": "Crop profile for Pulses (Pulse, season Kharif). Typical required N 35.2, P 38.6, K 39.3. Temperature 26.7 C, humidity 59.8%, rainfall 95.0 mm, pH 6.48. ICAR NPK kg/ha: 20.0/40.0/20.0. Typical yield 5.92 q/acre, market price 6165.85 INR/quintal, MSP 5440.0 INR/quintal, typical cost 20881.705 INR/acre.",
+        "source": "crop_profile.csv",
+        "type": "crop_profile",
+        "distance": 0.5762185454368591
+      },
+      {
+        "id": "profile:Tobacco::0",
+        "text": "Crop profile for Tobacco (Cash Crop, season Rabi). Typical required N 68.7, P 34.3, K 64.0. Temperature 26.6 C, humidity 69.5%, rainfall 113.8 mm, pH 5.65. ICAR NPK kg/ha: 80.0/40.0/40.0. Typical yield 9.59 q/acre, market price 8034.865 INR/quintal, MSP 6100.0 INR/quintal, typical cost 57175.335 INR/acre.",
+        "source": "crop_profile.csv",
+        "type": "crop_profile",
+        "distance": 0.5773063898086548
+      }
+    ],
+    "answer": null,
+    "model": null
+  },
+  "missing": [],
+  "notes": [],
+  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\YS\\brain\\outputs\\20260818T231358Z_c3cd5996d6e0.json"
+}

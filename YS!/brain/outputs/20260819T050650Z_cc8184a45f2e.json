@@ -1,0 +1,39 @@
+{
+  "fusion_id": "cc8184a45f2e",
+  "generated_at": "2026-08-19T05:06:50.779914+00:00",
+  "question": "tell me recipe of soupe",
+  "intent": {
+    "intents": [
+      "irrelevant"
+    ],
+    "wants": [],
+    "needs_cnn": false,
+    "needs_prediction": false,
+    "needs_rag": false,
+    "prediction_mode": "none",
+    "extracted": {},
+    "reason": "question is about recipe, not agriculture",
+    "via": "llm",
+    "off_topic": true
+  },
+  "inputs": {
+    "state": "Uttar Pradesh",
+    "district": "Agra",
+    "town": "Fatehabad",
+    "acres": 2.0,
+    "temp": 22.0,
+    "humidity": 58.0,
+    "rain": 45.0
+  },
+  "models_called": [
+    "intent"
+  ],
+  "errors": [],
+  "off_topic": true,
+  "canned_reply": "This topic is irrelevant to this helper. Please ask about agriculture and farming — crops, fertilizer, yield, budget, soil, plant disease, or government farm schemes.",
+  "notes": [
+    "off_topic: skipped CNN, prediction, RAG, and answer LLM"
+  ],
+  "missing": [],
+  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\YS\\brain\\outputs\\20260819T050650Z_cc8184a45f2e.json"
+}

@@ -4,9 +4,16 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
 const admin = require('firebase-admin');
+const { createUser, getUser, pingDynamo, updateLocation, updateProfile, TABLE, REGION } = require('./usersStore');
 const { lookupPlace } = require('./geocode');
 const { getFieldWeather } = require('./weather');
-const { createUser, updateLocation, updateProfile, getUserByUuid, fieldCoordinate, TABLE, REGION } = require('./usersStore');
+const { ensureAppTables, pingS3 } = require('./aws');
+const { seedDummyConvos } = require('./seedConvos');
+const { listConversations, listMessages, getConversation, deleteConversation } = require('./convoStore');
+const { sendChat } = require('./chatService');
+const { uploadPending } = require('./s3Store');
+const { createPlan, addPlanImage } = require('./planStore');
+const { devError, devLog } = require('./devLog');
 
 const serviceAccountPath = path.join(__dirname, 'serviceAccount.json');
 
@@ -16,7 +23,9 @@ try {
   admin.initializeApp({
     credential: admin.credential.cert(serviceAccount),
   });
+  devLog('firebase', `ready project=${admin.app().options.projectId || 'yogya-7b688'}`);
 } catch (error) {
+  devError('firebase', 'init failed', error);
   console.error(
     'Missing backend/serviceAccount.json. Add the Firebase Admin key (gitignored) and restart.',
   );
@@ -25,7 +34,7 @@ try {
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '12mb' }));
 
 app.get('/health', (_req, res) => {
   res.json({
@@ -45,12 +54,14 @@ app.post('/auth/verify', async (req, res) => {
 
   try {
     const decoded = await admin.auth().verifyIdToken(idToken);
+    devLog('firebase', `verify ok uid=${decoded.uid}`);
     res.json({
       uid: decoded.uid,
       email: decoded.email ?? null,
       name: decoded.name ?? null,
     });
-  } catch {
+  } catch (error) {
+    devError('firebase', 'verify failed', error);
     res.status(401).json({ error: 'Invalid or expired token' });
   }
 });
@@ -73,6 +84,7 @@ app.post('/users', async (req, res) => {
     const user = await createUser({ name, phone_no });
     res.status(201).json(user);
   } catch (error) {
+    devError('error', 'POST /users', error);
     res.status(500).json({ error: error.message || 'Could not create farmer profile.' });
   }
 });
@@ -83,35 +95,17 @@ app.get('/users/:uuid', async (req, res) => {
     res.status(400).json({ error: 'uuid is required' });
     return;
   }
+
   try {
-    const user = await getUserByUuid(uuid);
+    const user = await getUser(uuid);
     if (!user) {
-      res.status(404).json({ error: 'Farmer profile was not found.' });
+      res.status(404).json({ error: 'Farmer profile was not found. Please sign up again.' });
       return;
     }
     res.json(user);
   } catch (error) {
+    devError('error', `GET /users/${uuid}`, error);
     res.status(500).json({ error: error.message || 'Could not load farmer profile.' });
-  }
-});
-
-app.patch('/users/:uuid', async (req, res) => {
-  const uuid = req.params.uuid;
-  if (!uuid) {
-    res.status(400).json({ error: 'uuid is required' });
-    return;
-  }
-  try {
-    const updated = await updateProfile(uuid, {
-      name: req.body?.name,
-      phone_no: req.body?.phone_no,
-      village: req.body?.village,
-    });
-    res.json(updated);
-  } catch (error) {
-    const message = error.message || 'Could not update farmer profile.';
-    const status = message.includes('not found') ? 404 : message === 'PHONE_TAKEN' ? 409 : 400;
-    res.status(status).json({ error: message });
   }
 });
 
@@ -124,9 +118,11 @@ app.patch('/users/:uuid/location', async (req, res) => {
     res.status(400).json({ error: 'uuid is required' });
     return;
   }
-  const latitude = Number(coordinate?.latitude);
-  const longitude = Number(coordinate?.longitude);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+  if (
+    !coordinate ||
+    typeof coordinate.latitude !== 'number' ||
+    typeof coordinate.longitude !== 'number'
+  ) {
     res.status(400).json({ error: 'coordinate.latitude and coordinate.longitude are required' });
     return;
   }
@@ -136,24 +132,46 @@ app.patch('/users/:uuid/location', async (req, res) => {
   }
 
   try {
-    const place = await lookupPlace(latitude, longitude);
-    let weather = null;
-    try {
-      weather = await getFieldWeather(latitude, longitude);
-    } catch (error) {
-      console.error('Weather fetch failed:', error.message);
-    }
-    const updated = await updateLocation(uuid, {
-      coordinate: { latitude, longitude },
-      area,
-      city: place.city,
-      district: place.district,
-      state: place.state,
-      weather,
-    });
+    const updated = await updateLocation(uuid, { coordinate, area });
     res.json(updated);
   } catch (error) {
+    devError('error', `PATCH /users/${uuid}/location`, error);
     const message = error.message || 'Could not save land location.';
+    const status = message.includes('not found') ? 404 : 500;
+    res.status(status).json({ error: message });
+  }
+});
+
+app.patch('/users/:uuid', async (req, res) => {
+  const uuid = req.params.uuid;
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const phone_no =
+    typeof req.body?.phone_no === 'string' ? req.body.phone_no.replace(/\D/g, '') : '';
+  const village = typeof req.body?.village === 'string' ? req.body.village.trim() : '';
+
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  if (!name) {
+    res.status(400).json({ error: 'name is required' });
+    return;
+  }
+  if (!/^\d{10}$/.test(phone_no)) {
+    res.status(400).json({ error: 'phone_no must be a 10-digit number' });
+    return;
+  }
+
+  try {
+    const updated = await updateProfile(uuid, { name, phone_no, village });
+    res.json(updated);
+  } catch (error) {
+    devError('error', `PATCH /users/${uuid}`, error);
+    if (error.message === 'PHONE_TAKEN' || error.code === 'PHONE_TAKEN') {
+      res.status(409).json({ error: 'PHONE_TAKEN' });
+      return;
+    }
+    const message = error.message || 'Could not update farmer profile.';
     const status = message.includes('not found') ? 404 : 500;
     res.status(status).json({ error: message });
   }
@@ -162,103 +180,190 @@ app.patch('/users/:uuid/location', async (req, res) => {
 app.get('/weather', async (req, res) => {
   const latitude = Number(req.query.latitude);
   const longitude = Number(req.query.longitude);
-  const uuid = typeof req.query.uuid === 'string' ? req.query.uuid.trim() : '';
-
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
     res.status(400).json({ error: 'latitude and longitude are required' });
     return;
   }
 
   try {
-    const weather = await getFieldWeather(latitude, longitude);
-    let city = '';
-    let district = '';
-    let state = '';
-
-    if (uuid) {
-      const existing = await getUserByUuid(uuid);
-      if (existing) {
-        city = existing.city || '';
-        district = existing.district || '';
-        state = existing.state || '';
-        await updateLocation(uuid, {
-          coordinate: { latitude, longitude },
-          area: typeof existing.area === 'number' ? existing.area : 0,
-          city,
-          district,
-          state,
-          weather,
-        });
-      }
-    }
-
-    if (!city && !district && !state) {
-      const place = await lookupPlace(latitude, longitude);
-      city = place.city || '';
-      district = place.district || '';
-      state = place.state || '';
-    }
-
+    const [weather, place] = await Promise.all([
+      getFieldWeather(latitude, longitude),
+      lookupPlace(latitude, longitude),
+    ]);
     res.json({
       ...weather,
-      city,
-      district,
-      state,
+      city: place.city,
+      district: place.district,
+      state: place.state,
     });
   } catch (error) {
-    res.status(502).json({ error: error.message || 'Could not fetch weather.' });
+    devError('error', 'GET /weather', error);
+    res.status(502).json({ error: error.message || 'Could not load weather.' });
   }
 });
 
-app.get('/users/:uuid/weather', async (req, res) => {
-  const uuid = req.params.uuid;
+app.get('/conversations', async (req, res) => {
+  const uuid = typeof req.query.uuid === 'string' ? req.query.uuid : '';
   if (!uuid) {
     res.status(400).json({ error: 'uuid is required' });
     return;
   }
-
   try {
-    const existing = await getUserByUuid(uuid);
-    if (!existing) {
-      res.status(404).json({ error: 'Farmer profile was not found.' });
-      return;
-    }
-
-    const coordinate = fieldCoordinate(existing);
-    if (!coordinate) {
-      res.status(400).json({ error: 'No field latitude and longitude saved yet.' });
-      return;
-    }
-
-    const weather = await getFieldWeather(coordinate.latitude, coordinate.longitude);
-    const city = existing.city || '';
-    const district = existing.district || '';
-    const state = existing.state || '';
-
-    await updateLocation(uuid, {
-      coordinate,
-      area: typeof existing.area === 'number' ? existing.area : 0,
-      city,
-      district,
-      state,
-      weather,
-    });
-
-    res.json({
-      ...weather,
-      latitude: coordinate.latitude,
-      longitude: coordinate.longitude,
-      city,
-      district,
-      state,
-    });
+    const items = await listConversations(uuid);
+    res.json({ conversations: items });
   } catch (error) {
-    res.status(502).json({ error: error.message || 'Could not fetch weather.' });
+    devError('error', 'GET /conversations', error);
+    res.status(500).json({ error: error.message || 'Could not load conversations.' });
+  }
+});
+
+app.get('/conversations/:convoid/messages', async (req, res) => {
+  const uuid = typeof req.query.uuid === 'string' ? req.query.uuid : '';
+  const convoid = req.params.convoid;
+  if (!uuid || !convoid) {
+    res.status(400).json({ error: 'uuid and convoid are required' });
+    return;
+  }
+  try {
+    const convo = await getConversation(uuid, convoid);
+    if (!convo) {
+      res.status(404).json({ error: 'Conversation was not found.' });
+      return;
+    }
+    const messages = await listMessages(convoid);
+    res.json({ conversation: convo, messages });
+  } catch (error) {
+    devError('error', 'GET /conversations/:id/messages', error);
+    res.status(500).json({ error: error.message || 'Could not load messages.' });
+  }
+});
+
+app.post('/conversations/:convoid/delete', async (req, res) => {
+  const uuid =
+    typeof req.body?.uuid === 'string'
+      ? req.body.uuid
+      : typeof req.query.uuid === 'string'
+        ? req.query.uuid
+        : '';
+  const convoid = req.params.convoid;
+  if (!uuid || !convoid) {
+    res.status(400).json({ error: 'uuid and convoid are required' });
+    return;
+  }
+  try {
+    await deleteConversation(uuid, convoid);
+    res.json({ ok: true, convoid });
+  } catch (error) {
+    devError('error', 'POST /conversations/:id/delete', error);
+    const status = error.status || 500;
+    res.status(status).json({ error: error.message || 'Could not delete conversation.' });
+  }
+});
+
+app.post('/conversations/messages', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
+  const question = typeof req.body?.question === 'string' ? req.body.question : '';
+  const convoid = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
+  const s3Key = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
+  const intentHint = typeof req.body?.intent === 'string' ? req.body.intent : '';
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  if (!question.trim() && !s3Key) {
+    res.status(400).json({ error: 'question or s3_key is required' });
+    return;
+  }
+  try {
+    const result = await sendChat({
+      uuid,
+      convoid: convoid || undefined,
+      question: question.trim(),
+      s3Key: s3Key || undefined,
+      intentHint: intentHint || undefined,
+    });
+    res.json(result);
+  } catch (error) {
+    devError('error', 'POST /conversations/messages', error);
+    const status = error.status || 500;
+    res.status(status).json({
+      error: error.message || 'Could not send message.',
+      ...(error.convoid ? { convoid: error.convoid } : {}),
+      ...(error.s3_key ? { s3_key: error.s3_key } : {}),
+    });
+  }
+});
+
+app.post('/photos', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
+  const imageBase64 = typeof req.body?.image_base64 === 'string' ? req.body.image_base64 : '';
+  const mime = typeof req.body?.mime === 'string' ? req.body.mime : 'image/jpeg';
+  const convoid = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
+  if (!uuid || !imageBase64) {
+    res.status(400).json({ error: 'uuid and image_base64 are required' });
+    return;
+  }
+  try {
+    const buffer = Buffer.from(imageBase64, 'base64');
+    const key = await uploadPending(uuid, buffer, mime, convoid || undefined);
+    res.status(201).json({ s3_key: key });
+  } catch (error) {
+    devError('error', 'POST /photos', error);
+    res.status(500).json({ error: error.message || 'Could not upload photo.' });
+  }
+});
+
+app.post('/plans', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
+  const convoid = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
+  const pendingKey = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
+  const crop = typeof req.body?.crop === 'string' ? req.body.crop : '';
+  const budget = typeof req.body?.budget === 'string' ? req.body.budget : '';
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  try {
+    const plan = await createPlan({
+      uuid,
+      convoid,
+      crop,
+      budget,
+      pendingKey: pendingKey || undefined,
+    });
+    res.status(201).json(plan);
+  } catch (error) {
+    devError('error', 'POST /plans', error);
+    res.status(500).json({ error: error.message || 'Could not create plan.' });
+  }
+});
+
+app.post('/plans/:pid/photos', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
+  const pendingKey = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
+  const pid = req.params.pid;
+  if (!uuid || !pendingKey || !pid) {
+    res.status(400).json({ error: 'uuid, pid, and s3_key are required' });
+    return;
+  }
+  try {
+    const plan = await addPlanImage(uuid, pid, pendingKey);
+    res.json(plan);
+  } catch (error) {
+    devError('error', 'POST /plans/:pid/photos', error);
+    res.status(500).json({ error: error.message || 'Could not attach photo.' });
   }
 });
 
 const port = Number(process.env.PORT) || 3001;
-app.listen(port, '0.0.0.0', () => {
+app.listen(port, '0.0.0.0', async () => {
   console.log(`Yogya Sahyog backend listening on 0.0.0.0:${port}`);
-  console.log(`DynamoDB table "${TABLE}" in ${REGION}`);
+  await pingDynamo();
+  await pingS3();
+  try {
+    await ensureAppTables();
+    await seedDummyConvos();
+  } catch (error) {
+    devError('error', 'startup tables/seed', error);
+  }
 });

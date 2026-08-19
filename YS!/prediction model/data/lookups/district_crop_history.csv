@@ -1,0 +1,791 @@
+State,District,Crop,Historical_District_Crop_Area_ha,Historical_District_Production_tonnes,Historical_District_Yield_tonnes_per_ha,Historical_District_Yield_quintal_per_acre,Historical_Year_Yield_Shock_Index
+Gujarat,Ahmedabad,Barley,2574.7,8116.4,3.105,12.57,0.99
+Gujarat,Ahmedabad,Cotton,181502.05,33485.4,0.184,0.74,0.99
+Gujarat,Ahmedabad,Ground Nuts,103.7,159.85000000000002,1.5434999999999999,6.245,0.99
+Gujarat,Ahmedabad,Maize,81.9,170.85,2.0925000000000002,8.465,0.99
+Gujarat,Ahmedabad,Millets,1228.3,1812.3,1.463,5.92,0.99
+Gujarat,Ahmedabad,Oil seeds,1488.6,1826.6999999999998,1.233,4.995,0.99
+Gujarat,Ahmedabad,Pulses,1558.8,1083.7,0.697,2.82,0.99
+Gujarat,Ahmedabad,Sugarcane,102.1,7329.0,71.887,290.92499999999995,0.99
+Gujarat,Ahmedabad,Tobacco,92.6,187.25,2.0404999999999998,8.254999999999999,0.99
+Gujarat,Ahmedabad,Wheat,181430.5,459883.65,2.532,10.245000000000001,0.99
+Gujarat,Amreli,Barley,2531.5,8095.7,3.11,12.59,0.99
+Gujarat,Amreli,Cotton,384640.05000000005,145059.3,0.3845,1.5550000000000002,0.99
+Gujarat,Amreli,Ground Nuts,40518.55,74356.2,1.8535,7.5,0.99
+Gujarat,Amreli,Maize,308.1,604.15,1.9515,7.9,0.99
+Gujarat,Amreli,Millets,1087.5,2298.15,2.12,8.575,0.985
+Gujarat,Amreli,Oil seeds,2047.6,1544.05,0.755,3.0549999999999997,0.99
+Gujarat,Amreli,Pulses,1543.25,1040.8000000000002,0.671,2.72,0.99
+Gujarat,Amreli,Sugarcane,51.6,3823.65,75.047,303.71,0.99
+Gujarat,Amreli,Tobacco,1244.9,2129.6,1.734,7.02,0.99
+Gujarat,Amreli,Wheat,12546.4,46074.35,3.6689999999999996,14.85,0.985
+Gujarat,Anand,Barley,2544.9,8037.1,3.162,12.8,0.99
+Gujarat,Anand,Cotton,3409.5,1466.8,0.431,1.75,0.98
+Gujarat,Anand,Ground Nuts,201.45,377.7,1.8755,7.59,0.99
+Gujarat,Anand,Maize,182.4,299.5,1.647,6.66,0.99
+Gujarat,Anand,Millets,9880.25,15349.7,1.5535,6.29,0.99
+Gujarat,Anand,Oil seeds,1081.0500000000002,1700.65,1.5675,6.345,0.99
+Gujarat,Anand,Pulses,574.6,401.6,0.7,2.83,0.99
+Gujarat,Anand,Sugarcane,51.2,3834.7,75.47,305.42,0.99
+Gujarat,Anand,Tobacco,36626.2,76301.4,2.101,8.5,0.99
+Gujarat,Anand,Wheat,62911.1,183766.7,2.9635,11.99,0.99
+Gujarat,Aravalli,Barley,2562.3,8081.9,3.339,13.51,1.02
+Gujarat,Aravalli,Cotton,43463.149999999994,14669.95,0.3345,1.35,0.99
+Gujarat,Aravalli,Ground Nuts,11104.3,24306.85,2.1885000000000003,8.86,0.99
+Gujarat,Aravalli,Maize,7312.05,17333.55,2.3715,9.594999999999999,0.99
+Gujarat,Aravalli,Millets,958.25,1430.4499999999998,1.4745,5.965,1.005
+Gujarat,Aravalli,Oil seeds,1165.1,975.15,0.8474999999999999,3.43,0.98
+Gujarat,Aravalli,Pulses,1770.6999999999998,1174.25,0.661,2.675,0.98
+Gujarat,Aravalli,Sugarcane,2565.4,183416.2,72.405,293.02,1.02
+Gujarat,Aravalli,Tobacco,825.6500000000001,2265.95,2.681,10.85,0.99
+Gujarat,Aravalli,Wheat,63437.8,163683.9,2.551,10.32,0.99
+Gujarat,Banaskantha,Barley,2518.8,8055.3,3.1775,12.86,0.99
+Gujarat,Banaskantha,Cotton,44751.6,16409.35,0.3645,1.475,0.99
+Gujarat,Banaskantha,Ground Nuts,26920.2,53910.2,2.0065,8.12,0.99
+Gujarat,Banaskantha,Maize,3145.1,6555.1,2.1,8.5,0.99
+Gujarat,Banaskantha,Millets,7433.35,9169.15,1.2185000000000001,4.9350000000000005,0.99
+Gujarat,Banaskantha,Oil seeds,103566.3,168228.2,1.633,6.61,0.99
+Gujarat,Banaskantha,Pulses,2566.8,1937.9,0.753,3.05,1.02
+Gujarat,Banaskantha,Sugarcane,2525.6,179566.4,71.451,289.16,0.99
+Gujarat,Banaskantha,Tobacco,4224.7,8264.0,1.95,7.89,0.99
+Gujarat,Banaskantha,Wheat,89884.9,282857.1,3.18,12.87,0.99
+Gujarat,Bharuch,Barley,2562.9,7771.3,3.116,12.61,0.99
+Gujarat,Bharuch,Cotton,102314.5,24519.4,0.239,0.97,0.99
+Gujarat,Bharuch,Ground Nuts,415.85,831.65,2.0105,8.135000000000002,0.99
+Gujarat,Bharuch,Maize,567.9,1044.0,1.836,7.43,0.98
+Gujarat,Bharuch,Millets,1288.1,1656.2,1.295,5.24,0.99
+Gujarat,Bharuch,Oil seeds,584.0,810.9,1.397,5.65,0.99
+Gujarat,Bharuch,Pulses,1529.65,1051.75,0.693,2.8049999999999997,0.99
+Gujarat,Bharuch,Sugarcane,25394.0,1710532.0,67.67,273.86,0.99
+Gujarat,Bharuch,Tobacco,2576.2,4989.9,1.934,7.83,0.99
+Gujarat,Bharuch,Wheat,21861.6,43687.6,1.969,7.97,0.99
+Gujarat,Bhavnagar,Barley,2593.6,8113.9,3.112,12.59,0.99
+Gujarat,Bhavnagar,Cotton,312707.1,113600.15,0.3625,1.4649999999999999,0.99
+Gujarat,Bhavnagar,Ground Nuts,49684.9,101002.1,2.052,8.3,0.99
+Gujarat,Bhavnagar,Maize,657.7,1148.1,1.746,7.06,0.99
+Gujarat,Bhavnagar,Millets,3004.35,7264.4,2.435,9.855,0.99
+Gujarat,Bhavnagar,Oil seeds,721.5,784.1,1.098,4.45,0.99
+Gujarat,Bhavnagar,Pulses,899.5,624.25,0.698,2.825,0.99
+Gujarat,Bhavnagar,Sugarcane,102.1,7525.450000000001,73.24199999999999,296.405,0.99
+Gujarat,Bhavnagar,Tobacco,2590.8,5062.1,1.965,7.95,0.99
+Gujarat,Bhavnagar,Wheat,10027.3,32969.75,3.3129999999999997,13.405000000000001,0.99
+Gujarat,Botad,Barley,2544.25,8122.9,3.0955000000000004,12.530000000000001,0.99
+Gujarat,Botad,Cotton,168895.1,71995.8,0.427,1.73,1.02
+Gujarat,Botad,Ground Nuts,459.85,886.7,1.9565000000000001,7.92,0.99
+Gujarat,Botad,Maize,53.9,142.2,2.669,10.8,0.99
+Gujarat,Botad,Millets,295.5,770.4,2.653,10.73,0.99
+Gujarat,Botad,Oil seeds,155.4,166.0,1.085,4.39,1.02
+Gujarat,Botad,Pulses,103.25,68.55,0.668,2.7,0.99
+Gujarat,Botad,Sugarcane,51.9,3530.6,68.048,275.38,0.96
+Gujarat,Botad,Tobacco,2528.8,4980.0,1.95,7.89,0.99
+Gujarat,Botad,Wheat,7453.2,21516.3,2.924,11.83,1.02
+Gujarat,Chhota Udepur,Barley,2631.0,8175.85,3.1885,12.905000000000001,0.97
+Gujarat,Chhota Udepur,Cotton,83109.9,40187.2,0.484,1.96,0.99
+Gujarat,Chhota Udepur,Ground Nuts,442.95,929.0,2.119,8.58,0.99
+Gujarat,Chhota Udepur,Maize,23232.85,54778.899999999994,2.3055,9.33,0.98
+Gujarat,Chhota Udepur,Millets,81.4,92.9,1.16,4.7,1.02
+Gujarat,Chhota Udepur,Oil seeds,280.65,249.6,0.887,3.59,0.96
+Gujarat,Chhota Udepur,Pulses,229.95,171.8,0.7695000000000001,3.115,0.99
+Gujarat,Chhota Udepur,Sugarcane,2605.55,172623.95,68.71350000000001,278.08000000000004,0.98
+Gujarat,Chhota Udepur,Tobacco,2552.8999999999996,5089.2,1.9809999999999999,8.015,1.02
+Gujarat,Chhota Udepur,Wheat,631.15,2109.6,3.3875,13.71,0.98
+Gujarat,Dahod,Barley,2478.7,8014.9,3.182,12.88,1.02
+Gujarat,Dahod,Cotton,370.25,87.15,0.2395,0.97,0.99
+Gujarat,Dahod,Ground Nuts,703.3,1389.3,1.965,7.95,0.99
+Gujarat,Dahod,Maize,33402.95,65101.100000000006,1.972,7.98,0.99
+Gujarat,Dahod,Millets,101.6,106.9,1.045,4.23,0.99
+Gujarat,Dahod,Oil seeds,302.05,289.70000000000005,0.9624999999999999,3.895,0.99
+Gujarat,Dahod,Pulses,1648.8,1137.7,0.702,2.84,0.99
+Gujarat,Dahod,Sugarcane,2564.35,182934.1,71.281,288.465,0.99
+Gujarat,Dahod,Tobacco,51.8,108.3,2.065,8.36,0.99
+Gujarat,Dahod,Wheat,44457.4,98382.5,2.237,9.05,0.99
+Gujarat,Dang,Barley,2546.0,8068.0,3.14,12.71,0.99
+Gujarat,Dang,Cotton,2547.8,911.4,0.357,1.44,0.99
+Gujarat,Dang,Ground Nuts,1218.2,2269.2,1.852,7.5,0.99
+Gujarat,Dang,Maize,2799.7,4752.1,1.714,6.94,0.99
+Gujarat,Dang,Millets,2576.2,2488.1,0.983,3.98,0.99
+Gujarat,Dang,Oil seeds,3018.3,1897.9,0.624,2.53,0.99
+Gujarat,Dang,Pulses,2973.45,2292.35,0.7725,3.13,0.99
+Gujarat,Dang,Sugarcane,164.75,11824.4,71.5955,289.74,0.99
+Gujarat,Dang,Tobacco,2567.8999999999996,4948.9,1.9405000000000001,7.85,0.99
+Gujarat,Dang,Wheat,2606.8,8401.0,3.279,13.27,0.99
+Gujarat,Devbhoomi Dwarka,Barley,2626.5,7954.7,3.122,12.63,0.99
+Gujarat,Devbhoomi Dwarka,Cotton,26372.95,12434.650000000001,0.4785,1.935,0.99
+Gujarat,Devbhoomi Dwarka,Ground Nuts,158998.8,350538.7,2.197,8.89,0.99
+Gujarat,Devbhoomi Dwarka,Maize,388.7,724.9,1.857,7.51,0.99
+Gujarat,Devbhoomi Dwarka,Millets,79.9,137.4,1.722,6.97,0.99
+Gujarat,Devbhoomi Dwarka,Oil seeds,579.6,379.9,0.6495,2.625,0.99
+Gujarat,Devbhoomi Dwarka,Pulses,296.4,209.95,0.704,2.8449999999999998,0.99
+Gujarat,Devbhoomi Dwarka,Sugarcane,2561.7,183870.4,72.008,291.41,0.99
+Gujarat,Devbhoomi Dwarka,Tobacco,2593.8,5049.75,1.9585,7.925000000000001,0.99
+Gujarat,Devbhoomi Dwarka,Wheat,1510.5500000000002,5433.5,3.5885,14.525,0.98
+Gujarat,Gandhinagar,Barley,2568.75,7846.950000000001,3.1254999999999997,12.65,0.99
+Gujarat,Gandhinagar,Cotton,31271.7,13060.9,0.414,1.68,0.99
+Gujarat,Gandhinagar,Ground Nuts,1539.5,3016.3,1.985,8.03,0.99
+Gujarat,Gandhinagar,Maize,91.8,152.6,1.677,6.79,1.02
+Gujarat,Gandhinagar,Millets,2682.55,3797.0,1.434,5.8,0.99
+Gujarat,Gandhinagar,Oil seeds,1650.0,2766.4,1.682,6.81,0.99
+Gujarat,Gandhinagar,Pulses,517.4,358.9,0.692,2.8,0.99
+Gujarat,Gandhinagar,Sugarcane,2541.65,180718.95,71.439,289.11,0.99
+Gujarat,Gandhinagar,Tobacco,1313.1,2730.2,2.089,8.45,0.99
+Gujarat,Gandhinagar,Wheat,31236.4,108183.3,3.454,13.98,0.99
+Gujarat,Gir Somnath,Barley,2538.2,7932.0,3.127,12.65,0.99
+Gujarat,Gir Somnath,Cotton,18406.6,6740.7,0.372,1.5,0.99
+Gujarat,Gir Somnath,Ground Nuts,47009.8,131009.6,2.805,11.35,1.02
+Gujarat,Gir Somnath,Maize,118.5,203.0,1.736,7.03,0.99
+Gujarat,Gir Somnath,Millets,2203.8,4373.700000000001,1.9929999999999999,8.065000000000001,0.99
+Gujarat,Gir Somnath,Oil seeds,208.9,267.2,1.277,5.17,0.98
+Gujarat,Gir Somnath,Pulses,1092.9,1257.6999999999998,1.157,4.68,0.99
+Gujarat,Gir Somnath,Sugarcane,3423.5,279539.3,79.572,322.03,0.99
+Gujarat,Gir Somnath,Tobacco,2567.5,5037.450000000001,1.9735,7.985,0.99
+Gujarat,Gir Somnath,Wheat,51336.8,209244.5,4.0954999999999995,16.575,0.98
+Gujarat,Jamnagar,Barley,2514.3,8072.0,3.202,12.96,0.99
+Gujarat,Jamnagar,Cotton,188483.9,90317.6,0.49,1.98,0.99
+Gujarat,Jamnagar,Ground Nuts,82133.04999999999,157927.55,1.964,7.945,0.99
+Gujarat,Jamnagar,Maize,3267.4,5820.2,1.773,7.18,0.99
+Gujarat,Jamnagar,Millets,522.35,940.9,1.81,7.325,0.99
+Gujarat,Jamnagar,Oil seeds,3997.45,2770.3,0.691,2.8,0.985
+Gujarat,Jamnagar,Pulses,1102.35,719.95,0.6625000000000001,2.68,0.99
+Gujarat,Jamnagar,Sugarcane,351.25,26122.75,73.6875,298.21,0.99
+Gujarat,Jamnagar,Tobacco,102.0,185.3,1.797,7.27,0.98
+Gujarat,Jamnagar,Wheat,7167.05,26550.85,3.6235,14.66,0.99
+Gujarat,Junagadh,Barley,2464.3,8109.6,3.125,12.65,0.99
+Gujarat,Junagadh,Cotton,70863.2,22362.15,0.3175,1.2850000000000001,0.99
+Gujarat,Junagadh,Ground Nuts,134515.55,251010.25,1.8599999999999999,7.525,0.99
+Gujarat,Junagadh,Maize,431.15,882.3499999999999,1.989,8.045,0.98
+Gujarat,Junagadh,Millets,1327.5,2112.5,1.5710000000000002,6.359999999999999,0.99
+Gujarat,Junagadh,Oil seeds,1028.4,776.2,0.767,3.1,0.99
+Gujarat,Junagadh,Pulses,1875.1999999999998,1588.1,0.8365,3.385,0.99
+Gujarat,Junagadh,Sugarcane,1440.0,109465.7,76.864,311.06,0.99
+Gujarat,Junagadh,Tobacco,11966.25,25146.15,2.1109999999999998,8.545,0.99
+Gujarat,Junagadh,Wheat,77153.8,306812.3,3.965,16.05,0.99
+Gujarat,Kheda,Barley,2603.9,8043.8,3.094,12.52,0.98
+Gujarat,Kheda,Cotton,23222.15,7584.05,0.331,1.34,0.99
+Gujarat,Kheda,Ground Nuts,426.1,834.3,1.96,7.93,0.99
+Gujarat,Kheda,Maize,249.8,487.5,1.949,7.89,0.99
+Gujarat,Kheda,Millets,3922.8500000000004,5638.65,1.439,5.825,0.99
+Gujarat,Kheda,Oil seeds,1256.25,1716.45,1.3765,5.57,0.99
+Gujarat,Kheda,Pulses,615.5,421.7,0.696,2.82,0.99
+Gujarat,Kheda,Sugarcane,152.2,11658.4,73.25200000000001,296.44500000000005,0.99
+Gujarat,Kheda,Tobacco,29450.2,55389.6,1.894,7.67,1.02
+Gujarat,Kheda,Wheat,77621.20000000001,227104.65000000002,2.8975,11.725000000000001,1.02
+Gujarat,Kutch,Barley,2579.3,7872.4,3.216,13.02,0.99
+Gujarat,Kutch,Cotton,64108.75,30246.55,0.468,1.9,0.99
+Gujarat,Kutch,Ground Nuts,27072.6,60037.3,2.233,9.04,0.99
+Gujarat,Kutch,Maize,260.9,495.3,1.891,7.65,0.99
+Gujarat,Kutch,Millets,4680.0,7137.8,1.499,6.07,0.99
+Gujarat,Kutch,Oil seeds,20084.0,25760.1,1.2759999999999998,5.165,0.99
+Gujarat,Kutch,Pulses,1280.95,708.2,0.5495000000000001,2.225,0.99
+Gujarat,Kutch,Sugarcane,103.35,7513.15,72.499,293.4,0.98
+Gujarat,Kutch,Tobacco,920.6500000000001,1738.7,1.905,7.71,0.99
+Gujarat,Kutch,Wheat,29914.85,91732.9,3.0555,12.364999999999998,0.98
+Gujarat,Mahisagar,Barley,2509.25,7672.8,2.9610000000000003,11.98,0.97
+Gujarat,Mahisagar,Cotton,9403.2,3345.3,0.351,1.42,0.98
+Gujarat,Mahisagar,Ground Nuts,501.9,859.3499999999999,1.734,7.015,0.99
+Gujarat,Mahisagar,Maize,10678.65,21380.300000000003,1.9755,7.995,0.99
+Gujarat,Mahisagar,Millets,1229.7,1868.3000000000002,1.461,5.91,0.99
+Gujarat,Mahisagar,Oil seeds,810.95,1003.3499999999999,1.2245,4.955,0.99
+Gujarat,Mahisagar,Pulses,812.8499999999999,577.1,0.693,2.8049999999999997,0.98
+Gujarat,Mahisagar,Sugarcane,268.65,18730.05,69.094,279.62,1.02
+Gujarat,Mahisagar,Tobacco,477.7,911.1,1.933,7.82,0.98
+Gujarat,Mahisagar,Wheat,20562.3,55750.1,2.719,11.0,1.02
+Gujarat,Mehsana,Barley,2583.4,8016.0,3.199,12.95,0.99
+Gujarat,Mehsana,Cotton,58453.7,25331.55,0.4275,1.73,0.99
+Gujarat,Mehsana,Ground Nuts,3213.6,6381.7,1.989,8.05,0.99
+Gujarat,Mehsana,Maize,370.15,654.3,1.7455,7.0649999999999995,0.99
+Gujarat,Mehsana,Millets,2749.1,3316.7,1.206,4.88,0.99
+Gujarat,Mehsana,Oil seeds,20091.45,30862.4,1.5415,6.24,0.99
+Gujarat,Mehsana,Pulses,621.4000000000001,430.79999999999995,0.6904999999999999,2.795,0.99
+Gujarat,Mehsana,Sugarcane,2571.5,185627.8,72.2135,292.245,0.99
+Gujarat,Mehsana,Tobacco,4223.45,7741.049999999999,1.8565,7.515,0.99
+Gujarat,Mehsana,Wheat,75111.25,238245.45,3.1820000000000004,12.875,0.99
+Gujarat,Morbi,Barley,2502.35,8030.05,3.204,12.97,1.02
+Gujarat,Morbi,Cotton,177369.1,56337.9,0.32,1.3,0.99
+Gujarat,Morbi,Ground Nuts,41950.9,77503.0,1.8575,7.52,0.99
+Gujarat,Morbi,Maize,74.9,113.8,1.548,6.26,0.99
+Gujarat,Morbi,Millets,464.65,693.05,1.4825,6.0,1.02
+Gujarat,Morbi,Oil seeds,5119.7,7702.6,1.506,6.09,1.02
+Gujarat,Morbi,Pulses,436.54999999999995,289.70000000000005,0.667,2.7,0.98
+Gujarat,Morbi,Sugarcane,78.7,5778.4,71.734,290.3,1.02
+Gujarat,Morbi,Tobacco,2548.7,4947.65,1.9449999999999998,7.875,0.985
+Gujarat,Morbi,Wheat,17107.699999999997,60512.649999999994,3.6094999999999997,14.605,1.02
+Gujarat,Narmada,Barley,2646.6,8221.4,3.175,12.85,1.02
+Gujarat,Narmada,Cotton,46036.8,13610.4,0.295,1.19,0.99
+Gujarat,Narmada,Ground Nuts,205.8,415.45,2.0115,8.14,1.02
+Gujarat,Narmada,Maize,1853.1,4118.0,2.219,8.98,1.02
+Gujarat,Narmada,Millets,1465.3,1910.05,1.279,5.175,1.02
+Gujarat,Narmada,Oil seeds,235.2,249.0,1.0785,4.365,1.005
+Gujarat,Narmada,Pulses,890.0,598.85,0.6475,2.62,0.985
+Gujarat,Narmada,Sugarcane,7910.6,597821.2,70.74,286.28,0.99
+Gujarat,Narmada,Tobacco,2586.05,4993.7,1.919,7.765,1.005
+Gujarat,Narmada,Wheat,3424.3999999999996,10958.5,3.1734999999999998,12.84,1.005
+Gujarat,Navsari,Barley,2613.95,8249.2,3.151,12.75,0.99
+Gujarat,Navsari,Cotton,2558.5,907.25,0.353,1.43,0.99
+Gujarat,Navsari,Ground Nuts,79.9,149.6,1.88,7.61,0.99
+Gujarat,Navsari,Maize,124.80000000000001,277.55,2.2104999999999997,8.945,0.99
+Gujarat,Navsari,Millets,227.8,256.65,1.1455,4.635,0.99
+Gujarat,Navsari,Oil seeds,102.3,159.6,1.547,6.26,0.99
+Gujarat,Navsari,Pulses,895.05,628.5999999999999,0.711,2.875,0.99
+Gujarat,Navsari,Sugarcane,15381.45,1094033.1,71.458,289.19,0.99
+Gujarat,Navsari,Tobacco,2549.4,4971.8,1.972,7.98,0.99
+Gujarat,Navsari,Wheat,308.4,1006.9,3.246,13.14,1.02
+Gujarat,Panchmahal,Barley,2577.6,7977.3,3.091,12.51,0.99
+Gujarat,Panchmahal,Cotton,11550.95,2978.3999999999996,0.256,1.0350000000000001,0.99
+Gujarat,Panchmahal,Ground Nuts,371.0,717.05,1.9195,7.77,0.99
+Gujarat,Panchmahal,Maize,22545.6,46490.9,2.065,8.36,0.99
+Gujarat,Panchmahal,Millets,504.4,560.05,1.0975000000000001,4.4399999999999995,0.99
+Gujarat,Panchmahal,Oil seeds,621.45,654.05,1.045,4.23,0.99
+Gujarat,Panchmahal,Pulses,1451.15,1143.3000000000002,0.79,3.2,0.99
+Gujarat,Panchmahal,Sugarcane,102.8,7378.6,73.806,298.69,0.98
+Gujarat,Panchmahal,Tobacco,254.95,490.95000000000005,1.9100000000000001,7.73,0.99
+Gujarat,Panchmahal,Wheat,22493.2,49449.6,2.2,8.9,0.99
+Gujarat,Patan,Barley,2617.6,8206.8,3.156,12.77,0.99
+Gujarat,Patan,Cotton,56755.45,16905.0,0.298,1.21,0.99
+Gujarat,Patan,Ground Nuts,103.5,198.2,1.919,7.77,0.99
+Gujarat,Patan,Maize,82.4,169.2,2.046,8.28,0.99
+Gujarat,Patan,Millets,1465.5,1797.1,1.216,4.92,0.99
+Gujarat,Patan,Oil seeds,26133.6,42085.9,1.62,6.555,0.99
+Gujarat,Patan,Pulses,3396.55,2002.0500000000002,0.5934999999999999,2.4,0.99
+Gujarat,Patan,Sugarcane,2498.2,182595.2,72.002,291.39,0.99
+Gujarat,Patan,Tobacco,753.5,1355.1,1.787,7.23,0.99
+Gujarat,Patan,Wheat,41124.0,134074.2,3.2824999999999998,13.285,0.99
+Gujarat,Porbandar,Barley,2498.8999999999996,7637.15,3.0789999999999997,12.46,0.99
+Gujarat,Porbandar,Cotton,10477.599999999999,3202.3500000000004,0.3095,1.255,0.98
+Gujarat,Porbandar,Ground Nuts,71985.5,147293.3,2.055,8.32,0.98
+Gujarat,Porbandar,Maize,512.2,925.6500000000001,1.819,7.365,0.99
+Gujarat,Porbandar,Millets,245.8,390.0,1.585,6.41,0.99
+Gujarat,Porbandar,Oil seeds,569.8,341.8,0.601,2.43,0.99
+Gujarat,Porbandar,Pulses,424.55,339.9,0.809,3.275,0.99
+Gujarat,Porbandar,Sugarcane,2642.8,189108.5,70.321,284.58,0.99
+Gujarat,Porbandar,Tobacco,2601.9,5014.35,1.959,7.925,0.99
+Gujarat,Porbandar,Wheat,18083.9,57631.5,3.178,12.86,0.98
+Gujarat,Rajkot,Barley,2532.1,8021.15,3.107,12.57,0.99
+Gujarat,Rajkot,Cotton,283043.6,137993.7,0.485,1.96,0.99
+Gujarat,Rajkot,Ground Nuts,126829.0,245775.3,1.935,7.83,0.99
+Gujarat,Rajkot,Maize,268.1,469.8,1.751,7.08,0.99
+Gujarat,Rajkot,Millets,528.65,725.95,1.3980000000000001,5.655,0.99
+Gujarat,Rajkot,Oil seeds,1450.5,1471.9,1.023,4.14,0.99
+Gujarat,Rajkot,Pulses,830.9,636.3,0.768,3.11,0.99
+Gujarat,Rajkot,Sugarcane,61.9,4418.3,71.234,288.28,0.99
+Gujarat,Rajkot,Tobacco,2564.4,4906.5,1.9255,7.79,0.98
+Gujarat,Rajkot,Wheat,61921.2,256700.15000000002,4.134,16.73,1.005
+Gujarat,Sabarkantha,Barley,2575.9,7989.8,3.122,12.63,0.99
+Gujarat,Sabarkantha,Cotton,110293.85,36321.850000000006,0.329,1.33,0.99
+Gujarat,Sabarkantha,Ground Nuts,24114.35,44843.05,1.863,7.54,0.99
+Gujarat,Sabarkantha,Maize,2988.7,5745.1,1.928,7.8,0.99
+Gujarat,Sabarkantha,Millets,1689.6,2197.2,1.293,5.23,0.99
+Gujarat,Sabarkantha,Oil seeds,2021.9499999999998,2259.6499999999996,1.117,4.525,0.99
+Gujarat,Sabarkantha,Pulses,4245.5,2927.3,0.685,2.77,0.99
+Gujarat,Sabarkantha,Sugarcane,2590.2,190383.9,73.309,296.67499999999995,0.99
+Gujarat,Sabarkantha,Tobacco,1658.4,3456.4,2.065,8.36,0.99
+Gujarat,Sabarkantha,Wheat,151541.6,457366.05,3.1015,12.55,0.99
+Gujarat,Surat,Barley,2570.4,8131.8,3.185,12.89,0.99
+Gujarat,Surat,Cotton,4481.7,1702.2,0.384,1.55,0.99
+Gujarat,Surat,Ground Nuts,833.8,1356.4,1.616,6.54,0.99
+Gujarat,Surat,Maize,570.7,964.05,1.6844999999999999,6.82,0.99
+Gujarat,Surat,Millets,837.2,971.7,1.165,4.72,0.99
+Gujarat,Surat,Oil seeds,258.3,233.5,0.9115,3.69,0.99
+Gujarat,Surat,Pulses,843.25,580.05,0.694,2.81,0.99
+Gujarat,Surat,Sugarcane,88282.5,6762212.8,75.758,306.59,0.99
+Gujarat,Surat,Tobacco,51.2,103.8,2.0275,8.205,0.99
+Gujarat,Surat,Wheat,6323.1,17011.5,2.703,10.94,0.99
+Gujarat,Surendranagar,Barley,2517.75,7905.700000000001,3.1715,12.84,1.02
+Gujarat,Surendranagar,Cotton,378782.25,129806.45,0.342,1.38,0.99
+Gujarat,Surendranagar,Ground Nuts,4285.0,9664.150000000001,2.2405,9.07,0.99
+Gujarat,Surendranagar,Maize,51.1,101.0,1.972,7.98,0.99
+Gujarat,Surendranagar,Millets,2299.8500000000004,3049.75,1.3370000000000002,5.41,0.99
+Gujarat,Surendranagar,Oil seeds,10556.2,11570.4,1.093,4.42,0.99
+Gujarat,Surendranagar,Pulses,727.0,508.2,0.7055,2.855,0.99
+Gujarat,Surendranagar,Sugarcane,102.0,7523.65,72.59,293.765,0.985
+Gujarat,Surendranagar,Tobacco,52.0,100.6,1.946,7.88,0.99
+Gujarat,Surendranagar,Wheat,37775.95,122862.5,3.283,13.29,0.99
+Gujarat,Tapi,Barley,2570.05,8214.6,3.1,12.545,0.98
+Gujarat,Tapi,Cotton,8593.5,2861.75,0.335,1.35,0.99
+Gujarat,Tapi,Ground Nuts,3403.6,5964.7,1.766,7.14,0.99
+Gujarat,Tapi,Maize,705.2,1267.8,1.776,7.19,0.99
+Gujarat,Tapi,Millets,1671.2,2072.7,1.2235,4.955,0.99
+Gujarat,Tapi,Oil seeds,656.3499999999999,684.0,1.0445,4.225,0.99
+Gujarat,Tapi,Pulses,2138.2,1444.15,0.6875,2.785,1.02
+Gujarat,Tapi,Sugarcane,23554.8,1322707.1,57.261,231.73000000000002,1.005
+Gujarat,Tapi,Tobacco,2602.5,5027.3,1.953,7.9,0.99
+Gujarat,Tapi,Wheat,5056.0,15354.5,3.097,12.53,0.99
+Gujarat,Vadodara,Barley,2507.3,7868.6,3.138,12.7,0.99
+Gujarat,Vadodara,Cotton,171254.6,71025.55,0.416,1.685,0.99
+Gujarat,Vadodara,Ground Nuts,815.4,1391.6,1.69,6.84,0.99
+Gujarat,Vadodara,Maize,9675.5,20023.0,2.085,8.44,0.99
+Gujarat,Vadodara,Millets,3630.2,4972.65,1.367,5.535,0.99
+Gujarat,Vadodara,Oil seeds,702.35,655.5,0.9255,3.75,0.99
+Gujarat,Vadodara,Pulses,413.0,283.1,0.692,2.8,0.99
+Gujarat,Vadodara,Sugarcane,7159.65,460585.4,63.179500000000004,255.68,0.98
+Gujarat,Vadodara,Tobacco,4401.8,7470.6,1.696,6.86,0.99
+Gujarat,Vadodara,Wheat,31249.4,87423.29999999999,2.8095,11.37,0.99
+Gujarat,Valsad,Barley,2600.2,8015.4,3.042,12.31,0.99
+Gujarat,Valsad,Cotton,2600.0,920.5,0.356,1.44,0.99
+Gujarat,Valsad,Ground Nuts,216.6,374.2,1.772,7.17,0.99
+Gujarat,Valsad,Maize,50.7,92.30000000000001,1.8205,7.37,0.99
+Gujarat,Valsad,Millets,271.0,280.7,1.035,4.19,0.99
+Gujarat,Valsad,Oil seeds,51.05,26.75,0.518,2.1,0.99
+Gujarat,Valsad,Pulses,3118.8,2107.0,0.683,2.76,0.99
+Gujarat,Valsad,Sugarcane,7675.15,542948.25,69.364,280.71,0.99
+Gujarat,Valsad,Tobacco,2565.8,4978.4,1.959,7.93,0.99
+Gujarat,Valsad,Wheat,200.6,738.9,3.651,14.78,0.99
+Uttar Pradesh,Agra,Barley,6194.8,21747.8,3.512,14.21,1.01
+Uttar Pradesh,Agra,Cotton,545.0,153.6,0.281,1.14,1.01
+Uttar Pradesh,Agra,Ground Nuts,51.7,53.7,1.049,4.25,1.02
+Uttar Pradesh,Agra,Maize,80.35,181.6,2.2925,9.28,1.01
+Uttar Pradesh,Agra,Millets,58434.55,112633.1,1.9275,7.8,1.01
+Uttar Pradesh,Agra,Oil seeds,2880.4,4331.5,1.5,6.07,1.01
+Uttar Pradesh,Agra,Pulses,248.7,219.1,0.874,3.54,1.01
+Uttar Pradesh,Agra,Sugarcane,210.5,10621.2,50.441,204.13,1.01
+Uttar Pradesh,Agra,Tobacco,2589.95,8955.25,3.5,14.16,1.02
+Uttar Pradesh,Agra,Wheat,138379.4,554328.8,4.028,16.3,1.01
+Uttar Pradesh,Aligarh,Barley,7079.7,24468.8,3.469,14.04,1.01
+Uttar Pradesh,Aligarh,Cotton,1027.1,219.8,0.215,0.87,1.005
+Uttar Pradesh,Aligarh,Ground Nuts,52.1,54.6,1.062,4.3,1.02
+Uttar Pradesh,Aligarh,Maize,756.9,1677.2,2.22,8.99,1.01
+Uttar Pradesh,Aligarh,Millets,86303.5,190626.9,2.201,8.91,1.01
+Uttar Pradesh,Aligarh,Oil seeds,97.85,147.55,1.531,6.2,1.01
+Uttar Pradesh,Aligarh,Pulses,555.05,473.3,0.857,3.47,1.01
+Uttar Pradesh,Aligarh,Sugarcane,8738.4,560850.9,63.728,257.9,1.01
+Uttar Pradesh,Aligarh,Tobacco,51.6,37.45,0.7244999999999999,2.9299999999999997,1.01
+Uttar Pradesh,Aligarh,Wheat,227183.8,859804.0,3.81,15.42,1.01
+Uttar Pradesh,Ayodhya,Barley,223.9,646.8,2.814,11.39,1.01
+Uttar Pradesh,Ayodhya,Cotton,2591.8500000000004,675.65,0.2625,1.06,1.01
+Uttar Pradesh,Ayodhya,Ground Nuts,2611.8500000000004,2698.2,1.0565,4.275,1.01
+Uttar Pradesh,Ayodhya,Maize,1380.1,2712.35,1.9705,7.975,1.02
+Uttar Pradesh,Ayodhya,Millets,68.8,67.9,0.995,4.03,1.02
+Uttar Pradesh,Ayodhya,Oil seeds,51.8,36.3,0.709,2.87,1.01
+Uttar Pradesh,Ayodhya,Pulses,1825.0500000000002,1260.6,0.689,2.79,1.01
+Uttar Pradesh,Ayodhya,Sugarcane,20418.35,1435781.35,69.607,281.695,1.01
+Uttar Pradesh,Ayodhya,Tobacco,50.55,176.45,3.5,14.16,1.01
+Uttar Pradesh,Ayodhya,Wheat,114135.95,350355.7,3.0955000000000004,12.524999999999999,1.01
+Uttar Pradesh,Azamgarh,Barley,3130.25,8255.35,2.6254999999999997,10.625,1.01
+Uttar Pradesh,Azamgarh,Cotton,52.25,18.05,0.348,1.41,1.0
+Uttar Pradesh,Azamgarh,Ground Nuts,53.75,55.55,1.0305,4.17,1.01
+Uttar Pradesh,Azamgarh,Maize,328.6,634.2,1.946,7.88,1.01
+Uttar Pradesh,Azamgarh,Millets,51.7,58.349999999999994,1.1415,4.62,1.01
+Uttar Pradesh,Azamgarh,Oil seeds,66.9,90.2,1.3319999999999999,5.39,1.01
+Uttar Pradesh,Azamgarh,Pulses,160.7,134.9,0.854,3.46,1.0
+Uttar Pradesh,Azamgarh,Sugarcane,20183.1,1230632.6,61.143,247.44,1.01
+Uttar Pradesh,Azamgarh,Tobacco,123.3,425.79999999999995,3.5,14.16,1.01
+Uttar Pradesh,Azamgarh,Wheat,240309.5,742560.05,3.1075,12.575,1.01
+Uttar Pradesh,Bahraich,Barley,336.6,945.4,2.851,11.54,1.01
+Uttar Pradesh,Bahraich,Cotton,2522.8999999999996,673.55,0.262,1.06,1.01
+Uttar Pradesh,Bahraich,Ground Nuts,1583.75,1636.05,1.0554999999999999,4.27,1.01
+Uttar Pradesh,Bahraich,Maize,2306.3,4301.8,1.882,7.62,1.01
+Uttar Pradesh,Bahraich,Millets,52.0,60.1,1.173,4.75,1.01
+Uttar Pradesh,Bahraich,Oil seeds,86.3,69.3,0.805,3.26,1.01
+Uttar Pradesh,Bahraich,Pulses,957.3,700.5,0.74,2.99,1.01
+Uttar Pradesh,Bahraich,Sugarcane,23934.4,1470750.4500000002,61.0095,246.89999999999998,1.01
+Uttar Pradesh,Bahraich,Tobacco,2576.05,8945.3,3.5,14.16,1.0150000000000001
+Uttar Pradesh,Bahraich,Wheat,164949.8,521265.3,3.211,12.99,1.01
+Uttar Pradesh,Ballia,Barley,3936.1,10218.2,2.604,10.54,1.01
+Uttar Pradesh,Ballia,Cotton,2592.25,683.3,0.2635,1.065,1.0150000000000001
+Uttar Pradesh,Ballia,Ground Nuts,245.5,256.95000000000005,1.04,4.205,1.02
+Uttar Pradesh,Ballia,Maize,3276.3,6152.7,1.864,7.54,1.01
+Uttar Pradesh,Ballia,Millets,1641.8,2025.0500000000002,1.2325,4.99,1.01
+Uttar Pradesh,Ballia,Oil seeds,811.3,1087.7,1.323,5.36,1.01
+Uttar Pradesh,Ballia,Pulses,784.4,675.1,0.86,3.48,1.01
+Uttar Pradesh,Ballia,Sugarcane,6189.8,337131.3,54.604,220.98,1.01
+Uttar Pradesh,Ballia,Tobacco,2619.1000000000004,9097.349999999999,3.5,14.16,1.01
+Uttar Pradesh,Ballia,Wheat,140898.6,482202.80000000005,3.458,13.995000000000001,1.01
+Uttar Pradesh,Barabanki,Barley,72.7,202.2,2.7925,11.3,1.01
+Uttar Pradesh,Barabanki,Cotton,2529.3,669.25,0.266,1.0750000000000002,1.005
+Uttar Pradesh,Barabanki,Ground Nuts,372.1,311.9,0.844,3.41,1.01
+Uttar Pradesh,Barabanki,Maize,485.1,933.3,1.918,7.76,1.01
+Uttar Pradesh,Barabanki,Millets,542.9,539.0,1.001,4.05,1.01
+Uttar Pradesh,Barabanki,Oil seeds,172.0,147.3,0.864,3.495,1.01
+Uttar Pradesh,Barabanki,Pulses,958.65,663.55,0.7044999999999999,2.85,1.01
+Uttar Pradesh,Barabanki,Sugarcane,9959.1,632786.7,62.87,254.43,1.01
+Uttar Pradesh,Barabanki,Tobacco,51.4,176.2,3.5,14.16,1.01
+Uttar Pradesh,Barabanki,Wheat,171174.6,641367.3,3.731,15.1,1.02
+Uttar Pradesh,Bareilly,Barley,51.3,144.6,2.802,11.34,1.01
+Uttar Pradesh,Bareilly,Cotton,2553.6,675.55,0.2645,1.07,1.01
+Uttar Pradesh,Bareilly,Ground Nuts,434.1,612.4,1.396,5.65,1.0
+Uttar Pradesh,Bareilly,Maize,161.0,325.8,2.009,8.13,1.01
+Uttar Pradesh,Bareilly,Millets,3416.1,3883.5,1.139,4.61,1.01
+Uttar Pradesh,Bareilly,Oil seeds,2773.8500000000004,2709.9,0.9855,3.99,1.01
+Uttar Pradesh,Bareilly,Pulses,80.6,67.9,0.857,3.47,1.01
+Uttar Pradesh,Bareilly,Sugarcane,95067.65,6247127.199999999,64.986,262.995,1.0
+Uttar Pradesh,Bareilly,Tobacco,2618.25,9065.900000000001,3.5,14.16,1.01
+Uttar Pradesh,Bareilly,Wheat,206173.0,676706.0,3.317,13.42,1.01
+Uttar Pradesh,Basti,Barley,53.7,152.2,2.834,11.47,1.01
+Uttar Pradesh,Basti,Cotton,2568.6,668.6,0.263,1.06,1.01
+Uttar Pradesh,Basti,Ground Nuts,51.2,55.3,1.064,4.31,1.02
+Uttar Pradesh,Basti,Maize,167.2,322.8,1.946,7.88,1.0
+Uttar Pradesh,Basti,Millets,51.6,89.8,1.736,7.03,1.01
+Uttar Pradesh,Basti,Oil seeds,170.0,182.3,1.079,4.37,1.01
+Uttar Pradesh,Basti,Pulses,678.7,527.2,0.775,3.14,1.01
+Uttar Pradesh,Basti,Sugarcane,39784.7,2579020.4,65.179,263.78,1.01
+Uttar Pradesh,Basti,Tobacco,247.64999999999998,863.9,3.5,14.16,1.01
+Uttar Pradesh,Basti,Wheat,121619.9,396111.9,3.24,13.11,1.01
+Uttar Pradesh,Budaun,Barley,455.04999999999995,1263.0,2.808,11.36,1.01
+Uttar Pradesh,Budaun,Cotton,51.4,27.0,0.535,2.17,1.0
+Uttar Pradesh,Budaun,Ground Nuts,536.0999999999999,644.3,1.202,4.865,0.99
+Uttar Pradesh,Budaun,Maize,4425.1,9625.2,2.202,8.91,1.01
+Uttar Pradesh,Budaun,Millets,82553.0,145408.5,1.694,6.86,1.01
+Uttar Pradesh,Budaun,Oil seeds,2380.3,3337.7,1.39,5.62,1.01
+Uttar Pradesh,Budaun,Pulses,189.2,171.4,0.877,3.55,1.01
+Uttar Pradesh,Budaun,Sugarcane,29692.05,1918794.75,65.0315,263.18,1.01
+Uttar Pradesh,Budaun,Tobacco,716.3,2477.7,3.5,14.16,1.01
+Uttar Pradesh,Budaun,Wheat,260014.34999999998,938367.55,3.6675,14.84,1.01
+Uttar Pradesh,Bulandshahr,Barley,5636.5,20726.75,3.658,14.805,1.01
+Uttar Pradesh,Bulandshahr,Cotton,207.85000000000002,53.6,0.2565,1.04,1.01
+Uttar Pradesh,Bulandshahr,Ground Nuts,50.5,53.1,1.037,4.2,1.01
+Uttar Pradesh,Bulandshahr,Maize,2597.5,5970.4,2.304,9.33,1.01
+Uttar Pradesh,Bulandshahr,Millets,5215.9,8403.6,1.618,6.55,1.01
+Uttar Pradesh,Bulandshahr,Oil seeds,50.8,70.9,1.383,5.6,1.01
+Uttar Pradesh,Bulandshahr,Pulses,621.6500000000001,491.25,0.7935000000000001,3.21,1.01
+Uttar Pradesh,Bulandshahr,Sugarcane,51991.6,3460706.3,66.63,269.65,1.01
+Uttar Pradesh,Bulandshahr,Tobacco,51.1,115.44999999999999,2.27,9.190000000000001,1.01
+Uttar Pradesh,Bulandshahr,Wheat,200265.3,873697.6,4.348,17.6,1.01
+Uttar Pradesh,Deoria,Barley,456.95000000000005,1282.35,2.8425000000000002,11.504999999999999,1.01
+Uttar Pradesh,Deoria,Cotton,2606.1,692.9,0.266,1.08,1.02
+Uttar Pradesh,Deoria,Ground Nuts,1952.0500000000002,2364.4,1.2080000000000002,4.885,1.01
+Uttar Pradesh,Deoria,Maize,1680.0,3803.2,2.258,9.14,1.0
+Uttar Pradesh,Deoria,Millets,65.0,108.4,1.69,6.84,1.01
+Uttar Pradesh,Deoria,Oil seeds,94.0,71.9,0.7475,3.025,1.01
+Uttar Pradesh,Deoria,Pulses,110.2,83.8,0.767,3.1,1.01
+Uttar Pradesh,Deoria,Sugarcane,9242.6,565947.4,61.371,248.36,1.01
+Uttar Pradesh,Deoria,Tobacco,2592.0,9027.6,3.5,14.16,1.01
+Uttar Pradesh,Deoria,Wheat,156249.7,511447.2,3.263,13.2,1.01
+Uttar Pradesh,Etah,Barley,8558.2,30003.7,3.532,14.29,1.01
+Uttar Pradesh,Etah,Cotton,52.5,13.8,0.267,1.08,1.01
+Uttar Pradesh,Etah,Ground Nuts,486.15,510.4,1.0335,4.18,1.0150000000000001
+Uttar Pradesh,Etah,Maize,3388.35,8619.8,2.5275,10.23,1.01
+Uttar Pradesh,Etah,Millets,46516.65,134062.5,2.888,11.690000000000001,1.0150000000000001
+Uttar Pradesh,Etah,Oil seeds,539.8,936.8,1.721,6.96,1.01
+Uttar Pradesh,Etah,Pulses,650.7,576.5999999999999,0.885,3.585,1.01
+Uttar Pradesh,Etah,Sugarcane,255.1,16070.2,63.536,257.12,1.01
+Uttar Pradesh,Etah,Tobacco,8832.0,29362.6,3.322,13.44,1.02
+Uttar Pradesh,Etah,Wheat,137985.5,504687.1,3.703,14.99,1.01
+Uttar Pradesh,Etawah,Barley,1663.3,5125.6,3.055,12.36,1.01
+Uttar Pradesh,Etawah,Cotton,2523.3500000000004,654.05,0.2645,1.07,1.01
+Uttar Pradesh,Etawah,Ground Nuts,81.6,86.0,1.0345,4.1850000000000005,1.01
+Uttar Pradesh,Etawah,Maize,649.05,1610.1,2.4850000000000003,10.055,1.01
+Uttar Pradesh,Etawah,Millets,18257.9,35083.1,1.911,7.73,1.01
+Uttar Pradesh,Etawah,Oil seeds,1029.4,1724.8000000000002,1.6895,6.835,1.01
+Uttar Pradesh,Etawah,Pulses,366.1,314.54999999999995,0.865,3.5,1.02
+Uttar Pradesh,Etawah,Sugarcane,386.25,24197.9,62.393,252.505,1.01
+Uttar Pradesh,Etawah,Tobacco,51.1,176.7,3.5,14.16,1.02
+Uttar Pradesh,Etawah,Wheat,98312.7,387372.4,3.919,15.86,1.01
+Uttar Pradesh,Farrukhabad,Barley,1232.25,3690.8,3.026,12.245000000000001,1.01
+Uttar Pradesh,Farrukhabad,Cotton,2618.7,676.9,0.2555,1.03,1.005
+Uttar Pradesh,Farrukhabad,Ground Nuts,815.2,841.1,1.018,4.12,1.01
+Uttar Pradesh,Farrukhabad,Maize,1114.25,2625.75,2.338,9.46,1.0
+Uttar Pradesh,Farrukhabad,Millets,3806.7,5641.5,1.435,5.81,1.01
+Uttar Pradesh,Farrukhabad,Oil seeds,2306.55,3249.25,1.4180000000000001,5.74,1.01
+Uttar Pradesh,Farrukhabad,Pulses,895.2,754.3,0.862,3.49,1.01
+Uttar Pradesh,Farrukhabad,Sugarcane,8512.4,553334.2,65.347,264.45,1.01
+Uttar Pradesh,Farrukhabad,Tobacco,6293.1,21017.0,3.3565,13.585,1.01
+Uttar Pradesh,Farrukhabad,Wheat,78681.3,295503.7,3.859,15.62,1.01
+Uttar Pradesh,Firozabad,Barley,7397.25,25584.3,3.4595000000000002,14.0,1.01
+Uttar Pradesh,Firozabad,Cotton,50.8,14.9,0.303,1.22,1.01
+Uttar Pradesh,Firozabad,Ground Nuts,142.75,168.0,1.159,4.69,1.01
+Uttar Pradesh,Firozabad,Maize,1488.2,3771.8,2.596,10.51,1.01
+Uttar Pradesh,Firozabad,Millets,31880.1,69864.25,2.2025,8.91,1.0
+Uttar Pradesh,Firozabad,Oil seeds,1867.8000000000002,2853.95,1.525,6.17,1.01
+Uttar Pradesh,Firozabad,Pulses,415.3,364.8,0.8645,3.5,1.01
+Uttar Pradesh,Firozabad,Sugarcane,120.6,6149.0,50.973,206.28,1.01
+Uttar Pradesh,Firozabad,Tobacco,51.3,163.60000000000002,3.1715,12.835,1.01
+Uttar Pradesh,Firozabad,Wheat,102169.7,390345.2,3.832,15.51,1.01
+Uttar Pradesh,Ghazipur,Barley,7267.4,15767.3,2.1795,8.82,1.01
+Uttar Pradesh,Ghazipur,Cotton,2532.3,669.9,0.262,1.06,1.01
+Uttar Pradesh,Ghazipur,Ground Nuts,56.4,55.45,0.9875,4.0,1.01
+Uttar Pradesh,Ghazipur,Maize,122.2,240.6,1.948,7.88,1.01
+Uttar Pradesh,Ghazipur,Millets,3316.85,4796.9,1.485,6.01,1.01
+Uttar Pradesh,Ghazipur,Oil seeds,50.7,68.05000000000001,1.339,5.42,1.01
+Uttar Pradesh,Ghazipur,Pulses,691.9000000000001,614.9000000000001,0.8885000000000001,3.6,1.01
+Uttar Pradesh,Ghazipur,Sugarcane,7585.8,420980.94999999995,56.063,226.885,1.01
+Uttar Pradesh,Ghazipur,Tobacco,109.5,334.6,2.9844999999999997,12.08,1.01
+Uttar Pradesh,Ghazipur,Wheat,181982.4,530466.9,2.948,11.93,1.01
+Uttar Pradesh,Gonda,Barley,611.95,1738.0500000000002,2.867,11.6,1.02
+Uttar Pradesh,Gonda,Cotton,2576.8500000000004,684.6,0.266,1.08,1.02
+Uttar Pradesh,Gonda,Ground Nuts,51.1,54.4,1.037,4.2,1.0
+Uttar Pradesh,Gonda,Maize,2459.65,4648.7,1.8679999999999999,7.5600000000000005,1.01
+Uttar Pradesh,Gonda,Millets,196.0,227.0,1.159,4.69,1.01
+Uttar Pradesh,Gonda,Oil seeds,349.70000000000005,261.65,0.7464999999999999,3.02,1.01
+Uttar Pradesh,Gonda,Pulses,672.6,525.6,0.769,3.11,1.01
+Uttar Pradesh,Gonda,Sugarcane,78901.6,4932467.1,62.083,251.25,1.01
+Uttar Pradesh,Gonda,Tobacco,1916.15,6424.049999999999,3.3914999999999997,13.725,1.01
+Uttar Pradesh,Gonda,Wheat,159055.84999999998,497762.55,3.1295,12.665,1.01
+Uttar Pradesh,Gorakhpur,Barley,1892.0,5433.8,2.896,11.72,1.01
+Uttar Pradesh,Gorakhpur,Cotton,2615.75,682.25,0.264,1.07,1.01
+Uttar Pradesh,Gorakhpur,Ground Nuts,3227.2,4254.8,1.311,5.3,1.01
+Uttar Pradesh,Gorakhpur,Maize,244.3,473.4,1.924,7.79,1.01
+Uttar Pradesh,Gorakhpur,Millets,51.1,73.9,1.433,5.8,1.01
+Uttar Pradesh,Gorakhpur,Oil seeds,245.6,184.3,0.74,3.0,1.02
+Uttar Pradesh,Gorakhpur,Pulses,123.2,87.69999999999999,0.7235,2.93,1.01
+Uttar Pradesh,Gorakhpur,Sugarcane,2792.1,177879.6,64.669,261.71,1.01
+Uttar Pradesh,Gorakhpur,Tobacco,2524.55,8759.2,3.5,14.16,1.005
+Uttar Pradesh,Gorakhpur,Wheat,197694.1,639049.8,3.255,13.17,1.01
+Uttar Pradesh,Hamirpur,Barley,3353.2,9389.1,2.754,11.15,1.01
+Uttar Pradesh,Hamirpur,Cotton,2603.8,706.3,0.269,1.09,1.01
+Uttar Pradesh,Hamirpur,Ground Nuts,221.8,167.2,0.776,3.14,1.01
+Uttar Pradesh,Hamirpur,Maize,53.2,110.0,2.106,8.524999999999999,1.01
+Uttar Pradesh,Hamirpur,Millets,407.65,382.35,0.942,3.815,1.01
+Uttar Pradesh,Hamirpur,Oil seeds,4285.4,3535.1,0.821,3.32,1.01
+Uttar Pradesh,Hamirpur,Pulses,13448.9,10755.7,0.797,3.23,1.02
+Uttar Pradesh,Hamirpur,Sugarcane,3542.35,150279.35,42.78,173.13,1.02
+Uttar Pradesh,Hamirpur,Tobacco,49.5,172.8,3.5,14.16,1.01
+Uttar Pradesh,Hamirpur,Wheat,114535.8,345230.0,3.025,12.24,1.01
+Uttar Pradesh,Hardoi,Barley,1749.8,4258.2,2.42,9.79,1.01
+Uttar Pradesh,Hardoi,Cotton,52.349999999999994,9.2,0.1765,0.715,1.01
+Uttar Pradesh,Hardoi,Ground Nuts,8180.25,9042.0,1.0835,4.385,1.01
+Uttar Pradesh,Hardoi,Maize,654.1,1339.4,2.026,8.2,1.01
+Uttar Pradesh,Hardoi,Millets,4144.4,5144.4,1.247,5.05,1.01
+Uttar Pradesh,Hardoi,Oil seeds,12080.5,11498.4,0.938,3.8,1.01
+Uttar Pradesh,Hardoi,Pulses,1256.5,922.8,0.741,3.0,1.01
+Uttar Pradesh,Hardoi,Sugarcane,37534.9,2368183.6,63.075,255.26,1.01
+Uttar Pradesh,Hardoi,Tobacco,50.6,176.0,3.5,14.16,1.01
+Uttar Pradesh,Hardoi,Wheat,334146.94999999995,1255119.35,3.775,15.274999999999999,1.01
+Uttar Pradesh,Jaunpur,Barley,581.8,1128.6,1.956,7.92,1.01
+Uttar Pradesh,Jaunpur,Cotton,50.85,12.7,0.254,1.03,1.01
+Uttar Pradesh,Jaunpur,Ground Nuts,110.65,112.4,1.017,4.115,1.0
+Uttar Pradesh,Jaunpur,Maize,448.1,854.7,1.926,7.79,1.01
+Uttar Pradesh,Jaunpur,Millets,5397.65,6939.25,1.2890000000000001,5.215,1.01
+Uttar Pradesh,Jaunpur,Oil seeds,397.8,520.9,1.327,5.37,1.01
+Uttar Pradesh,Jaunpur,Pulses,1078.05,938.9,0.8674999999999999,3.51,1.01
+Uttar Pradesh,Jaunpur,Sugarcane,9818.9,599407.6,60.507000000000005,244.865,1.01
+Uttar Pradesh,Jaunpur,Tobacco,51.3,178.4,3.5,14.16,1.01
+Uttar Pradesh,Jaunpur,Wheat,215581.5,718855.6499999999,3.312,13.4,1.01
+Uttar Pradesh,Jhansi,Barley,5776.35,12257.7,2.1285,8.615,1.01
+Uttar Pradesh,Jhansi,Cotton,74.3,23.2,0.309,1.25,1.0
+Uttar Pradesh,Jhansi,Ground Nuts,22412.9,20398.0,0.914,3.6950000000000003,1.0
+Uttar Pradesh,Jhansi,Maize,1116.85,2643.15,2.3575,9.545,1.01
+Uttar Pradesh,Jhansi,Millets,51.95,47.5,0.944,3.8200000000000003,1.0
+Uttar Pradesh,Jhansi,Oil seeds,3242.0,2456.8,0.768,3.11,1.01
+Uttar Pradesh,Jhansi,Pulses,6179.35,4474.45,0.7375,2.9850000000000003,1.01
+Uttar Pradesh,Jhansi,Sugarcane,169.0,6930.0,41.517,168.02,1.01
+Uttar Pradesh,Jhansi,Tobacco,50.5,176.7,3.5,14.16,1.0
+Uttar Pradesh,Jhansi,Wheat,160821.1,467771.9,2.953,11.95,1.01
+Uttar Pradesh,Kannauj,Barley,970.75,2998.8,3.1340000000000003,12.685,1.02
+Uttar Pradesh,Kannauj,Cotton,2552.3,671.5,0.262,1.06,1.01
+Uttar Pradesh,Kannauj,Ground Nuts,1827.05,1918.85,1.051,4.25,1.01
+Uttar Pradesh,Kannauj,Maize,13445.55,30645.75,2.298,9.3,1.01
+Uttar Pradesh,Kannauj,Millets,1031.8,1554.0,1.475,5.97,1.01
+Uttar Pradesh,Kannauj,Oil seeds,2058.4,2951.3,1.433,5.8,1.01
+Uttar Pradesh,Kannauj,Pulses,800.85,685.15,0.846,3.42,1.0
+Uttar Pradesh,Kannauj,Sugarcane,203.1,12765.3,63.161,255.61,1.01
+Uttar Pradesh,Kannauj,Tobacco,52.1,179.5,3.5,14.16,1.01
+Uttar Pradesh,Kannauj,Wheat,77481.8,315608.8,4.059,16.43,1.01
+Uttar Pradesh,Kanpur Nagar,Barley,5454.45,13102.5,2.4515000000000002,9.92,1.02
+Uttar Pradesh,Kanpur Nagar,Cotton,2608.1,635.0,0.256,1.03,1.0
+Uttar Pradesh,Kanpur Nagar,Ground Nuts,185.1,196.5,1.04,4.21,1.02
+Uttar Pradesh,Kanpur Nagar,Maize,2505.6,4983.8,1.961,7.93,1.01
+Uttar Pradesh,Kanpur Nagar,Millets,1558.3000000000002,2226.15,1.4155,5.73,1.0150000000000001
+Uttar Pradesh,Kanpur Nagar,Oil seeds,2382.0,2881.2,1.217,4.93,1.0
+Uttar Pradesh,Kanpur Nagar,Pulses,941.4,800.0,0.839,3.39,1.01
+Uttar Pradesh,Kanpur Nagar,Sugarcane,2988.6,172875.6,57.812,233.96,1.02
+Uttar Pradesh,Kanpur Nagar,Tobacco,57.45,192.15,3.2939999999999996,13.33,1.01
+Uttar Pradesh,Kanpur Nagar,Wheat,105785.55,404826.6,3.7584999999999997,15.21,1.01
+Uttar Pradesh,Kushinagar,Barley,97.3,278.4,2.863,11.59,1.01
+Uttar Pradesh,Kushinagar,Cotton,50.849999999999994,10.8,0.212,0.86,1.01
+Uttar Pradesh,Kushinagar,Ground Nuts,460.20000000000005,605.4,1.3005,5.265,1.01
+Uttar Pradesh,Kushinagar,Maize,1725.6999999999998,4412.1,2.5575,10.35,1.01
+Uttar Pradesh,Kushinagar,Millets,51.45,77.55,1.5205,6.155,1.01
+Uttar Pradesh,Kushinagar,Oil seeds,74.8,60.5,0.824,3.33,1.02
+Uttar Pradesh,Kushinagar,Pulses,142.7,105.6,0.737,2.98,1.01
+Uttar Pradesh,Kushinagar,Sugarcane,72746.7,4575462.9,62.452,252.74,1.01
+Uttar Pradesh,Kushinagar,Tobacco,2545.2,8790.4,3.5,14.16,1.01
+Uttar Pradesh,Kushinagar,Wheat,118931.8,373003.05,3.143,12.72,1.01
+Uttar Pradesh,Lakhimpur Kheri,Barley,626.0,1530.4,2.43,9.835,1.01
+Uttar Pradesh,Lakhimpur Kheri,Cotton,2556.75,672.2,0.261,1.0550000000000002,1.0
+Uttar Pradesh,Lakhimpur Kheri,Ground Nuts,6897.45,5716.9,0.8434999999999999,3.41,1.01
+Uttar Pradesh,Lakhimpur Kheri,Maize,1465.0,2856.7,1.9540000000000002,7.905,1.01
+Uttar Pradesh,Lakhimpur Kheri,Millets,168.4,171.5,1.022,4.14,1.01
+Uttar Pradesh,Lakhimpur Kheri,Oil seeds,4355.9,4090.05,0.9345000000000001,3.78,1.01
+Uttar Pradesh,Lakhimpur Kheri,Pulses,357.70000000000005,264.5,0.7455,3.0149999999999997,1.01
+Uttar Pradesh,Lakhimpur Kheri,Sugarcane,248262.0,16329423.05,66.07400000000001,267.4,1.01
+Uttar Pradesh,Lakhimpur Kheri,Tobacco,52.45,162.55,3.136,12.69,1.01
+Uttar Pradesh,Lakhimpur Kheri,Wheat,192554.7,718849.55,3.695,14.955,1.01
+Uttar Pradesh,Lucknow,Barley,141.3,344.0,2.442,9.88,1.01
+Uttar Pradesh,Lucknow,Cotton,121.0,30.4,0.249,1.01,1.01
+Uttar Pradesh,Lucknow,Ground Nuts,91.45,79.55000000000001,0.8925000000000001,3.615,1.0
+Uttar Pradesh,Lucknow,Maize,135.45,253.1,1.8555000000000001,7.51,1.01
+Uttar Pradesh,Lucknow,Millets,832.2,798.4,0.961,3.89,1.01
+Uttar Pradesh,Lucknow,Oil seeds,919.1,616.3,0.664,2.69,1.01
+Uttar Pradesh,Lucknow,Pulses,824.0,553.7,0.674,2.73,1.01
+Uttar Pradesh,Lucknow,Sugarcane,208.14999999999998,13807.35,65.8355,266.43,1.01
+Uttar Pradesh,Lucknow,Tobacco,2509.4,8707.6,3.5,14.16,1.01
+Uttar Pradesh,Lucknow,Wheat,83917.8,251410.0,2.997,12.13,1.01
+Uttar Pradesh,Mainpuri,Barley,2588.0,9114.8,3.499,14.16,1.01
+Uttar Pradesh,Mainpuri,Cotton,2627.7,663.1,0.262,1.06,1.02
+Uttar Pradesh,Mainpuri,Ground Nuts,1275.25,1522.6999999999998,1.1785,4.77,1.01
+Uttar Pradesh,Mainpuri,Maize,767.3,1989.25,2.632,10.65,1.01
+Uttar Pradesh,Mainpuri,Millets,8361.1,17954.55,2.1455,8.68,1.01
+Uttar Pradesh,Mainpuri,Oil seeds,443.4,751.2,1.697,6.87,1.01
+Uttar Pradesh,Mainpuri,Pulses,806.6,774.0,0.945,3.83,1.01
+Uttar Pradesh,Mainpuri,Sugarcane,469.3,23910.85,50.503,204.38,1.0
+Uttar Pradesh,Mainpuri,Tobacco,51.7,178.8,3.5,14.16,1.0
+Uttar Pradesh,Mainpuri,Wheat,157398.3,610260.5,3.913,15.84,1.01
+Uttar Pradesh,Mau,Barley,2312.0,6098.9,2.644,10.7,1.01
+Uttar Pradesh,Mau,Cotton,2523.7,677.3,0.259,1.05,1.0
+Uttar Pradesh,Mau,Ground Nuts,513.7,537.9,1.029,4.17,1.0
+Uttar Pradesh,Mau,Maize,188.3,354.6,1.879,7.61,1.02
+Uttar Pradesh,Mau,Millets,51.150000000000006,62.2,1.2080000000000002,4.885,1.01
+Uttar Pradesh,Mau,Oil seeds,51.150000000000006,73.15,1.4335,5.8,1.005
+Uttar Pradesh,Mau,Pulses,299.7,286.0,0.9535,3.86,1.01
+Uttar Pradesh,Mau,Sugarcane,6850.35,368906.1,54.233000000000004,219.48000000000002,1.01
+Uttar Pradesh,Mau,Tobacco,2610.0,9092.4,3.5,14.16,1.01
+Uttar Pradesh,Mau,Wheat,96223.20000000001,312381.94999999995,3.2504999999999997,13.155000000000001,1.01
+Uttar Pradesh,Meerut,Barley,102.9,380.79999999999995,3.703,14.985,1.01
+Uttar Pradesh,Meerut,Cotton,51.2,13.6,0.266,1.08,1.01
+Uttar Pradesh,Meerut,Ground Nuts,51.7,27.5,0.533,2.16,1.01
+Uttar Pradesh,Meerut,Maize,149.7,337.4,2.269,9.18,1.01
+Uttar Pradesh,Meerut,Millets,51.5,97.80000000000001,1.9115,7.74,1.01
+Uttar Pradesh,Meerut,Oil seeds,4540.0,5710.5,1.254,5.08,1.01
+Uttar Pradesh,Meerut,Pulses,232.0,179.14999999999998,0.773,3.13,1.01
+Uttar Pradesh,Meerut,Sugarcane,134840.8,10080632.3,74.9505,303.32,1.01
+Uttar Pradesh,Meerut,Tobacco,2572.3500000000004,8956.9,3.5,14.16,1.01
+Uttar Pradesh,Meerut,Wheat,78610.3,349364.05,4.408,17.84,1.01
+Uttar Pradesh,Mirzapur,Barley,4019.6000000000004,6842.950000000001,1.6800000000000002,6.795,1.01
+Uttar Pradesh,Mirzapur,Cotton,2651.05,721.3,0.2725,1.1,1.02
+Uttar Pradesh,Mirzapur,Ground Nuts,2300.3,4284.05,1.866,7.55,1.01
+Uttar Pradesh,Mirzapur,Maize,191.45,411.95000000000005,2.2190000000000003,8.98,1.01
+Uttar Pradesh,Mirzapur,Millets,4199.0,4919.2,1.21,4.9,1.01
+Uttar Pradesh,Mirzapur,Oil seeds,2607.7,1630.2,0.638,2.58,1.02
+Uttar Pradesh,Mirzapur,Pulses,722.6,618.7,0.888,3.59,1.01
+Uttar Pradesh,Mirzapur,Sugarcane,1744.2,116983.4,65.728,266.0,1.01
+Uttar Pradesh,Mirzapur,Tobacco,119.1,268.9,2.279,9.22,1.01
+Uttar Pradesh,Mirzapur,Wheat,101089.5,259168.15000000002,2.588,10.469999999999999,1.01
+Uttar Pradesh,Moradabad,Barley,51.4,146.6,2.837,11.48,1.01
+Uttar Pradesh,Moradabad,Cotton,2581.55,679.95,0.2625,1.06,1.005
+Uttar Pradesh,Moradabad,Ground Nuts,51.7,54.35,1.062,4.3,1.01
+Uttar Pradesh,Moradabad,Maize,69.30000000000001,135.9,1.9395,7.85,1.01
+Uttar Pradesh,Moradabad,Millets,1607.25,1906.4499999999998,1.185,4.795,1.01
+Uttar Pradesh,Moradabad,Oil seeds,859.9000000000001,1052.35,1.217,4.925,1.01
+Uttar Pradesh,Moradabad,Pulses,58.349999999999994,49.5,0.8474999999999999,3.43,1.01
+Uttar Pradesh,Moradabad,Sugarcane,52359.5,3531745.2,67.3895,272.72,1.01
+Uttar Pradesh,Moradabad,Tobacco,124.8,403.0,3.2845,13.29,1.01
+Uttar Pradesh,Moradabad,Wheat,126076.2,425509.3,3.33,13.48,1.01
+Uttar Pradesh,Muzaffarnagar,Barley,166.1,475.2,2.865,11.59,1.01
+Uttar Pradesh,Muzaffarnagar,Cotton,53.8,13.25,0.2515,1.02,1.01
+Uttar Pradesh,Muzaffarnagar,Ground Nuts,51.5,53.4,1.057,4.28,1.02
+Uttar Pradesh,Muzaffarnagar,Maize,51.8,89.7,1.746,7.07,1.01
+Uttar Pradesh,Muzaffarnagar,Millets,51.25,107.9,2.108,8.535,1.01
+Uttar Pradesh,Muzaffarnagar,Oil seeds,3819.0,3959.6,1.047,4.24,1.01
+Uttar Pradesh,Muzaffarnagar,Pulses,75.0,60.55,0.8025,3.25,1.01
+Uttar Pradesh,Muzaffarnagar,Sugarcane,179717.4,13509080.6,75.218,304.4,1.01
+Uttar Pradesh,Muzaffarnagar,Tobacco,2505.7,8682.8,3.5,14.16,1.01
+Uttar Pradesh,Muzaffarnagar,Wheat,83392.95,323668.80000000005,3.891,15.745000000000001,1.01
+Uttar Pradesh,Pilibhit,Barley,50.6,149.2,2.951,11.94,1.0
+Uttar Pradesh,Pilibhit,Cotton,2574.8500000000004,679.4,0.261,1.0550000000000002,1.01
+Uttar Pradesh,Pilibhit,Ground Nuts,363.8,486.29999999999995,1.3545,5.484999999999999,1.01
+Uttar Pradesh,Pilibhit,Maize,115.3,234.1,2.043,8.27,1.01
+Uttar Pradesh,Pilibhit,Millets,51.7,54.4,1.058,4.28,1.01
+Uttar Pradesh,Pilibhit,Oil seeds,808.8,757.5,0.945,3.82,1.01
+Uttar Pradesh,Pilibhit,Pulses,71.1,63.7,0.897,3.63,1.01
+Uttar Pradesh,Pilibhit,Sugarcane,69286.7,4831577.15,69.3175,280.525,1.01
+Uttar Pradesh,Pilibhit,Tobacco,650.2,1779.8000000000002,2.7925,11.3,1.01
+Uttar Pradesh,Pilibhit,Wheat,149917.1,594936.7,3.965,16.04,1.01
+Uttar Pradesh,Prayagraj,Barley,4859.2,10620.0,2.189,8.86,1.01
+Uttar Pradesh,Prayagraj,Cotton,2594.05,672.8,0.267,1.08,1.01
+Uttar Pradesh,Prayagraj,Ground Nuts,51.85,52.3,1.001,4.05,1.01
+Uttar Pradesh,Prayagraj,Maize,116.0,270.7,2.317,9.38,1.01
+Uttar Pradesh,Prayagraj,Millets,5536.65,5318.95,0.9804999999999999,3.97,1.01
+Uttar Pradesh,Prayagraj,Oil seeds,1016.9,869.85,0.8605,3.48,1.01
+Uttar Pradesh,Prayagraj,Pulses,3727.3,2970.8,0.792,3.21,1.01
+Uttar Pradesh,Prayagraj,Sugarcane,779.35,49737.15,64.213,259.865,1.01
+Uttar Pradesh,Prayagraj,Tobacco,51.1,148.7,2.92,11.82,1.01
+Uttar Pradesh,Prayagraj,Wheat,219637.9,566699.2,2.602,10.53,1.01
+Uttar Pradesh,Raebareli,Barley,1967.1,4778.9,2.421,9.8,1.01
+Uttar Pradesh,Raebareli,Cotton,2609.4,686.5,0.267,1.08,1.01
+Uttar Pradesh,Raebareli,Ground Nuts,1204.0,989.1,0.84,3.4,1.01
+Uttar Pradesh,Raebareli,Maize,50.9,106.45,2.0605,8.335,1.01
+Uttar Pradesh,Raebareli,Millets,813.85,800.15,0.999,4.045,1.005
+Uttar Pradesh,Raebareli,Oil seeds,2613.4,1932.6,0.737,2.98,1.01
+Uttar Pradesh,Raebareli,Pulses,1924.9499999999998,1280.85,0.6755,2.73,1.01
+Uttar Pradesh,Raebareli,Sugarcane,2380.8999999999996,131877.05,56.085,226.975,1.01
+Uttar Pradesh,Raebareli,Tobacco,51.2,177.8,3.5,14.16,1.01
+Uttar Pradesh,Raebareli,Wheat,134387.0,406010.0,3.009,12.18,1.01
+Uttar Pradesh,Rampur,Barley,52.0,162.35,3.1585,12.785,1.01
+Uttar Pradesh,Rampur,Cotton,2604.2,697.7,0.268,1.08,1.02
+Uttar Pradesh,Rampur,Ground Nuts,54.6,57.4,1.064,4.31,1.0
+Uttar Pradesh,Rampur,Maize,49.900000000000006,99.85,1.9705,7.975,1.0
+Uttar Pradesh,Rampur,Millets,1592.9,1718.2,1.058,4.28,1.01
+Uttar Pradesh,Rampur,Oil seeds,50.4,63.1,1.255,5.08,1.01
+Uttar Pradesh,Rampur,Pulses,417.79999999999995,373.85,0.8835,3.575,1.02
+Uttar Pradesh,Rampur,Sugarcane,25301.550000000003,1644942.9,67.241,272.12,1.01
+Uttar Pradesh,Rampur,Tobacco,2563.4,8971.9,3.5,14.16,1.01
+Uttar Pradesh,Rampur,Wheat,143643.7,525553.15,3.6485,14.76,1.02
+Uttar Pradesh,Saharanpur,Barley,51.25,145.3,2.8235,11.425,1.01
+Uttar Pradesh,Saharanpur,Cotton,51.05,14.149999999999999,0.2755,1.1150000000000002,1.01
+Uttar Pradesh,Saharanpur,Ground Nuts,3737.2,4239.3,1.138,4.6,1.01
+Uttar Pradesh,Saharanpur,Maize,7130.6,12227.35,1.727,6.99,1.01
+Uttar Pradesh,Saharanpur,Millets,51.4,107.7,2.094,8.475000000000001,1.01
+Uttar Pradesh,Saharanpur,Oil seeds,175.0,215.55,1.231,4.98,1.0
+Uttar Pradesh,Saharanpur,Pulses,60.8,51.7,0.848,3.43,1.01
+Uttar Pradesh,Saharanpur,Sugarcane,140939.05,9153464.5,64.95949999999999,262.885,1.0
+Uttar Pradesh,Saharanpur,Tobacco,51.2,178.4,3.5,14.16,1.01
+Uttar Pradesh,Saharanpur,Wheat,117604.1,428588.2,3.6445,14.75,1.01
+Uttar Pradesh,Shahjahanpur,Barley,266.2,750.6,2.838,11.49,1.01
+Uttar Pradesh,Shahjahanpur,Cotton,2555.6,685.1500000000001,0.264,1.07,1.01
+Uttar Pradesh,Shahjahanpur,Ground Nuts,4401.5,5263.6,1.191,4.82,1.0
+Uttar Pradesh,Shahjahanpur,Maize,187.3,363.70000000000005,1.9329999999999998,7.825,1.01
+Uttar Pradesh,Shahjahanpur,Millets,2295.15,2553.8500000000004,1.127,4.56,1.01
+Uttar Pradesh,Shahjahanpur,Oil seeds,7410.4,6705.45,0.9055,3.665,1.0
+Uttar Pradesh,Shahjahanpur,Pulses,150.8,121.0,0.805,3.26,1.01
+Uttar Pradesh,Shahjahanpur,Sugarcane,42381.3,2744146.9,64.8015,262.245,1.01
+Uttar Pradesh,Shahjahanpur,Tobacco,308.45,1070.9,3.5,14.16,1.01
+Uttar Pradesh,Shahjahanpur,Wheat,266145.0,1014472.6,3.847,15.57,1.01
+Uttar Pradesh,Siddharthnagar,Barley,51.0,139.3,2.719,11.0,1.01
+Uttar Pradesh,Siddharthnagar,Cotton,2552.2,685.5,0.265,1.07,1.02
+Uttar Pradesh,Siddharthnagar,Ground Nuts,51.1,55.0,1.07,4.33,1.01
+Uttar Pradesh,Siddharthnagar,Maize,74.3,145.5,1.949,7.885,1.01
+Uttar Pradesh,Siddharthnagar,Millets,2556.2,2919.6,1.144,4.63,1.01
+Uttar Pradesh,Siddharthnagar,Oil seeds,1625.35,1372.6999999999998,0.8514999999999999,3.4450000000000003,1.01
+Uttar Pradesh,Siddharthnagar,Pulses,1891.85,1598.85,0.8525,3.45,1.01
+Uttar Pradesh,Siddharthnagar,Sugarcane,2257.8,146996.0,65.18799999999999,263.815,1.01
+Uttar Pradesh,Siddharthnagar,Tobacco,2636.9,8997.2,3.5,14.16,1.01
+Uttar Pradesh,Siddharthnagar,Wheat,161297.45,605946.75,3.7569999999999997,15.205,1.01
+Uttar Pradesh,Sitapur,Barley,657.25,1596.3000000000002,2.4615,9.96,1.01
+Uttar Pradesh,Sitapur,Cotton,51.6,19.0,0.371,1.5,1.02
+Uttar Pradesh,Sitapur,Ground Nuts,2555.7,2179.1499999999996,0.8525,3.45,1.0150000000000001
+Uttar Pradesh,Sitapur,Maize,236.8,468.5,1.965,7.95,1.01
+Uttar Pradesh,Sitapur,Millets,2424.9,2299.8,0.95,3.84,1.01
+Uttar Pradesh,Sitapur,Oil seeds,9716.6,7841.85,0.803,3.25,1.01
+Uttar Pradesh,Sitapur,Pulses,1819.8,1350.6,0.757,3.06,1.01
+Uttar Pradesh,Sitapur,Sugarcane,150101.35,10194028.05,68.4325,276.945,1.01
+Uttar Pradesh,Sitapur,Tobacco,392.2,1356.2,3.5,14.16,1.01
+Uttar Pradesh,Sitapur,Wheat,219376.85,727299.85,3.3185000000000002,13.43,1.01
+Uttar Pradesh,Sonbhadra,Barley,8871.3,13849.9,1.602,6.48,1.02
+Uttar Pradesh,Sonbhadra,Cotton,2577.75,675.45,0.2635,1.065,0.99
+Uttar Pradesh,Sonbhadra,Ground Nuts,365.3,699.15,1.8605,7.525,1.02
+Uttar Pradesh,Sonbhadra,Maize,98.4,200.0,2.0835,8.43,1.0
+Uttar Pradesh,Sonbhadra,Millets,2676.2,3142.3999999999996,1.1905000000000001,4.8149999999999995,1.0
+Uttar Pradesh,Sonbhadra,Oil seeds,4963.3,3099.3,0.626,2.53,1.02
+Uttar Pradesh,Sonbhadra,Pulses,3296.75,2801.1499999999996,0.8394999999999999,3.4000000000000004,1.0
+Uttar Pradesh,Sonbhadra,Sugarcane,217.14999999999998,14540.15,67.644,273.75,1.01
+Uttar Pradesh,Sonbhadra,Tobacco,2574.0,9008.95,3.5,14.16,1.01
+Uttar Pradesh,Sonbhadra,Wheat,57846.6,131739.0,2.241,9.07,1.01
+Uttar Pradesh,Sultanpur,Barley,1075.65,3085.6,2.8550000000000004,11.555,1.01
+Uttar Pradesh,Sultanpur,Cotton,2434.85,642.3,0.2675,1.085,1.0
+Uttar Pradesh,Sultanpur,Ground Nuts,52.7,42.2,0.816,3.3,1.0
+Uttar Pradesh,Sultanpur,Maize,306.2,606.5,1.978,8.0,1.01
+Uttar Pradesh,Sultanpur,Millets,166.3,145.0,0.883,3.57,1.01
+Uttar Pradesh,Sultanpur,Oil seeds,53.5,44.2,0.808,3.27,1.01
+Uttar Pradesh,Sultanpur,Pulses,2887.3,1920.0,0.676,2.74,1.01
+Uttar Pradesh,Sultanpur,Sugarcane,9881.8,610129.1,62.765,254.01,1.02
+Uttar Pradesh,Sultanpur,Tobacco,52.4,143.45,2.85,11.535,1.005
+Uttar Pradesh,Sultanpur,Wheat,105921.9,357997.8,3.273,13.25,1.0
+Uttar Pradesh,Unnao,Barley,1251.1,3152.5,2.51,10.16,1.01
+Uttar Pradesh,Unnao,Cotton,2496.5,649.8,0.261,1.06,1.01
+Uttar Pradesh,Unnao,Ground Nuts,2904.8,1905.1,0.689,2.79,1.02
+Uttar Pradesh,Unnao,Maize,1014.25,2000.55,1.9385,7.845,1.0150000000000001
+Uttar Pradesh,Unnao,Millets,1918.65,1824.95,0.951,3.85,1.01
+Uttar Pradesh,Unnao,Oil seeds,11582.3,10838.8,0.932,3.77,1.0
+Uttar Pradesh,Unnao,Pulses,2401.5,1792.5,0.753,3.05,1.01
+Uttar Pradesh,Unnao,Sugarcane,931.3,62354.2,66.208,267.94,1.02
+Uttar Pradesh,Unnao,Tobacco,50.0,159.9,3.142,12.71,1.01
+Uttar Pradesh,Unnao,Wheat,241620.0,773840.1,3.193,12.92,1.02
+Uttar Pradesh,Varanasi,Barley,341.1,670.45,1.9575,7.92,1.01
+Uttar Pradesh,Varanasi,Cotton,2553.15,676.0,0.266,1.08,1.01
+Uttar Pradesh,Varanasi,Ground Nuts,50.9,53.4,1.045,4.23,1.01
+Uttar Pradesh,Varanasi,Maize,51.650000000000006,98.5,1.912,7.74,1.01
+Uttar Pradesh,Varanasi,Millets,4006.0,4612.4,1.146,4.64,1.0
+Uttar Pradesh,Varanasi,Oil seeds,445.05,481.15,1.052,4.255,1.01
+Uttar Pradesh,Varanasi,Pulses,287.15,247.4,0.8585,3.475,1.01
+Uttar Pradesh,Varanasi,Sugarcane,4145.9,266938.4,63.956,258.83000000000004,1.0150000000000001
+Uttar Pradesh,Varanasi,Tobacco,2608.8,9097.75,3.5,14.16,1.01
+Uttar Pradesh,Varanasi,Wheat,70833.85,227766.1,3.2085,12.985,1.01
