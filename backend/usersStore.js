@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
 const {
   DynamoDBDocumentClient,
+  GetCommand,
   PutCommand,
   ScanCommand,
   UpdateCommand,
@@ -96,28 +97,187 @@ async function createUser({ name, phone_no }) {
   }
 }
 
-async function updateLocation(uuid, { coordinate, area }) {
+function roundCoord(value) {
+  return Math.round(Number(value) * 1e7) / 1e7;
+}
+
+async function updateLocation(uuid, { coordinate, area, city, district, state, weather }) {
+  const latitude = roundCoord(coordinate.latitude);
+  const longitude = roundCoord(coordinate.longitude);
+  const savedCoordinate = { latitude, longitude };
+  const village = [city, district, state]
+    .filter((part, index, list) => Boolean(part) && list.indexOf(part) === index)
+    .join(', ');
+
+  const names = {
+    '#area': 'area',
+    '#state': 'state',
+    '#pk': PK,
+  };
+  const values = {
+    ':coordinate': savedCoordinate,
+    ':latitude': latitude,
+    ':longitude': longitude,
+    ':area': area,
+    ':city': city ?? '',
+    ':district': district ?? '',
+    ':state': state ?? '',
+    ':village': village,
+  };
+  const sets = [
+    'coordinate = :coordinate',
+    'latitude = :latitude',
+    'longitude = :longitude',
+    '#area = :area',
+    'city = :city',
+    'district = :district',
+    '#state = :state',
+    'village = :village',
+  ];
+
+  if (weather) {
+    names['#weather'] = 'weather';
+    values[':weather'] = weather;
+    values[':c_temp'] = weather.c_temp;
+    values[':c_rain'] = weather.c_rain;
+    values[':c_humidity'] = weather.c_humidity;
+    values[':today_temp_low'] = weather.today_temp_low;
+    values[':today_temp_high'] = weather.today_temp_high;
+    values[':today_rain'] = weather.today_rain;
+    values[':d2_temp_low'] = weather.d2_temp_low;
+    values[':d2_temp_high'] = weather.d2_temp_high;
+    values[':d2_rain'] = weather.d2_rain;
+    values[':d3_temp_low'] = weather.d3_temp_low;
+    values[':d3_temp_high'] = weather.d3_temp_high;
+    values[':d3_rain'] = weather.d3_rain;
+    sets.push(
+      '#weather = :weather',
+      'c_temp = :c_temp',
+      'c_rain = :c_rain',
+      'c_humidity = :c_humidity',
+      'today_temp_low = :today_temp_low',
+      'today_temp_high = :today_temp_high',
+      'today_rain = :today_rain',
+      'd2_temp_low = :d2_temp_low',
+      'd2_temp_high = :d2_temp_high',
+      'd2_rain = :d2_rain',
+      'd3_temp_low = :d3_temp_low',
+      'd3_temp_high = :d3_temp_high',
+      'd3_rain = :d3_rain',
+    );
+  }
+
   try {
     const result = await doc.send(
       new UpdateCommand({
         TableName: TABLE,
         Key: { [PK]: uuid },
-        UpdateExpression: 'SET coordinate = :coordinate, #area = :area',
+        UpdateExpression: `SET ${sets.join(', ')}`,
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: values,
+        ConditionExpression: 'attribute_exists(#pk)',
+        ReturnValues: 'ALL_NEW',
+      }),
+    );
+    return (
+      result.Attributes ?? {
+        uuid,
+        coordinate: savedCoordinate,
+        latitude,
+        longitude,
+        area,
+        city: city ?? '',
+        district: district ?? '',
+        state: state ?? '',
+        village,
+        ...(weather ?? {}),
+      }
+    );
+  } catch (error) {
+    throw mapAwsError(error, 'Could not save land location.');
+  }
+}
+
+async function getUserByUuid(uuid) {
+  try {
+    const result = await doc.send(
+      new GetCommand({
+        TableName: TABLE,
+        Key: { [PK]: uuid },
+      }),
+    );
+    return result.Item ?? null;
+  } catch (error) {
+    throw mapAwsError(error, 'Could not load farmer profile.');
+  }
+}
+
+function fieldCoordinate(item, fallback) {
+  if (
+    item?.coordinate &&
+    Number.isFinite(Number(item.coordinate.latitude)) &&
+    Number.isFinite(Number(item.coordinate.longitude))
+  ) {
+    return {
+      latitude: Number(item.coordinate.latitude),
+      longitude: Number(item.coordinate.longitude),
+    };
+  }
+  if (Number.isFinite(Number(item?.latitude)) && Number.isFinite(Number(item?.longitude))) {
+    return {
+      latitude: Number(item.latitude),
+      longitude: Number(item.longitude),
+    };
+  }
+  return fallback ?? null;
+}
+
+async function updateProfile(uuid, { name, phone_no, village }) {
+  const nextName = typeof name === 'string' ? name.trim() : '';
+  const nextPhone = typeof phone_no === 'string' ? phone_no.replace(/\D/g, '') : '';
+  const nextVillage = typeof village === 'string' ? village.trim() : '';
+
+  if (!nextName) {
+    throw new Error('name is required');
+  }
+  if (!/^\d{10}$/.test(nextPhone)) {
+    throw new Error('phone_no must be a 10-digit number');
+  }
+
+  const current = await getUserByUuid(uuid);
+  if (!current) {
+    throw new Error('Farmer profile was not found. Please sign up again.');
+  }
+
+  if (nextPhone !== current.phone_no) {
+    const taken = await findByPhone(nextPhone);
+    if (taken && taken.uuid !== uuid && taken[PK] !== uuid) {
+      throw new Error('PHONE_TAKEN');
+    }
+  }
+
+  try {
+    const result = await doc.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { [PK]: uuid },
+        UpdateExpression: 'SET #name = :name, phone_no = :phone, village = :village',
         ExpressionAttributeNames: {
-          '#area': 'area',
+          '#name': 'name',
           '#pk': PK,
         },
         ExpressionAttributeValues: {
-          ':coordinate': coordinate,
-          ':area': area,
+          ':name': nextName,
+          ':phone': nextPhone,
+          ':village': nextVillage,
         },
         ConditionExpression: 'attribute_exists(#pk)',
         ReturnValues: 'ALL_NEW',
       }),
     );
-    return result.Attributes ?? { uuid, coordinate, area };
+    return result.Attributes ?? { uuid, name: nextName, phone_no: nextPhone, village: nextVillage };
   } catch (error) {
-    throw mapAwsError(error, 'Could not save land location.');
+    throw mapAwsError(error, 'Could not update farmer profile.');
   }
 }
 
@@ -127,4 +287,7 @@ module.exports = {
   PK,
   createUser,
   updateLocation,
+  updateProfile,
+  getUserByUuid,
+  fieldCoordinate,
 };

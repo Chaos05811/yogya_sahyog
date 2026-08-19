@@ -4,7 +4,9 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
 const admin = require('firebase-admin');
-const { createUser, updateLocation, TABLE, REGION } = require('./usersStore');
+const { lookupPlace } = require('./geocode');
+const { getFieldWeather } = require('./weather');
+const { createUser, updateLocation, updateProfile, getUserByUuid, fieldCoordinate, TABLE, REGION } = require('./usersStore');
 
 const serviceAccountPath = path.join(__dirname, 'serviceAccount.json');
 
@@ -75,6 +77,44 @@ app.post('/users', async (req, res) => {
   }
 });
 
+app.get('/users/:uuid', async (req, res) => {
+  const uuid = req.params.uuid;
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  try {
+    const user = await getUserByUuid(uuid);
+    if (!user) {
+      res.status(404).json({ error: 'Farmer profile was not found.' });
+      return;
+    }
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Could not load farmer profile.' });
+  }
+});
+
+app.patch('/users/:uuid', async (req, res) => {
+  const uuid = req.params.uuid;
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  try {
+    const updated = await updateProfile(uuid, {
+      name: req.body?.name,
+      phone_no: req.body?.phone_no,
+      village: req.body?.village,
+    });
+    res.json(updated);
+  } catch (error) {
+    const message = error.message || 'Could not update farmer profile.';
+    const status = message.includes('not found') ? 404 : message === 'PHONE_TAKEN' ? 409 : 400;
+    res.status(status).json({ error: message });
+  }
+});
+
 app.patch('/users/:uuid/location', async (req, res) => {
   const uuid = req.params.uuid;
   const coordinate = req.body?.coordinate;
@@ -84,11 +124,9 @@ app.patch('/users/:uuid/location', async (req, res) => {
     res.status(400).json({ error: 'uuid is required' });
     return;
   }
-  if (
-    !coordinate ||
-    typeof coordinate.latitude !== 'number' ||
-    typeof coordinate.longitude !== 'number'
-  ) {
+  const latitude = Number(coordinate?.latitude);
+  const longitude = Number(coordinate?.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
     res.status(400).json({ error: 'coordinate.latitude and coordinate.longitude are required' });
     return;
   }
@@ -98,12 +136,124 @@ app.patch('/users/:uuid/location', async (req, res) => {
   }
 
   try {
-    const updated = await updateLocation(uuid, { coordinate, area });
+    const place = await lookupPlace(latitude, longitude);
+    let weather = null;
+    try {
+      weather = await getFieldWeather(latitude, longitude);
+    } catch (error) {
+      console.error('Weather fetch failed:', error.message);
+    }
+    const updated = await updateLocation(uuid, {
+      coordinate: { latitude, longitude },
+      area,
+      city: place.city,
+      district: place.district,
+      state: place.state,
+      weather,
+    });
     res.json(updated);
   } catch (error) {
     const message = error.message || 'Could not save land location.';
     const status = message.includes('not found') ? 404 : 500;
     res.status(status).json({ error: message });
+  }
+});
+
+app.get('/weather', async (req, res) => {
+  const latitude = Number(req.query.latitude);
+  const longitude = Number(req.query.longitude);
+  const uuid = typeof req.query.uuid === 'string' ? req.query.uuid.trim() : '';
+
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    res.status(400).json({ error: 'latitude and longitude are required' });
+    return;
+  }
+
+  try {
+    const weather = await getFieldWeather(latitude, longitude);
+    let city = '';
+    let district = '';
+    let state = '';
+
+    if (uuid) {
+      const existing = await getUserByUuid(uuid);
+      if (existing) {
+        city = existing.city || '';
+        district = existing.district || '';
+        state = existing.state || '';
+        await updateLocation(uuid, {
+          coordinate: { latitude, longitude },
+          area: typeof existing.area === 'number' ? existing.area : 0,
+          city,
+          district,
+          state,
+          weather,
+        });
+      }
+    }
+
+    if (!city && !district && !state) {
+      const place = await lookupPlace(latitude, longitude);
+      city = place.city || '';
+      district = place.district || '';
+      state = place.state || '';
+    }
+
+    res.json({
+      ...weather,
+      city,
+      district,
+      state,
+    });
+  } catch (error) {
+    res.status(502).json({ error: error.message || 'Could not fetch weather.' });
+  }
+});
+
+app.get('/users/:uuid/weather', async (req, res) => {
+  const uuid = req.params.uuid;
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+
+  try {
+    const existing = await getUserByUuid(uuid);
+    if (!existing) {
+      res.status(404).json({ error: 'Farmer profile was not found.' });
+      return;
+    }
+
+    const coordinate = fieldCoordinate(existing);
+    if (!coordinate) {
+      res.status(400).json({ error: 'No field latitude and longitude saved yet.' });
+      return;
+    }
+
+    const weather = await getFieldWeather(coordinate.latitude, coordinate.longitude);
+    const city = existing.city || '';
+    const district = existing.district || '';
+    const state = existing.state || '';
+
+    await updateLocation(uuid, {
+      coordinate,
+      area: typeof existing.area === 'number' ? existing.area : 0,
+      city,
+      district,
+      state,
+      weather,
+    });
+
+    res.json({
+      ...weather,
+      latitude: coordinate.latitude,
+      longitude: coordinate.longitude,
+      city,
+      district,
+      state,
+    });
+  } catch (error) {
+    res.status(502).json({ error: error.message || 'Could not fetch weather.' });
   }
 });
 

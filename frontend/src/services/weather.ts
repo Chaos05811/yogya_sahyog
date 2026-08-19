@@ -1,76 +1,53 @@
-import * as Location from 'expo-location';
-
+import { fetchFieldWeather } from './farmerProfile';
 import type { Coord, WeatherSnapshot } from '../types';
 
-function dummyFromCoord(coord: Coord) {
-  const seed = Math.abs(Math.round(coord.latitude * 47 + coord.longitude * 13));
-  const temperatureC = 24 + (seed % 11);
-  const humidityPercent = 42 + (seed % 38);
-  const rainfallProbability = 8 + (seed % 62);
-
-  return {
-    temperatureC,
-    humidityPercent,
-    rainfallProbability,
-    forecast: [
-      {
-        dayKey: 'today' as const,
-        highC: temperatureC + 2,
-        lowC: temperatureC - 5,
-        rainChance: rainfallProbability,
-      },
-      {
-        dayKey: 'tomorrow' as const,
-        highC: temperatureC + 1,
-        lowC: temperatureC - 4,
-        rainChance: Math.min(90, rainfallProbability + 7),
-      },
-      {
-        dayKey: 'day3' as const,
-        highC: temperatureC - 1,
-        lowC: temperatureC - 6,
-        rainChance: Math.max(5, rainfallProbability - 12),
-      },
-    ],
-  };
+function round(value: number | null | undefined): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.round(n) : 0;
 }
 
-async function localPlaceName(coord: Coord): Promise<string> {
-  try {
-    const places = await Location.reverseGeocodeAsync(coord);
-    const place = places[0];
-    if (!place) {
-      return 'Your farm';
-    }
+function placeName(city?: string | null, district?: string | null, state?: string | null): string {
+  const parts = [city, district, state].filter((part, index, list) => {
+    return Boolean(part) && list.indexOf(part) === index;
+  });
+  return parts.join(', ') || 'Your farm';
+}
 
-    const parts = [
-      place.district,
-      place.street,
-      place.subregion,
-      place.city,
-      place.name,
-      place.region,
-    ].filter((part, index, list) => Boolean(part) && list.indexOf(part) === index);
-
-    return parts.slice(0, 3).join(', ') || 'Your farm';
-  } catch {
-    return 'Your farm';
+export async function fetchWeather(coord: Coord | null): Promise<WeatherSnapshot | null> {
+  if (!coord) {
+    return null;
   }
-}
 
-/**
- * Home screen weather loader.
- * Replace the dummyFromCoord() call with a real API later — keep returning WeatherSnapshot.
- */
-export async function fetchWeather(coord: Coord | null): Promise<WeatherSnapshot> {
-  const fallback: Coord = { latitude: 23.0225, longitude: 72.5714 };
-  const location = coord ?? fallback;
-  const dummy = dummyFromCoord(location);
-  const locationName = await localPlaceName(location);
-
-  return {
-    locationName,
-    source: 'dummy',
-    ...dummy,
-  };
+  try {
+    const data = await fetchFieldWeather(coord);
+    return {
+      locationName: placeName(data.city, data.district, data.state),
+      temperatureC: round(data.c_temp),
+      humidityPercent: round(data.c_humidity),
+      rainfallProbability: round(data.c_rain),
+      forecast: [
+        {
+          dayKey: 'today',
+          highC: round(data.today_temp_high),
+          lowC: round(data.today_temp_low),
+          rainChance: round(data.today_rain),
+        },
+        {
+          dayKey: 'tomorrow',
+          highC: round(data.d2_temp_high),
+          lowC: round(data.d2_temp_low),
+          rainChance: round(data.d2_rain),
+        },
+        {
+          dayKey: 'day3',
+          highC: round(data.d3_temp_high),
+          lowC: round(data.d3_temp_low),
+          rainChance: round(data.d3_rain),
+        },
+      ],
+      source: 'open-meteo',
+    };
+  } catch {
+    return null;
+  }
 }

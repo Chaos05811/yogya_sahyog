@@ -26,6 +26,18 @@ export function resetToMain() {
   );
 }
 
+export function resetToLocation() {
+  if (!navigationRef.isReady()) {
+    return;
+  }
+  navigationRef.dispatch(
+    CommonActions.reset({
+      index: 0,
+      routes: [{ name: 'Location' }],
+    }),
+  );
+}
+
 export function resetToLogin(languageId: string) {
   if (!navigationRef.isReady()) {
     return;

@@ -22,17 +22,16 @@ import { ChangeLanguageModal } from '../components/ChangeLanguageModal';
 import { PhotoSourceSheet, type PhotoCaptureCopy } from '../components/PhotoCapture';
 import { PLACEHOLDER_USER_NAME } from '../constants/app';
 import { getHomeCopy } from '../i18n/home';
-import { coordFromLandSelection, getSavedLandSelection } from '../services/savedLocation';
 import { resetToLogin } from '../navigation';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
+import { getFarmerProfile } from '../services/farmerProfile';
 import { getSessionUser, logoutSession } from '../services/firebaseAuth';
-import { getLanguageId } from '../services/userStore';
-import { fetchWeather } from '../services/weather';
+import { getCurrentUser, getLanguageId } from '../services/userStore';
 import { spacing } from '../theme/spacing';
 import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import type { ThemeColors } from '../theme/colors';
 import { fonts } from '../theme/typography';
-import type { HomeStackParamList, MainTabParamList, RootStackParamList, WeatherSnapshot } from '../types';
+import type { HomeStackParamList, MainTabParamList, RootStackParamList } from '../types';
 
 type Props = CompositeScreenProps<
   NativeStackScreenProps<HomeStackParamList, 'Home'>,
@@ -54,7 +53,6 @@ export function HomeScreen({ navigation }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
-  const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const initial = userName.trim().charAt(0).toUpperCase() || 'Y';
   const copy = getHomeCopy(languageId);
   const isIndic = languageId === 'hi' || languageId === 'gu';
@@ -74,18 +72,18 @@ export function HomeScreen({ navigation }: Props) {
       let active = true;
 
       async function loadHome() {
-        const savedLand = await getSavedLandSelection();
-        const coord = coordFromLandSelection(savedLand);
-        const [nextWeather, user, lang] = await Promise.all([
-          fetchWeather(coord),
+        const [session, localUser, lang, profile] = await Promise.all([
           getSessionUser(),
+          getCurrentUser(),
           getLanguageId(),
+          getFarmerProfile(),
         ]);
         if (active) {
-          setWeather(nextWeather);
           setLanguageId(lang);
-          if (user?.name) {
-            setUserName(user.name);
+          const nextName =
+            profile?.name?.trim() || localUser?.name?.trim() || session?.name?.trim();
+          if (nextName) {
+            setUserName(nextName);
           }
         }
       }
@@ -176,7 +174,7 @@ export function HomeScreen({ navigation }: Props) {
             </Pressable>
           </View>
 
-          {weather ? <WeatherCard weather={weather} languageId={languageId} /> : <View style={styles.weatherPlaceholder} />}
+          <WeatherCard languageId={languageId} />
 
           <View style={styles.getPlanCard}>
             <Text style={styles.getPlanTitle}>{copy.getPlanTitle}</Text>

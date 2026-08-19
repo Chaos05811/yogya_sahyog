@@ -79,7 +79,7 @@ export type WeatherSnapshot = {
   humidityPercent: number;
   rainfallProbability: number;
   forecast: WeatherDay[];
-  source: 'dummy';
+  source: 'open-meteo';
 };
 
 export type HomeStackParamList = {

@@ -9,7 +9,7 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -22,6 +22,8 @@ import { LanguageSelectScreen } from './src/screens/LanguageSelectScreen';
 import { LocationSelectScreen } from './src/screens/LocationSelectScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
+import { getSessionUser } from './src/services/firebaseAuth';
+import { hasFinishedLocationSetup } from './src/services/userStore';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import type { RootStackParamList } from './src/types';
 
@@ -29,10 +31,38 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function AppShell() {
   const [routeName, setRouteName] = useState<string>('LanguageSelect');
+  const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList | null>(null);
   const { colors, isDark, ready } = useTheme();
   const navTheme = isDark ? DarkTheme : DefaultTheme;
 
-  if (!ready) {
+  useEffect(() => {
+    let active = true;
+    getSessionUser()
+      .then((user) => {
+        if (!active) {
+          return;
+        }
+        if (!user) {
+          setInitialRoute('LanguageSelect');
+          setRouteName('LanguageSelect');
+          return;
+        }
+        const next = hasFinishedLocationSetup(user) ? 'Main' : 'Location';
+        setInitialRoute(next);
+        setRouteName(next);
+      })
+      .catch(() => {
+        if (active) {
+          setInitialRoute('LanguageSelect');
+          setRouteName('LanguageSelect');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!ready || !initialRoute) {
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 
@@ -57,7 +87,7 @@ function AppShell() {
         }}
       >
         <Stack.Navigator
-          initialRouteName="LanguageSelect"
+          initialRouteName={initialRoute}
           screenOptions={{
             headerShown: false,
             animation: 'fade',

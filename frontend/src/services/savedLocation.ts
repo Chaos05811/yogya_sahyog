@@ -21,11 +21,16 @@ export function coordFromLandSelection(saved: SavedLandSelection | null): Coord 
   if (!saved) {
     return null;
   }
-  if (saved.deviceLocation) {
-    return saved.deviceLocation;
-  }
   if (saved.lands && saved.lands.length > 0) {
-    return saved.lands[0].center;
+    return saved.lands[saved.lands.length - 1].center;
+  }
+  return saved.deviceLocation ?? null;
+}
+
+/** Drawn field only. Never the phone's live GPS. Uses the latest drawn plot. */
+export function fieldCenterFromSelection(saved: SavedLandSelection | null): Coord | null {
+  if (saved?.lands && saved.lands.length > 0) {
+    return saved.lands[saved.lands.length - 1].center;
   }
   return null;
 }

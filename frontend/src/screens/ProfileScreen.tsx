@@ -19,7 +19,9 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { getHomeCopy } from '../i18n/home';
 import { getProfileCopy } from '../i18n/profile';
-import { getCurrentUser, getLanguageId, updateCurrentUser } from '../services/userStore';
+import { getFarmerProfile, updateFarmerProfile } from '../services/farmerProfile';
+import { fieldCenterFromSelection } from '../services/savedLocation';
+import { getCurrentUser, getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
@@ -68,22 +70,36 @@ export function ProfileScreen({ navigation }: Props) {
   const initial = name.trim().charAt(0).toUpperCase() || 'Y';
 
   const loadProfile = useCallback(async () => {
-    const [user, lang] = await Promise.all([getCurrentUser(), getLanguageId()]);
+    const [user, lang, profile] = await Promise.all([
+      getCurrentUser(),
+      getLanguageId(),
+      getFarmerProfile(),
+    ]);
     setLanguageId(lang);
-    if (!user) {
-      setName('');
-      setMobile('');
-      setPlaceName('');
+    const nextName = profile?.name || user?.name || '';
+    const nextMobile = profile?.phone_no || user?.mobile || '';
+    const geocodedPlace = [profile?.city, profile?.district, profile?.state]
+      .filter((part, index, list) => Boolean(part) && list.indexOf(part) === index)
+      .join(', ');
+    const nextPlace = geocodedPlace || user?.placeName || profile?.village || '';
+    setName(nextName);
+    setMobile(nextMobile);
+    setPlaceName(nextPlace);
+    setLandLabel(
+      formatLand(profile?.area ?? user?.location?.totalAreaAcres ?? null, lang),
+    );
+    const field = fieldCenterFromSelection(user?.location ?? null);
+    if (field) {
+      setGpsLabel(formatGps(field.latitude, field.longitude));
+    } else if (profile?.latitude != null && profile?.longitude != null) {
+      setGpsLabel(formatGps(profile.latitude, profile.longitude));
+    } else {
+      setGpsLabel(getProfileCopy(lang).noGps);
+    }
+    if (!user && !profile) {
       setLandLabel(getProfileCopy(lang).noLand);
       setGpsLabel(getProfileCopy(lang).noGps);
-      return;
     }
-    setName(user.name);
-    setMobile(user.mobile);
-    setPlaceName(user.placeName ?? '');
-    setLandLabel(formatLand(user.location?.totalAreaAcres ?? null, lang));
-    const gps = user.location?.deviceLocation;
-    setGpsLabel(gps ? formatGps(gps.latitude, gps.longitude) : getProfileCopy(lang).noGps);
   }, []);
 
   useFocusEffect(
@@ -125,10 +141,10 @@ export function ProfileScreen({ navigation }: Props) {
 
     setSaving(true);
     try {
-      await updateCurrentUser({
+      await updateFarmerProfile({
         name: nextName,
-        mobile: nextMobile,
-        placeName: draftPlace,
+        phone_no: nextMobile,
+        village: draftPlace.trim(),
       });
       setEditing(false);
       await loadProfile();

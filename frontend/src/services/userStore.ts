@@ -13,6 +13,9 @@ export type StoredUser = {
   hasCompletedLocation: boolean;
   location: SavedLandSelection | null;
   placeName?: string;
+  city?: string;
+  district?: string;
+  state?: string;
   uuid?: string;
 };
 
@@ -179,8 +182,45 @@ export async function saveCurrentUserLocation(
   await AsyncStorage.setItem(LAND_STORAGE_KEY, JSON.stringify(withArea));
 }
 
+export async function saveCurrentUserPlace(place: {
+  city?: string | null;
+  district?: string | null;
+  state?: string | null;
+}): Promise<void> {
+  const city = place.city?.trim() || '';
+  const district = place.district?.trim() || '';
+  const state = place.state?.trim() || '';
+  const placeName = [city, district, state].filter(Boolean).join(', ');
+
+  const data = await readAppData();
+  const mobile = data.currentUserMobile;
+  if (!mobile) {
+    return;
+  }
+
+  data.users = data.users.map((user) =>
+    user.mobile === mobile
+      ? {
+          ...user,
+          city,
+          district,
+          state,
+          placeName,
+        }
+      : user,
+  );
+  await writeAppData(data);
+}
+
 export function locationHasLandArea(location: SavedLandSelection | null): boolean {
   return Boolean(location?.lands && location.lands.length > 0);
+}
+
+export function hasFinishedLocationSetup(user: StoredUser | null): boolean {
+  if (!user) {
+    return false;
+  }
+  return Boolean(user.hasCompletedLocation || locationHasLandArea(user.location));
 }
 
 export async function updateCurrentUser(patch: {
