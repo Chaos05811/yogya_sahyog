@@ -8,7 +8,6 @@ const { createUser, getUser, pingDynamo, updateLocation, updateProfile, TABLE, R
 const { lookupPlace } = require('./geocode');
 const { getFieldWeather } = require('./weather');
 const { ensureAppTables, pingS3 } = require('./aws');
-const { seedDummyConvos } = require('./seedConvos');
 const { listConversations, listMessages, getConversation, deleteConversation } = require('./convoStore');
 const { sendChat, sendChatStream } = require('./chatService');
 const { refreshFarmerSchemes, savedSchemesForFarmer } = require('./ragClient');

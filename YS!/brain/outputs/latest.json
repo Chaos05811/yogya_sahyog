@@ -1,152 +1,82 @@
 {
-  "fusion_id": "fa254d466542",
-  "generated_at": "2026-08-20T04:17:48.558987+00:00",
-  "question": "Wheat fsrmi5",
+  "fusion_id": "608cdf774232",
+  "generated_at": "2026-08-20T05:43:57.664785+00:00",
+  "question": "How to grow it",
   "intent": {
     "intents": [
-      "advisory"
+      "knowledge"
     ],
     "wants": [
-      "full"
+      "knowledge"
     ],
     "needs_cnn": false,
-    "needs_prediction": true,
+    "needs_prediction": false,
     "needs_rag": true,
-    "prediction_mode": "advisory",
+    "prediction_mode": "none",
     "extracted": {
       "state": "Gujarat",
       "district": "Gandhinagar",
       "town": "Gandhinagar",
-      "crop": "Wheat",
       "acres": 1.384629509396723,
-      "temp": 27.450000762939453,
-      "humidity": 80.76615142822266,
+      "temp": 29.549999237060547,
+      "humidity": 71.06116485595703,
       "rain": 1.2
     },
-    "reason": "Mentions crop and provides environmental data suggesting advisory request",
+    "reason": "Question is a general inquiry about growing crops, requiring agronomy explanation.",
     "via": "llm"
   },
   "inputs": {
     "state": "Gujarat",
     "district": "Gandhinagar",
     "town": "Gandhinagar",
-    "crop": "Wheat",
     "acres": 1.384629509396723,
-    "temp": 27.450000762939453,
-    "humidity": 80.76615142822266,
+    "temp": 29.549999237060547,
+    "humidity": 71.06116485595703,
     "rain": 1.2,
     "season": "Kharif",
     "year": 2026
   },
   "models_called": [
     "intent",
-    "prediction.advisory",
     "rag"
   ],
   "errors": [],
   "notes": [],
   "missing": [],
-  "advisory": {
-    "generated_at": "2026-08-20T04:17:48.273245+00:00",
-    "inputs": {
-      "location": {
-        "state": "Gujarat",
-        "district": "Gandhinagar",
-        "town": "Gandhinagar",
-        "matched_level": "town"
-      },
-      "crop": "Wheat",
-      "season": "Kharif",
-      "year": 2026,
-      "acres": 1.384629509396723,
-      "weather": {
-        "temperature_c": 27.450000762939453,
-        "humidity_percent": 80.76615142822266,
-        "rainfall_mm": 1.2
-      }
-    },
-    "suitability": {
-      "score": 32.27,
-      "category": "Low",
-      "rule_score": 29.37,
-      "reasons": [
-        "temp_hot",
-        "rainfall_short",
-        "ph_alkaline"
-      ]
-    },
-    "fertilizer": {
-      "name": "14-35-14",
-      "n_kg_ha": 137.47,
-      "p2o5_kg_ha": 62.35,
-      "k2o_kg_ha": 44.05,
-      "icar_n_kg_ha": 120.0,
-      "icar_p2o5_kg_ha": 60.0,
-      "icar_k2o_kg_ha": 40.0
-    },
-    "nutrient_gaps": {
-      "n": -81.85,
-      "p": 21.63,
-      "k": -104.41
-    },
-    "budget": {
-      "inr_per_acre": 32294.06,
-      "inr_total": 44715.31
-    },
-    "yield_q_per_acre": 13.916,
-    "price": {
-      "market_inr_per_quintal": 2415.69,
-      "msp_inr_per_quintal": 2125.0
-    },
-    "profit_inr_per_acre": 1321.78,
-    "profit_inr_total": 1830.18,
-    "groundwater": {
-      "depth_m_bgl": 17.695,
-      "extraction": "Semi-Critical",
-      "quality": "Fresh"
-    },
-    "cnn_health": null,
-    "warnings": [
-      "low_crop_suitability",
-      "rainfall_below_crop_need",
-      "heat_stress_risk"
-    ],
-    "_saved_to": "D:\\vs_code\\yogya_sahyog\\YS!\\prediction model\\outputs\\predictions\\latest_advisory.json"
-  },
   "rag": {
-    "question": "Wheat fsrmi5",
+    "question": "How to grow it",
     "sources": [
       {
-        "id": "profile:Wheat::0",
-        "text": "Crop profile for Wheat (Cereal, season Rabi). Typical required N 77.2, P 35.0, K 44.6. Temperature 19.3 C, humidity 61.6%, rainfall 90.8 mm, pH 6.66. ICAR NPK kg/ha: 120.0/60.0/40.0. Typical yield 15.81 q/acre, market price 2415.69 INR/quintal, MSP 2125.0 INR/quintal, typical cost 24865.32 INR/acre.",
+        "id": "profile:Pulses::0",
+        "text": "Crop profile for Pulses (Pulse, season Kharif). Typical required N 35.2, P 38.6, K 39.3. Temperature 26.7 C, humidity 59.8%, rainfall 95.0 mm, pH 6.48. ICAR NPK kg/ha: 20.0/40.0/20.0. Typical yield 5.92 q/acre, market price 6165.85 INR/quintal, MSP 5440.0 INR/quintal, typical cost 20881.705 INR/acre.",
         "source": "crop_profile.csv",
         "type": "crop_profile",
-        "distance": 0.5455694198608398
+        "distance": 0.7082077264785767
       },
       {
-        "id": "profile:Barley::0",
-        "text": "Crop profile for Barley (Cereal, season Rabi). Typical required N 61.8, P 28.7, K 42.9. Temperature 18.3 C, humidity 57.2%, rainfall 83.1 mm, pH 6.05. ICAR NPK kg/ha: 60.0/30.0/20.0. Typical yield 13.48 q/acre, market price 1956.27 INR/quintal, MSP 1735.0 INR/quintal, typical cost 17697.300000000003 INR/acre.",
+        "id": "profile:Oil seeds::0",
+        "text": "Crop profile for Oil seeds (Oilseed, season Rabi). Typical required N 62.9, P 35.1, K 42.3. Temperature 25.2 C, humidity 61.4%, rainfall 103.1 mm, pH 6.55. ICAR NPK kg/ha: 80.0/40.0/40.0. Typical yield 6.76 q/acre, market price 6298.5650000000005 INR/quintal, MSP 5650.0 INR/quintal, typical cost 22736.91 INR/acre.",
         "source": "crop_profile.csv",
         "type": "crop_profile",
-        "distance": 0.5745569467544556
+        "distance": 0.7096427083015442
       },
       {
-        "id": "profile:Millets::0",
-        "text": "Crop profile for Millets (Cereal, season Kharif). Typical required N 53.1, P 24.1, K 39.6. Temperature 30.9 C, humidity 53.9%, rainfall 73.2 mm, pH 6.35. ICAR NPK kg/ha: 60.0/30.0/30.0. Typical yield 10.14 q/acre, market price 2785.205 INR/quintal, MSP 2500.0 INR/quintal, typical cost 16420.870000000003 INR/acre.",
+        "id": "profile:Tobacco::0",
+        "text": "Crop profile for Tobacco (Cash Crop, season Rabi). Typical required N 68.7, P 34.3, K 64.0. Temperature 26.6 C, humidity 69.5%, rainfall 113.8 mm, pH 5.65. ICAR NPK kg/ha: 80.0/40.0/40.0. Typical yield 9.59 q/acre, market price 8034.865 INR/quintal, MSP 6100.0 INR/quintal, typical cost 57175.335 INR/acre.",
         "source": "crop_profile.csv",
         "type": "crop_profile",
-        "distance": 0.6039986610412598
+        "distance": 0.7364581823348999
       },
       {
-        "id": "md:crops::0",
-        "text": "# Crops covered by the farm advisory models (Uttar Pradesh and Gujarat) These notes are used by RAG to explain predictions. Typical values come from the prediction-model crop profile. ## Wheat (Rabi cereal) - Typical season: Rabi - Preferred temperature about 19 C, humidity about 62%, rainfall about 91 mm, pH about 6.7 - ICAR standard dose: N 120, P2O5 60, K2O 40 kg/ha - Typical yield about 15.8 quintal/acre; MSP around 2125 INR/quintal - Fits cool-season weather. Heat above about 28 C at grain filling reduces yield. Alkaline soils (pH above 7.5) may lock phosphorus. ## Barley (Rabi cereal) - Typical season: Rabi - Cooler crop than wheat: temperature about 18 C, rainfall about 83 mm, pH about 6.0 - ICAR: N 60, P2O5 30, K2O 20 kg/ha - Lower input cost than wheat. Useful where water is limited in western UP and parts of Gujarat rabi. ## Oil seeds / mustard-type (Rabi oilseed) - Typical sea",
-        "source": "crops.md",
-        "type": "knowledge",
-        "distance": 0.6201460361480713
+        "id": "profile:Ground Nuts::0",
+        "text": "Crop profile for Ground Nuts (Oilseed, season Kharif). Typical required N 40.2, P 42.1, K 46.0. Temperature 28.0 C, humidity 59.5%, rainfall 108.6 mm, pH 6.24. ICAR NPK kg/ha: 20.0/40.0/40.0. Typical yield 9.51 q/acre, market price 7049.135 INR/quintal, MSP 6377.0 INR/quintal, typical cost 39118.490000000005 INR/acre.",
+        "source": "crop_profile.csv",
+        "type": "crop_profile",
+        "distance": 0.7433767914772034
       }
     ],
     "answer": null,
     "model": null
   },
-  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260820T041748Z_fa254d466542.json"
+  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260820T054357Z_608cdf774232.json"
 }
