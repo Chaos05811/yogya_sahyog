@@ -1,94 +1,94 @@
 {
-  "generated_at": "2026-08-20T12:02:44.966233+00:00",
+  "generated_at": "2026-08-20T16:27:02.181023+00:00",
   "inputs": {
     "location": {
       "state": "Gujarat",
-      "district": "Ahmedabad",
-      "town": "Ahmedabad",
+      "district": "Mehsana",
+      "town": "Ladol",
       "matched_level": "district"
     },
-    "crop": "Cotton",
+    "crop": "Sugarccane",
     "season": "Kharif",
     "year": 2026,
-    "acres": 446.1567339990639,
+    "acres": 2238.5244608533026,
     "weather": {
-      "temperature_c": 31.549999237060547,
-      "humidity_percent": 61.49379348754883,
+      "temperature_c": 27.950000762939453,
+      "humidity_percent": 75.65435791015625,
       "rainfall_mm": 0.7
     }
   },
   "suitability": {
-    "score": 51.5,
+    "score": 62.99,
     "category": "Medium",
-    "rule_score": 51.33,
+    "rule_score": 62.21,
     "reasons": [
-      "rainfall_short",
-      "ph_alkaline"
+      "rainfall_short"
     ]
   },
   "fertilizer": {
     "name": "14-35-14",
-    "n_kg_ha": 111.14,
-    "p2o5_kg_ha": 50.39,
-    "k2o_kg_ha": 50.72,
-    "icar_n_kg_ha": 100.0,
-    "icar_p2o5_kg_ha": 50.0,
-    "icar_k2o_kg_ha": 50.0
+    "n_kg_ha": 250.5,
+    "p2o5_kg_ha": 79.01,
+    "k2o_kg_ha": 109.1,
+    "icar_n_kg_ha": 250.0,
+    "icar_p2o5_kg_ha": 115.0,
+    "icar_k2o_kg_ha": 115.0
   },
   "nutrient_gaps": {
-    "n": -133.82,
-    "p": 16.39,
-    "k": -119.25
+    "n": -115.73,
+    "p": 23.56,
+    "k": -106.27
   },
   "budget": {
-    "inr_per_acre": 58537.24,
-    "inr_total": 26116784.79
+    "inr_per_acre": 72500.36,
+    "inr_total": 162293827.88
   },
-  "yield_q_per_acre": 7.892,
+  "yield_q_per_acre": 202.63,
   "price": {
-    "market_inr_per_quintal": 7391.66,
-    "msp_inr_per_quintal": 6620.0
+    "market_inr_per_quintal": 357.15,
+    "msp_inr_per_quintal": 315.0
   },
-  "profit_inr_per_acre": -204.72,
-  "profit_inr_total": -91338.55,
+  "profit_inr_per_acre": -130.06,
+  "profit_inr_total": -291134.28,
   "groundwater": {
-    "depth_m_bgl": 17.119999999999997,
-    "extraction": "Semi-Critical",
+    "depth_m_bgl": 35.040000000000006,
+    "extraction": "Over-Exploited",
     "quality": "Fresh"
   },
   "cnn_health": null,
   "warnings": [
+    "groundwater_stressed",
     "rainfall_below_crop_need"
   ],
   "quick_help": {
     "growthStage": "vegetative",
-    "placeLabel": "Ahmedabad, Ahmedabad, Gujarat",
-    "summary": "Cotton in Ahmedabad, Ahmedabad, Gujarat: model recommends 14-35-14. Suitability Medium.",
+    "placeLabel": "Ladol, Mehsana, Gujarat",
+    "summary": "Sugarccane in Ladol, Mehsana, Gujarat: model recommends 14-35-14. Suitability Medium.",
     "nutrients": [
       {
         "code": "N",
         "name": "Nitrogen",
         "level": "low",
-        "explanation": "Nitrogen need looks lower for this field. Model nutrient gap: -133.8."
+        "explanation": "Nitrogen need looks lower for this field. Model nutrient gap: -115.7."
       },
       {
         "code": "P",
         "name": "Phosphorus",
         "level": "moderate",
-        "explanation": "Phosphorus need looks moderate for this field. Model nutrient gap: 16.4."
+        "explanation": "Phosphorus need looks moderate for this field. Model nutrient gap: 23.6."
       },
       {
         "code": "K",
         "name": "Potassium",
         "level": "low",
-        "explanation": "Potassium need looks lower for this field. Model nutrient gap: -119.2."
+        "explanation": "Potassium need looks lower for this field. Model nutrient gap: -106.3."
       }
     ],
     "fertilizer": {
       "name": "Complex fertilizer 14-35-14",
       "grade": "14-35-14",
-      "dose": "N 111.1 kg/ha \u00b7 P\u2082O\u2085 50.4 kg/ha \u00b7 K\u2082O 50.7 kg/ha (model dose)",
-      "note": "ICAR reference \u2248 N 100.0 / P\u2082O\u2085 50.0 / K\u2082O 50.0 kg/ha."
+      "dose": "N 250.5 kg/ha \u00b7 P\u2082O\u2085 79.0 kg/ha \u00b7 K\u2082O 109.1 kg/ha (model dose)",
+      "note": "ICAR reference \u2248 N 250.0 / P\u2082O\u2085 115.0 / K\u2082O 115.0 kg/ha."
     },
     "timeline": [
       {
@@ -102,7 +102,7 @@
         "id": "topdress",
         "timing": "In 20\u201330 days",
         "title": "Top-dress nitrogen if growth is pale",
-        "description": "Split remaining nitrogen toward the model N dose (~111 kg/ha).",
+        "description": "Split remaining nitrogen toward the model N dose (~250 kg/ha).",
         "state": "upcoming"
       },
       {
@@ -114,11 +114,12 @@
       }
     ],
     "precautions": [
-      "Do not place urea or strong fertilizer directly on cotton seed or young roots.",
+      "Do not place urea or strong fertilizer directly on sugarccane seed or young roots.",
       "Irrigate lightly after broadcasting fertilizer so nutrients reach the root zone.",
       "Wear gloves and wash hands after handling fertilizer bags.",
       "Avoid applying fertilizer just before heavy rain that may wash nutrients away.",
       "Confirm final bag quantity with a soil test or local agriculture officer before buying bulk stock.",
+      "Groundwater is stressed here \u2014 irrigate carefully after fertilizer so nutrients are not wasted.",
       "Rainfall looks short of crop need \u2014 irrigate lightly after applying fertilizer so nutrients reach the root zone."
     ]
   }

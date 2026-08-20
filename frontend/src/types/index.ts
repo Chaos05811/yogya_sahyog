@@ -27,6 +27,27 @@ export type SavedLandSelection = {
 
 export type FarmPlanStatus = 'ongoing' | 'completed';
 
+export type FarmPlanBudgetBreakdown = {
+  seeds: number;
+  fertilizer: number;
+  irrigation: number;
+  labour: number;
+  pestManagement: number;
+  other: number;
+};
+
+export type FarmPlanBudgetEstimate = {
+  total?: number;
+  available_budget?: number;
+  breakdown?: FarmPlanBudgetBreakdown;
+};
+
+export type FarmPlanStageProgress = {
+  done_count?: number;
+  current_step?: string;
+  steps?: string[];
+};
+
 export type FarmPlan = {
   id: string;
   title: string;
@@ -35,6 +56,12 @@ export type FarmPlan = {
   createdAt: string;
   season?: string;
   cropName?: string;
+  /** Farmer-flagged as currently working — shown first on the plans list. */
+  isCurrentlyWorking?: boolean;
+  /** Available / planned budget string or number from the plan record. */
+  budget?: string | number;
+  budgetEstimate?: FarmPlanBudgetEstimate;
+  stageProgress?: FarmPlanStageProgress;
 };
 
 export type PlanMilestoneStatus = 'done' | 'current' | 'upcoming';

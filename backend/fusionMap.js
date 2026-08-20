@@ -7,7 +7,48 @@ const RESPONSE_TYPES = {
 
 function firstIntent(fusion, intents) {
   const list = intents || fusion?.intent?.intents || [];
-  return list.find((item) => item && item !== 'irrelevant') || list[0] || '';
+  const preferred = ['disease', 'advisory', 'best_crop', 'knowledge', 'greeting', 'irrelevant'];
+  for (const key of preferred) {
+    if (list.includes(key)) {
+      return key;
+    }
+  }
+  return list.find((item) => item) || '';
+}
+
+/** True only when fusion has specialist farm data a crop plan can be built from. */
+function canCreatePlan(fusion, intents) {
+  const list = Array.isArray(intents) ? intents : [];
+  if (fusion?.greeting || fusion?.off_topic) {
+    return false;
+  }
+  if (list.includes('greeting') || list.includes('irrelevant')) {
+    return false;
+  }
+
+  const advisory = fusion?.advisory;
+  const best = fusion?.best_crop;
+  const cnn = fusion?.cnn_health;
+
+  const hasAdvisory =
+    advisory &&
+    (advisory.crop ||
+      advisory.fertilizer ||
+      advisory.budget ||
+      advisory.yield_q_per_acre != null ||
+      advisory.suitability);
+
+  const ranked = best?.ranked_crops;
+  const hasBest =
+    best &&
+    (best.best_crop?.crop ||
+      best.crop ||
+      best.best_crop ||
+      (Array.isArray(ranked) && ranked.length > 0));
+
+  const hasDisease = Boolean(cnn?.label) && list.includes('disease');
+
+  return Boolean(hasAdvisory || hasBest || hasDisease);
 }
 
 function mapAnalysis(fusion) {
@@ -37,6 +78,9 @@ function mapAnalysis(fusion) {
 }
 
 function titleFromIntent(intent, question) {
+  if (intent === 'greeting') {
+    return 'Welcome';
+  }
   if (intent === 'disease') {
     return 'Tomato leaf analysis';
   }
@@ -61,6 +105,7 @@ function mapLlmMetadata(ys) {
     response_type: RESPONSE_TYPES[intent] || intent || 'knowledge',
     models_called: ys.models_called || fusion.models_called || [],
     sources: ys.sources || [],
+    can_create_plan: canCreatePlan(fusion, intents),
   };
   const analysis = mapAnalysis(fusion);
   if (analysis) {
@@ -69,4 +114,4 @@ function mapLlmMetadata(ys) {
   return metadata;
 }
 
-module.exports = { mapLlmMetadata, titleFromIntent, firstIntent };
+module.exports = { mapLlmMetadata, titleFromIntent, firstIntent, canCreatePlan };

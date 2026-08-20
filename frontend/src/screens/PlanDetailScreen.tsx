@@ -79,7 +79,9 @@ export function PlanDetailScreen({ navigation, route }: Props) {
               <Ionicons name="chevron-back" size={22} color={colors.primary} />
             </Pressable>
             <View style={styles.headerCopy} pointerEvents="none">
-              <Text style={styles.headerTitle}>Plan</Text>
+              <Text style={styles.headerTitle} numberOfLines={1}>
+                {cropName}
+              </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
                 {plan?.season ?? 'From sowing to harvest'}
               </Text>
@@ -99,15 +101,10 @@ export function PlanDetailScreen({ navigation, route }: Props) {
           >
             {plan ? (
               <>
-                <View style={styles.cropCard}>
-                  <Text style={styles.cropKicker}>Crop</Text>
-                  <Text style={styles.cropName}>{cropName}</Text>
-                  <Text style={styles.cropMeta}>{plan.title}</Text>
-                  <View style={[styles.statusPill, ongoing ? styles.statusLive : styles.statusPast]}>
-                    <Text style={[styles.statusText, ongoing ? styles.statusLiveText : styles.statusPastText]}>
-                      {ongoing ? 'Active' : 'Completed'}
-                    </Text>
-                  </View>
+                <View style={[styles.statusPill, ongoing ? styles.statusLive : styles.statusPast]}>
+                  <Text style={[styles.statusText, ongoing ? styles.statusLiveText : styles.statusPastText]}>
+                    {ongoing ? 'Active' : 'Completed'}
+                  </Text>
                 </View>
 
                 <Text style={styles.sectionTitle}>Season flow</Text>
@@ -209,37 +206,9 @@ const makeStyles = (colors: ThemeColors) =>
     content: {
       paddingHorizontal: spacing.screen,
     },
-    cropCard: {
-      backgroundColor: colors.elevatedSurface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 16,
-      paddingHorizontal: 16,
-      paddingVertical: 16,
-      marginBottom: 28,
-    },
-    cropKicker: {
-      fontFamily: fonts.medium,
-      fontSize: 12,
-      color: colors.textMuted,
-    },
-    cropName: {
-      marginTop: 4,
-      fontFamily: fonts.semibold,
-      fontSize: 26,
-      lineHeight: 32,
-      color: colors.text,
-    },
-    cropMeta: {
-      marginTop: 4,
-      fontFamily: fonts.body,
-      fontSize: 14,
-      lineHeight: 20,
-      color: colors.textMuted,
-    },
     statusPill: {
       alignSelf: 'flex-start',
-      marginTop: 12,
+      marginBottom: 18,
       borderRadius: 999,
       paddingHorizontal: 10,
       paddingVertical: 4,

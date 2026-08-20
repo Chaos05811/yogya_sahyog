@@ -14,6 +14,7 @@ ALWAYS = (
     "errors",
     "output_path",
     "off_topic",
+    "greeting",
     "canned_reply",
     "notes",
     "missing",

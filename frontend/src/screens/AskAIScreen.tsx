@@ -24,6 +24,7 @@ import { SelectedImagePreview } from '../components/chat/SelectedImagePreview';
 import { SuggestionChips } from '../components/chat/SuggestionChips';
 import { getHomeCopy } from '../i18n/home';
 import {
+  createPlanActionFromMetadata,
   createPlanFromChat,
   deleteConversation,
   fetchConversations,
@@ -317,12 +318,7 @@ export function AskAIScreen({ navigation, route }: Props) {
         role: 'assistant',
         text: result.answer,
         timestamp: formatChatTime(),
-        action:
-          result.metadata?.intent === 'disease' ||
-          result.metadata?.intent === 'advisory' ||
-          result.metadata?.intent === 'best_crop'
-            ? { label: 'Create crop plan', type: 'create-plan' }
-            : undefined,
+        action: createPlanActionFromMetadata(result.metadata),
       };
 
       setConversations((prev) => {

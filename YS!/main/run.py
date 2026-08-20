@@ -40,7 +40,26 @@ SERVICES = {
 START_ORDER = ("rag", "cnn", "prediction", "brain", "llm", "frontend")
 
 
+def port_in_use(port: int) -> bool:
+    """Return True if something is already listening on HOST:port (Windows-safe)."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.4)
+        return sock.connect_ex((HOST, port)) == 0
+
+
 def spawn(name: str, app_dir: str, port: int) -> subprocess.Popen:
+    if port_in_use(port):
+        raise SystemExit(
+            f"{name} cannot start: port {port} is already in use.\n"
+            f"Stop the old process (Task Manager / kill the python or node on that port), "
+            f"then run again:\n"
+            f"  python -m main\n"
+            f"Or free the port, e.g. PowerShell:\n"
+            f"  Get-NetTCPConnection -LocalPort {port} -State Listen | "
+            f"% {{ Stop-Process -Id $_.OwningProcess -Force }}"
+        )
     env = os.environ.copy()
     existing = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = str(YS_ROOT) + (os.pathsep + existing if existing else "")

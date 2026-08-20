@@ -34,6 +34,11 @@ app.add_middleware(
 )
 
 
+class HistoryTurn(BaseModel):
+    role: str
+    content: str
+
+
 class ChatBody(BaseModel):
     question: str
     state: str | None = None
@@ -49,10 +54,24 @@ class ChatBody(BaseModel):
     fusion_id: str | None = None
     image_base64: str | None = None
     image_name: str | None = None
+    conversation_history: list[HistoryTurn] | list[dict[str, Any]] | None = None
+    conversation_id: str | None = None
 
 
 def _brain_payload(body: ChatBody) -> dict[str, Any]:
     data = body.model_dump(exclude={"fusion_id", "image_base64", "image_name"})
+    history = data.get("conversation_history")
+    if isinstance(history, list):
+        cleaned = []
+        for turn in history:
+            if isinstance(turn, dict):
+                role = str(turn.get("role") or "").strip()
+                content = str(turn.get("content") or "").strip()
+            else:
+                continue
+            if role and content:
+                cleaned.append({"role": role, "content": content})
+        data["conversation_history"] = cleaned or None
     return {k: v for k, v in data.items() if v is not None}
 
 
@@ -60,7 +79,7 @@ def _is_off_topic(fusion: dict[str, Any]) -> bool:
     if fusion.get("off_topic"):
         return True
     intents = (fusion.get("intent") or {}).get("intents") or []
-    farm = {"disease", "advisory", "best_crop", "knowledge"}
+    farm = {"disease", "advisory", "best_crop", "knowledge", "greeting"}
     return "irrelevant" in intents and not (farm & set(intents))
 
 
@@ -117,21 +136,72 @@ def _resolve_chat(body: ChatBody) -> tuple[str, dict[str, Any]]:
     return body.question, fusion
 
 
-def _token_events(question: str, fusion: dict[str, Any]) -> Iterator[str]:
+def _token_events(
+    question: str,
+    fusion: dict[str, Any],
+    conversation_history: list[dict[str, Any]] | None = None,
+) -> Iterator[str]:
     if _is_off_topic(fusion):
         answer = fusion.get("canned_reply") or IRRELEVANT_REPLY
         yield _sse("token", {"text": answer})
         yield _sse("done", _done_payload(question, fusion, answer, "off_topic_guard"))
         return
 
+    if fusion.get("greeting") or "greeting" in ((fusion.get("intent") or {}).get("intents") or []):
+        result = process_fusion(question, fusion, conversation_history)
+        answer = (result.get("answer") or fusion.get("canned_reply") or "").strip()
+        # Never stream raw fusion JSON for greetings.
+        if not answer or answer.lstrip().startswith("{") or answer.lstrip().startswith("["):
+            answer = fusion.get("canned_reply") or (
+                "Welcome. I can help with crops, fertilizer, plant disease, farm weather, "
+                "and government farm schemes. What would you like help with today?"
+            )
+        yield _sse("token", {"text": answer})
+        yield _sse("done", _done_payload(question, fusion, answer, result.get("model") or "greeting_canned"))
+        return
+
     collected: list[str] = []
-    for piece in generate_stream(build_prompt(question, fusion), system=SYSTEM, temperature=0.2):
+    for piece in generate_stream(
+        build_prompt(question, fusion, conversation_history),
+        system=SYSTEM,
+        temperature=0.2,
+    ):
         if not piece:
             continue
         collected.append(piece)
         yield _sse("token", {"text": piece})
     answer = "".join(collected)
+    # Coverage repair without breaking the already-streamed prefix: only replace if JSON-like.
+    from processor import _append_missing_facts, _looks_like_json, _template_from_pack
+
+    if _looks_like_json(answer):
+        answer = _template_from_pack(question, fusion)
+        yield _sse("token", {"text": "\n\n" + answer})
+    else:
+        repaired = _append_missing_facts(answer, fusion, question)
+        if repaired != answer:
+            suffix = repaired[len(answer) :]
+            if suffix:
+                yield _sse("token", {"text": suffix})
+            answer = repaired
     yield _sse("done", _done_payload(question, fusion, answer, LLM_MODEL))
+
+
+def _history_from_body(body: ChatBody) -> list[dict[str, Any]] | None:
+    raw = body.conversation_history
+    if not raw:
+        return None
+    out: list[dict[str, Any]] = []
+    for turn in raw:
+        if isinstance(turn, dict):
+            role = str(turn.get("role") or "").strip()
+            content = str(turn.get("content") or "").strip()
+        else:
+            role = str(getattr(turn, "role", "") or "").strip()
+            content = str(getattr(turn, "content", "") or "").strip()
+        if role and content:
+            out.append({"role": role, "content": content})
+    return out or None
 
 
 def _pull_fusion(fusion_id: str | None) -> dict[str, Any]:
@@ -154,7 +224,14 @@ def _call_brain_json(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _call_brain_image(fields: dict[str, Any], image_bytes: bytes, filename: str) -> dict[str, Any]:
-    data = {k: str(v) for k, v in fields.items() if v is not None}
+    data: dict[str, str] = {}
+    for key, value in fields.items():
+        if value is None:
+            continue
+        if key == "conversation_history":
+            data[key] = json.dumps(value, ensure_ascii=False)
+        else:
+            data[key] = str(value)
     try:
         r = httpx.post(
             f"{BRAIN_URL}/fuse-image",
@@ -193,7 +270,7 @@ def chat(body: ChatBody):
     """Overall JSON entry: farm fields + optional image_base64, then farmer reply."""
     try:
         question, fusion = _resolve_chat(body)
-        return process_fusion(question, fusion)
+        return process_fusion(question, fusion, _history_from_body(body))
     except HTTPException:
         raise
     except Exception as exc:
@@ -208,6 +285,7 @@ def chat_stream(body: ChatBody):
         yield _sse("status", {"stage": "fusing"})
         try:
             question, fusion = _resolve_chat(body)
+            history = _history_from_body(body)
             yield _sse(
                 "status",
                 {
@@ -217,7 +295,7 @@ def chat_stream(body: ChatBody):
                     "models_called": fusion.get("models_called") or [],
                 },
             )
-            yield from _token_events(question, fusion)
+            yield from _token_events(question, fusion, history)
         except HTTPException as exc:
             yield _sse("error", {"error": exc.detail if isinstance(exc.detail, str) else str(exc.detail)})
         except Exception as exc:

@@ -22,9 +22,45 @@ export type ServerMessage = {
   metadata?: {
     intent?: string;
     response_type?: string;
-    analysis?: { crop?: string };
+    analysis?: { crop?: string; condition?: string };
+    can_create_plan?: boolean;
+    models_called?: string[];
   };
 };
+
+/** Show Create plan only when this reply has advisory / best-crop / disease context. */
+export function createPlanActionFromMetadata(
+  metadata?: ServerMessage['metadata'],
+): ChatMessage['action'] {
+  if (!metadata) {
+    return undefined;
+  }
+  if (metadata.can_create_plan === true) {
+    return { label: 'Create crop plan', type: 'create-plan' };
+  }
+  if (metadata.can_create_plan === false) {
+    return undefined;
+  }
+  const intent = metadata.intent || metadata.response_type || '';
+  if (
+    intent === 'greeting' ||
+    intent === 'irrelevant' ||
+    intent === 'knowledge' ||
+    intent === 'off_topic'
+  ) {
+    return undefined;
+  }
+  // Legacy messages without can_create_plan: require planning intent + analysis.
+  const planning =
+    intent === 'disease' ||
+    intent === 'advisory' ||
+    intent === 'best_crop' ||
+    intent === 'disease_analysis';
+  if (planning && (metadata.analysis?.crop || metadata.analysis?.condition)) {
+    return { label: 'Create crop plan', type: 'create-plan' };
+  }
+  return undefined;
+}
 
 function apiBaseUrl(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
@@ -110,22 +146,14 @@ export function isDraftId(id: string): boolean {
 }
 
 function toUiMessage(msg: ServerMessage, imageUri?: string): ChatMessage {
-  const intent = msg.metadata?.intent || msg.metadata?.response_type;
-  const showPlan =
-    msg.role === 'llm' &&
-    (intent === 'disease' ||
-      intent === 'advisory' ||
-      intent === 'best_crop' ||
-      intent === 'disease_analysis');
   return {
     id: msg.message_id,
     role: msg.role === 'llm' ? 'assistant' : 'user',
     text: msg.content || undefined,
     imageUri: msg.role === 'user' ? imageUri : undefined,
     timestamp: formatChatTime(msg.created_at),
-    action: showPlan
-      ? { label: 'Create crop plan', type: 'create-plan' }
-      : undefined,
+    action:
+      msg.role === 'llm' ? createPlanActionFromMetadata(msg.metadata) : undefined,
   };
 }
 

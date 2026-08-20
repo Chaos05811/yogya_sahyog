@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -9,6 +9,10 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { goToAskAI } from '../navigation';
 import { getAllPlans } from '../services/plan';
+import {
+  ensureDefaultCurrentlyWorking,
+  setPlanCurrentlyWorking,
+} from '../services/planWorking';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
@@ -16,6 +20,8 @@ import { spacing } from '../theme/spacing';
 import type { FarmPlan, HomeStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Plans'>;
+
+type PlanTone = 'working' | 'upcoming' | 'completed';
 
 function SeedSproutMark({ color }: { color: string }) {
   return (
@@ -46,26 +52,31 @@ function SeedSproutMark({ color }: { color: string }) {
   );
 }
 
-function planStatusMeta(plan: FarmPlan): {
-  label: string;
-  tone: 'active' | 'upcoming' | 'completed';
-} {
-  if (plan.status === 'ongoing') {
-    return { label: 'Active', tone: 'active' };
+function planTone(plan: FarmPlan): PlanTone {
+  if (plan.isCurrentlyWorking) {
+    return 'working';
   }
-  return { label: 'Completed', tone: 'completed' };
+  if (plan.status === 'completed') {
+    return 'completed';
+  }
+  return 'upcoming';
 }
 
 function PlanRow({
   plan,
   onPress,
+  onToggleWorking,
 }: {
   plan: FarmPlan;
   onPress: () => void;
+  onToggleWorking: (next: boolean) => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  const { tone, label } = planStatusMeta(plan);
+  const tone = planTone(plan);
+  const label =
+    tone === 'working' ? 'Working' : tone === 'upcoming' ? 'Upcoming' : 'Completed';
+  const working = Boolean(plan.isCurrentlyWorking);
 
   return (
     <Pressable
@@ -77,7 +88,7 @@ function PlanRow({
         <View
           style={[
             styles.pill,
-            tone === 'active' && styles.pillActive,
+            tone === 'working' && styles.pillWorking,
             tone === 'upcoming' && styles.pillUpcoming,
             tone === 'completed' && styles.pillCompleted,
           ]}
@@ -85,7 +96,7 @@ function PlanRow({
           <Text
             style={[
               styles.pillText,
-              tone === 'active' && styles.pillActiveText,
+              tone === 'working' && styles.pillWorkingText,
               tone === 'upcoming' && styles.pillUpcomingText,
               tone === 'completed' && styles.pillCompletedText,
             ]}
@@ -95,19 +106,69 @@ function PlanRow({
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </View>
-      <Text style={styles.cardTitle}>{plan.title}</Text>
+      <Text style={styles.cardTitle}>{plan.cropName || plan.title}</Text>
       <Text style={styles.cardMeta} numberOfLines={1}>
-        {plan.season ?? (tone === 'active' ? 'From sowing to harvest' : 'Earlier season')}
+        {plan.season ?? (tone === 'working' ? 'From sowing to harvest' : 'Season plan')}
       </Text>
-      {tone === 'active' ? (
-        <View style={styles.progressTrack} accessibilityLabel="Active crop progress">
+      {tone === 'working' ? (
+        <View style={styles.progressTrack} accessibilityLabel="Currently working crop progress">
           <View style={styles.progressFill} />
         </View>
       ) : null}
       <Text style={styles.cardBody} numberOfLines={2}>
         {plan.description}
       </Text>
+
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: working }}
+        accessibilityLabel="Currently working plan"
+        onPress={() => {
+          onToggleWorking(!working);
+        }}
+        style={styles.checkRow}
+        hitSlop={6}
+      >
+        <Ionicons
+          name={working ? 'checkbox' : 'square-outline'}
+          size={22}
+          color={working ? colors.primary : colors.textMuted}
+        />
+        <Text style={[styles.checkLabel, working && styles.checkLabelOn]}>
+          Currently working plan
+        </Text>
+      </Pressable>
     </Pressable>
+  );
+}
+
+function PlanSection({
+  title,
+  plans,
+  onOpen,
+  onToggleWorking,
+}: {
+  title: string;
+  plans: FarmPlan[];
+  onOpen: (planId: string) => void;
+  onToggleWorking: (planId: string, next: boolean) => void;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  if (plans.length === 0) {
+    return null;
+  }
+  return (
+    <>
+      <Text style={styles.section}>{title}</Text>
+      {plans.map((plan) => (
+        <PlanRow
+          key={plan.id}
+          plan={plan}
+          onPress={() => onOpen(plan.id)}
+          onToggleWorking={(next) => onToggleWorking(plan.id, next)}
+        />
+      ))}
+    </>
   );
 }
 
@@ -118,24 +179,61 @@ export function PlansScreen({ navigation }: Props) {
   const styles = useThemedStyles(makeStyles);
   const [plans, setPlans] = useState<FarmPlan[] | null>(null);
 
+  const reload = useCallback(async () => {
+    const remote = await getAllPlans();
+    const ongoingIds = remote.filter((plan) => plan.status !== 'completed').map((plan) => plan.id);
+    const workingIds = await ensureDefaultCurrentlyWorking(ongoingIds);
+    const workingSet = new Set(workingIds);
+    setPlans(
+      remote.map((plan) => ({
+        ...plan,
+        isCurrentlyWorking: workingSet.has(plan.id),
+      })),
+    );
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      getAllPlans().then((next) => {
-        if (active) {
-          setPlans(next);
+      reload().then(() => {
+        if (!active) {
+          // already unmounted
         }
       });
       return () => {
         active = false;
       };
-    }, []),
+    }, [reload]),
   );
+
+  async function toggleWorking(planId: string, next: boolean) {
+    const workingIds = await setPlanCurrentlyWorking(planId, next);
+    const workingSet = new Set(workingIds);
+    setPlans((current) =>
+      (current ?? []).map((plan) => ({
+        ...plan,
+        isCurrentlyWorking: workingSet.has(plan.id),
+      })),
+    );
+  }
 
   const list = plans ?? [];
   const empty = plans !== null && plans.length === 0;
-  const current = list.find((plan) => plan.status === 'ongoing') ?? null;
-  const others = list.filter((plan) => plan.id !== current?.id);
+
+  const { working, upcoming, completed } = useMemo(() => {
+    const workingPlans = list.filter((plan) => plan.isCurrentlyWorking);
+    const completedPlans = list.filter(
+      (plan) => !plan.isCurrentlyWorking && plan.status === 'completed',
+    );
+    const upcomingPlans = list.filter(
+      (plan) => !plan.isCurrentlyWorking && plan.status !== 'completed',
+    );
+    return {
+      working: workingPlans,
+      upcoming: upcomingPlans,
+      completed: completedPlans,
+    };
+  }, [list]);
 
   return (
     <View style={styles.screen}>
@@ -208,28 +306,24 @@ export function PlansScreen({ navigation }: Props) {
             </View>
           ) : null}
 
-          {current ? (
-            <>
-              <Text style={styles.section}>Current</Text>
-              <PlanRow
-                plan={current}
-                onPress={() => navigation.navigate('PlanDetail', { planId: current.id })}
-              />
-            </>
-          ) : null}
-
-          {others.length > 0 ? (
-            <>
-              <Text style={styles.section}>Other plans</Text>
-              {others.map((plan) => (
-                <PlanRow
-                  key={plan.id}
-                  plan={plan}
-                  onPress={() => navigation.navigate('PlanDetail', { planId: plan.id })}
-                />
-              ))}
-            </>
-          ) : null}
+          <PlanSection
+            title="Currently working"
+            plans={working}
+            onOpen={(planId) => navigation.navigate('PlanDetail', { planId })}
+            onToggleWorking={toggleWorking}
+          />
+          <PlanSection
+            title="Upcoming"
+            plans={upcoming}
+            onOpen={(planId) => navigation.navigate('PlanDetail', { planId })}
+            onToggleWorking={toggleWorking}
+          />
+          <PlanSection
+            title="Completed"
+            plans={completed}
+            onOpen={(planId) => navigation.navigate('PlanDetail', { planId })}
+            onToggleWorking={toggleWorking}
+          />
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -389,7 +483,7 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 10,
       paddingVertical: 4,
     },
-    pillActive: {
+    pillWorking: {
       backgroundColor: colors.paleSage,
     },
     pillUpcoming: {
@@ -402,7 +496,7 @@ const makeStyles = (colors: ThemeColors) =>
       fontFamily: fonts.semibold,
       fontSize: 12,
     },
-    pillActiveText: {
+    pillWorkingText: {
       color: colors.primary,
     },
     pillUpcomingText: {
@@ -443,5 +537,21 @@ const makeStyles = (colors: ThemeColors) =>
       fontFamily: fonts.body,
       fontSize: 13,
       lineHeight: 18,
+    },
+    checkRow: {
+      marginTop: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 36,
+    },
+    checkLabel: {
+      fontFamily: fonts.medium,
+      fontSize: 14,
+      color: colors.textMuted,
+    },
+    checkLabelOn: {
+      color: colors.primary,
+      fontFamily: fonts.semibold,
     },
   });

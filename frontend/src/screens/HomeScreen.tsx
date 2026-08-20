@@ -19,12 +19,14 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { WeatherCard } from '../components/WeatherCard';
 import { ChangeLanguageModal } from '../components/ChangeLanguageModal';
+import { WorkingPlansHomeBlock } from '../components/home/WorkingPlansHomeBlock';
 import { PhotoSourceSheet, type PhotoCaptureCopy } from '../components/PhotoCapture';
 import { PLACEHOLDER_USER_NAME } from '../constants/app';
 import { getHomeCopy } from '../i18n/home';
 import { resetToLogin } from '../navigation';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
 import { getFarmerProfile } from '../services/farmerProfile';
+import { getCurrentlyWorkingPlans } from '../services/plan';
 import { uploadPhoto } from '../services/convo';
 import { getSessionUser, logoutSession } from '../services/firebaseAuth';
 import { getCurrentUser, getLanguageId } from '../services/userStore';
@@ -32,7 +34,7 @@ import { spacing } from '../theme/spacing';
 import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import type { ThemeColors } from '../theme/colors';
 import { fonts } from '../theme/typography';
-import type { HomeStackParamList, MainTabParamList, RootStackParamList } from '../types';
+import type { FarmPlan, HomeStackParamList, MainTabParamList, RootStackParamList } from '../types';
 
 type Props = CompositeScreenProps<
   NativeStackScreenProps<HomeStackParamList, 'Home'>,
@@ -54,6 +56,7 @@ export function HomeScreen({ navigation }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
+  const [workingPlans, setWorkingPlans] = useState<FarmPlan[]>([]);
   const initial = userName.trim().charAt(0).toUpperCase() || 'Y';
   const copy = getHomeCopy(languageId);
   const isIndic = languageId === 'hi' || languageId === 'gu';
@@ -73,14 +76,16 @@ export function HomeScreen({ navigation }: Props) {
       let active = true;
 
       async function loadHome() {
-        const [session, localUser, lang, profile] = await Promise.all([
+        const [session, localUser, lang, profile, working] = await Promise.all([
           getSessionUser(),
           getCurrentUser(),
           getLanguageId(),
           getFarmerProfile(),
+          getCurrentlyWorkingPlans(),
         ]);
         if (active) {
           setLanguageId(lang);
+          setWorkingPlans(working);
           const nextName =
             profile?.name?.trim() || localUser?.name?.trim() || session?.name?.trim();
           if (nextName) {
@@ -221,6 +226,11 @@ export function HomeScreen({ navigation }: Props) {
               <Text style={styles.takePhotoText}>{copy.takePicture}</Text>
             </Pressable>
           </View>
+
+          <WorkingPlansHomeBlock
+            plans={workingPlans}
+            onOpenPlan={(planId) => navigation.navigate('PlanDetail', { planId })}
+          />
 
           <Pressable
             accessibilityRole="button"

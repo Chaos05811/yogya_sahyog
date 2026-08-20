@@ -10,10 +10,11 @@ from uuid import uuid4
 from clients import ServiceError, call_advisory, call_best_crop, call_cnn, call_rag
 from config import OUTPUTS_DIR
 from filter import filter_fusion
-from intent import IRRELEVANT_REPLY, detect_intent, is_irrelevant
+from intent import GREETING_REPLY, IRRELEVANT_REPLY, detect_intent, is_greeting, is_irrelevant
 
 LOCATION_KEYS = ("state", "district", "town")
 WEATHER_KEYS = ("temp", "humidity", "rain")
+META_FIELD_KEYS = ("conversation_history", "conversation_id")
 
 
 def _merge_inputs(body: dict[str, Any], extracted: dict[str, Any]) -> dict[str, Any]:
@@ -82,7 +83,8 @@ def _prediction_context(advisory: dict | None, best: dict | None, cnn: dict | No
 
 
 def _save_fusion(raw: dict[str, Any], wants: list[str] | None) -> dict[str, Any]:
-    filtered = filter_fusion(raw, wants or ["full"])
+    # None → full farmer view; explicit [] keeps greeting/off-topic payloads lean.
+    filtered = filter_fusion(raw, ["full"] if wants is None else wants)
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     fusion_id = filtered.get("fusion_id") or uuid4().hex[:12]
@@ -102,8 +104,20 @@ def fuse(
     image_name: str = "leaf.jpg",
     **fields: Any,
 ) -> dict[str, Any]:
-    provided = {k: v for k, v in fields.items() if v not in (None, "")}
-    intent = detect_intent(question, has_image=bool(image_bytes), provided=provided)
+    history = fields.get("conversation_history")
+    if not isinstance(history, list):
+        history = None
+    provided = {
+        k: v
+        for k, v in fields.items()
+        if v not in (None, "") and k not in META_FIELD_KEYS
+    }
+    intent = detect_intent(
+        question,
+        has_image=bool(image_bytes),
+        provided=provided,
+        conversation_history=history,
+    )
     inputs = _merge_inputs(provided, intent.get("extracted") or {})
     models_called: list[str] = ["intent"]
     errors: list[str] = []
@@ -125,6 +139,35 @@ def fuse(
                 "notes": notes,
                 "off_topic": True,
                 "canned_reply": IRRELEVANT_REPLY,
+            },
+            wants=[],
+        )
+
+    if is_greeting(intent):
+        notes.append("greeting: skipped CNN, prediction, and RAG")
+        place = ", ".join(
+            str(inputs[k]) for k in ("town", "district", "state") if inputs.get(k)
+        )
+        crop = inputs.get("crop")
+        welcome_bits = [GREETING_REPLY]
+        if place:
+            welcome_bits.append(f"Your saved farm area looks like {place}.")
+        if crop:
+            welcome_bits.append(f"I see crop context: {crop}.")
+        welcome_bits.append("What would you like help with on your farm today?")
+        return _save_fusion(
+            {
+                "fusion_id": uuid4().hex[:12],
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "question": question,
+                "intent": intent,
+                "inputs": inputs,
+                "models_called": models_called,
+                "errors": errors,
+                "missing": missing,
+                "notes": notes,
+                "greeting": True,
+                "canned_reply": " ".join(welcome_bits),
             },
             wants=[],
         )

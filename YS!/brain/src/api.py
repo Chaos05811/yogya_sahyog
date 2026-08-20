@@ -43,10 +43,13 @@ class FuseBody(BaseModel):
     acres: float | None = None
     season: str | None = None
     year: int | None = None
+    conversation_history: list[dict[str, Any]] | None = None
+    conversation_id: str | None = None
 
 
 def _fields_from_body(body: FuseBody) -> dict[str, Any]:
-    return body.model_dump(exclude={"question"})
+    data = body.model_dump(exclude={"question"})
+    return {k: v for k, v in data.items() if v is not None}
 
 
 @app.get("/health")
@@ -82,11 +85,21 @@ async def fuse_image(
     acres: float | None = Form(None),
     season: str | None = Form(None),
     year: int | None = Form(None),
+    conversation_history: str | None = Form(None),
+    conversation_id: str | None = Form(None),
     image: UploadFile = File(...),
 ):
     image_bytes = await image.read()
     if not image_bytes:
         raise HTTPException(status_code=400, detail="Empty image upload")
+    history = None
+    if conversation_history:
+        try:
+            parsed = json.loads(conversation_history)
+            if isinstance(parsed, list):
+                history = parsed
+        except json.JSONDecodeError:
+            history = None
     return fuse(
         question=question,
         image_bytes=image_bytes,
@@ -101,6 +114,8 @@ async def fuse_image(
         acres=acres,
         season=season,
         year=year,
+        conversation_history=history,
+        conversation_id=conversation_id,
     )
 
 
