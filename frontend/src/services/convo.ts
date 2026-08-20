@@ -200,9 +200,10 @@ function chatBody(uuid: string, input: {
   s3Key?: string;
   intent?: string;
 }) {
+  const convoid = input.convoid && !isDraftId(input.convoid) ? input.convoid : undefined;
   return JSON.stringify({
     uuid,
-    convoid: input.convoid,
+    convoid,
     question: input.question,
     s3_key: input.s3Key,
     intent: input.intent,

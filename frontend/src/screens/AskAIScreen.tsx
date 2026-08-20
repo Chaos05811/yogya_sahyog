@@ -23,7 +23,6 @@ import { RecentChatsDrawer } from '../components/chat/RecentChatsDrawer';
 import { SelectedImagePreview } from '../components/chat/SelectedImagePreview';
 import { SuggestionChips } from '../components/chat/SuggestionChips';
 import { getHomeCopy } from '../i18n/home';
-import { shouldResumeLastConvo } from '../services/askAiSession';
 import {
   createPlanFromChat,
   deleteConversation,
@@ -108,14 +107,18 @@ export function AskAIScreen({ navigation, route }: Props) {
         return;
       }
 
-      const resume = shouldResumeLastConvo() && listed.length > 0;
-      const inSessionNew = Boolean(route.params?.intent);
-      if (resume && !inSessionNew) {
+      listed.sort((a, b) => b.updatedAt - a.updatedAt);
+      const startFresh =
+        route.params?.intent === 'createPlan' ||
+        route.params?.intent === 'diagnose' ||
+        Boolean(route.params?.prompt);
+      if (!startFresh && listed.length > 0) {
+        const latest = listed[0];
         try {
-          const detail = await fetchMessages(listed[0].id);
+          const detail = await fetchMessages(latest.id);
           listed[0] = toUiConversation(detail.conversation, detail.messages);
         } catch {
-          // keep preview
+          // keep listed preview
         }
         setConversations(listed);
         setActiveConversationId(listed[0].id);

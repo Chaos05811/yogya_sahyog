@@ -53,7 +53,7 @@ export function AskAIFab({ routeName }: AskAIFabProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Ask AI"
-        onPress={() => goToAskAI({ intent: 'chat' })}
+        onPress={() => goToAskAI()}
         style={[styles.askFab, { bottom }]}
       >
         <Text style={styles.askText}>Ask AI</Text>

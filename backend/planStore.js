@@ -2,6 +2,7 @@ const { GetCommand, PutCommand, UpdateCommand } = require('@aws-sdk/lib-dynamodb
 const { doc, PLAN_TABLE, mapAwsError } = require('./aws');
 const { padId, nowIso } = require('./ids');
 const { nextSeq, appendYogyaList } = require('./convoStore');
+const { getUser } = require('./usersStore');
 const { moveToPlan } = require('./s3Store');
 const { devError, devLog } = require('./devLog');
 
@@ -80,4 +81,50 @@ async function addPlanImage(uuid, pid, pendingKey) {
   }
 }
 
-module.exports = { createPlan, getPlan, addPlanImage };
+function toFarmPlan(item) {
+  if (!item) {
+    return null;
+  }
+  const completed = item.status === 'completed' || item.stage === 'completed';
+  return {
+    id: item.pid,
+    title: item.title || (item.crop ? `${item.crop} plan` : 'Crop plan'),
+    cropName: item.crop || '',
+    description: item.description || '',
+    status: completed ? 'completed' : 'ongoing',
+    createdAt: item.createdat || item.createdAt || new Date().toISOString(),
+    season: item.season || '',
+    pid: item.pid,
+    uuid: item.uuid,
+  };
+}
+
+async function listPlans(uuid) {
+  const user = await getUser(uuid);
+  if (!user) {
+    const error = new Error('Farmer profile was not found. Please sign up again.');
+    error.status = 404;
+    throw error;
+  }
+  const ids = Array.isArray(user.plan) ? user.plan : [];
+  const unique = [...new Set(ids.filter(Boolean))];
+  const plans = [];
+  for (const pid of unique) {
+    const item = await getPlan(pid);
+    if (item && (!item.uuid || item.uuid === uuid)) {
+      plans.push(toFarmPlan(item));
+    }
+  }
+  plans.sort((a, b) => {
+    if (a.status === 'ongoing' && b.status !== 'ongoing') {
+      return -1;
+    }
+    if (b.status === 'ongoing' && a.status !== 'ongoing') {
+      return 1;
+    }
+    return String(b.createdAt).localeCompare(String(a.createdAt));
+  });
+  return plans;
+}
+
+module.exports = { createPlan, getPlan, addPlanImage, listPlans, toFarmPlan };

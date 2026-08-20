@@ -83,7 +83,10 @@ async function llmPayload(uuid, question, s3Key) {
 }
 
 async function persistUserTurn({ uuid, convoid, question, s3Key }) {
-  let convoId = convoid;
+  const existing = typeof convoid === 'string' && convoid && !convoid.startsWith('draft-')
+    ? convoid
+    : '';
+  let convoId = existing;
   if (!convoId) {
     const created = await createConversation(uuid, 'New conversation');
     convoId = created.convoid;

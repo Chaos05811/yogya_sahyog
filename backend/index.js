@@ -13,7 +13,7 @@ const { listConversations, listMessages, getConversation, deleteConversation } =
 const { sendChat, sendChatStream } = require('./chatService');
 const { refreshFarmerSchemes, savedSchemesForFarmer } = require('./ragClient');
 const { uploadPending } = require('./s3Store');
-const { createPlan, addPlanImage } = require('./planStore');
+const { createPlan, addPlanImage, listPlans, getPlan, toFarmPlan } = require('./planStore');
 const { devError, devLog } = require('./devLog');
 
 const serviceAccountPath = path.join(__dirname, 'serviceAccount.json');
@@ -289,7 +289,8 @@ app.post('/conversations/:convoid/delete', async (req, res) => {
 function chatRequestFields(req) {
   const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
   const question = typeof req.body?.question === 'string' ? req.body.question : '';
-  const convoid = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
+  const rawConvo = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
+  const convoid = rawConvo.startsWith('draft-') ? '' : rawConvo;
   const s3Key = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
   const intentHint = typeof req.body?.intent === 'string' ? req.body.intent : '';
   return { uuid, question, convoid, s3Key, intentHint };
@@ -383,6 +384,42 @@ app.post('/photos', async (req, res) => {
   } catch (error) {
     devError('error', 'POST /photos', error);
     res.status(500).json({ error: error.message || 'Could not upload photo.' });
+  }
+});
+
+app.get('/plans', async (req, res) => {
+  const uuid = typeof req.query.uuid === 'string' ? req.query.uuid.trim() : '';
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  try {
+    const plans = await listPlans(uuid);
+    res.json({ plans });
+  } catch (error) {
+    devError('error', 'GET /plans', error);
+    const status = error.status || 500;
+    res.status(status).json({ error: error.message || 'Could not load plans.' });
+  }
+});
+
+app.get('/plans/:pid', async (req, res) => {
+  const uuid = typeof req.query.uuid === 'string' ? req.query.uuid.trim() : '';
+  const pid = req.params.pid;
+  if (!uuid || !pid) {
+    res.status(400).json({ error: 'uuid and pid are required' });
+    return;
+  }
+  try {
+    const item = await getPlan(pid);
+    if (!item || (item.uuid && item.uuid !== uuid)) {
+      res.status(404).json({ error: 'Plan was not found.' });
+      return;
+    }
+    res.json({ plan: toFarmPlan(item) });
+  } catch (error) {
+    devError('error', `GET /plans/${pid}`, error);
+    res.status(500).json({ error: error.message || 'Could not load plan.' });
   }
 });
 

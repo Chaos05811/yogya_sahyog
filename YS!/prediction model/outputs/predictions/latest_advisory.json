@@ -1,64 +1,66 @@
 {
-  "generated_at": "2026-08-19T20:59:47.285954+00:00",
+  "generated_at": "2026-08-20T04:17:48.273245+00:00",
   "inputs": {
     "location": {
-      "state": "Uttar Pradesh",
-      "district": "Agra",
-      "town": "Fatehabad",
+      "state": "Gujarat",
+      "district": "Gandhinagar",
+      "town": "Gandhinagar",
       "matched_level": "town"
     },
     "crop": "Wheat",
-    "season": "Rabi",
+    "season": "Kharif",
     "year": 2026,
-    "acres": 2.0,
+    "acres": 1.384629509396723,
     "weather": {
-      "temperature_c": 22.0,
-      "humidity_percent": 58.0,
-      "rainfall_mm": 45.0
+      "temperature_c": 27.450000762939453,
+      "humidity_percent": 80.76615142822266,
+      "rainfall_mm": 1.2
     }
   },
   "suitability": {
-    "score": 48.74,
-    "category": "Medium",
-    "rule_score": 46.6,
+    "score": 32.27,
+    "category": "Low",
+    "rule_score": 29.37,
     "reasons": [
+      "temp_hot",
       "rainfall_short",
       "ph_alkaline"
     ]
   },
   "fertilizer": {
     "name": "14-35-14",
-    "n_kg_ha": 140.59,
-    "p2o5_kg_ha": 63.49,
-    "k2o_kg_ha": 42.34,
+    "n_kg_ha": 137.47,
+    "p2o5_kg_ha": 62.35,
+    "k2o_kg_ha": 44.05,
     "icar_n_kg_ha": 120.0,
     "icar_p2o5_kg_ha": 60.0,
     "icar_k2o_kg_ha": 40.0
   },
   "nutrient_gaps": {
-    "n": -72.71,
-    "p": 22.54,
-    "k": -116.37
+    "n": -81.85,
+    "p": 21.63,
+    "k": -104.41
   },
   "budget": {
-    "inr_per_acre": 30981.37,
-    "inr_total": 61962.73
+    "inr_per_acre": 32294.06,
+    "inr_total": 44715.31
   },
-  "yield_q_per_acre": 13.276,
+  "yield_q_per_acre": 13.916,
   "price": {
     "market_inr_per_quintal": 2415.69,
     "msp_inr_per_quintal": 2125.0
   },
-  "profit_inr_per_acre": 1089.9,
-  "profit_inr_total": 2179.81,
+  "profit_inr_per_acre": 1321.78,
+  "profit_inr_total": 1830.18,
   "groundwater": {
-    "depth_m_bgl": 17.64,
-    "extraction": "Critical",
+    "depth_m_bgl": 17.695,
+    "extraction": "Semi-Critical",
     "quality": "Fresh"
   },
   "cnn_health": null,
   "warnings": [
-    "groundwater_stressed",
-    "rainfall_below_crop_need"
+    "low_crop_suitability",
+    "rainfall_below_crop_need",
+    "heat_stress_risk"
   ]
 }
