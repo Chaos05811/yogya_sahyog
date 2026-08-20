@@ -4,15 +4,18 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
 const admin = require('firebase-admin');
-const { createUser, getUser, pingDynamo, updateLocation, updateProfile, TABLE, REGION } = require('./usersStore');
+const { createUser, getUser, pingDynamo, updateLocation, updateProfile, saveUserScheme, TABLE, REGION } = require('./usersStore');
 const { lookupPlace } = require('./geocode');
 const { getFieldWeather } = require('./weather');
+const { rainMm, loadFarmContext } = require('./farmContext');
 const { ensureAppTables, pingS3 } = require('./aws');
 const { listConversations, listMessages, getConversation, deleteConversation } = require('./convoStore');
 const { sendChat, sendChatStream } = require('./chatService');
 const { refreshFarmerSchemes, savedSchemesForFarmer } = require('./ragClient');
+const { estimateCultivationCost } = require('./predictionClient');
 const { uploadPending } = require('./s3Store');
 const { createPlan, addPlanImage, listPlans, getPlan, toFarmPlan } = require('./planStore');
+const { nowIso } = require('./ids');
 const { devError, devLog } = require('./devLog');
 
 const serviceAccountPath = path.join(__dirname, 'serviceAccount.json');
@@ -132,13 +135,38 @@ app.patch('/users/:uuid/location', async (req, res) => {
   }
 
   try {
-    const updated = await updateLocation(uuid, { coordinate, area });
+    let place = { city: '', district: '', state: '' };
+    try {
+      place = await lookupPlace(coordinate.latitude, coordinate.longitude);
+    } catch (geoError) {
+      devError('error', `geocode location ${uuid}`, geoError);
+    }
+
+    const updated = await updateLocation(uuid, {
+      coordinate,
+      area,
+      city: place.city,
+      district: place.district,
+      state: place.state,
+      village: place.city,
+    });
     try {
       const scheme = await refreshFarmerSchemes(uuid);
       res.json({ ...updated, scheme });
       return;
     } catch (schemeError) {
       devError('error', `schemes after location ${uuid}`, schemeError);
+      // Invalidate cache so the next schemes open retries for the new place.
+      try {
+        await saveUserScheme(uuid, {
+          state: place.state || updated.state || '',
+          caste: updated.caste || '',
+          schemes: [],
+          updated_at: nowIso(),
+        });
+      } catch (clearError) {
+        devError('error', `clear schemes after location ${uuid}`, clearError);
+      }
       res.json(updated);
       return;
     }
@@ -156,6 +184,8 @@ app.patch('/users/:uuid', async (req, res) => {
   const phone_no =
     typeof req.body?.phone_no === 'string' ? req.body.phone_no.replace(/\D/g, '') : '';
   const village = typeof req.body?.village === 'string' ? req.body.village.trim() : '';
+  const caste =
+    typeof req.body?.caste === 'string' ? req.body.caste.trim().toLowerCase() : undefined;
 
   if (!uuid) {
     res.status(400).json({ error: 'uuid is required' });
@@ -171,7 +201,16 @@ app.patch('/users/:uuid', async (req, res) => {
   }
 
   try {
-    const updated = await updateProfile(uuid, { name, phone_no, village });
+    const updated = await updateProfile(uuid, { name, phone_no, village, caste });
+    try {
+      if (updated?.state) {
+        const scheme = await refreshFarmerSchemes(uuid);
+        res.json({ ...updated, scheme });
+        return;
+      }
+    } catch (schemeError) {
+      devError('error', `schemes after profile ${uuid}`, schemeError);
+    }
     res.json(updated);
   } catch (error) {
     devError('error', `PATCH /users/${uuid}`, error);
@@ -180,7 +219,11 @@ app.patch('/users/:uuid', async (req, res) => {
       return;
     }
     const message = error.message || 'Could not update farmer profile.';
-    const status = message.includes('not found') ? 404 : 500;
+    const status = message.includes('not found')
+      ? 404
+      : message.includes('caste')
+        ? 400
+        : 500;
     res.status(status).json({ error: message });
   }
 });
@@ -202,28 +245,82 @@ app.get('/schemes', async (req, res) => {
   }
 });
 
-app.get('/weather', async (req, res) => {
-  const latitude = Number(req.query.latitude);
-  const longitude = Number(req.query.longitude);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    res.status(400).json({ error: 'latitude and longitude are required' });
+/** Quick Help → Financial Support: budget model only (no brain/RAG/CNN/LLM). */
+app.post('/financial/estimate', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid.trim() : '';
+  const cropId = typeof req.body?.cropId === 'string' ? req.body.cropId.trim() : '';
+  const cropName = typeof req.body?.cropName === 'string' ? req.body.cropName.trim() : '';
+  const unit = req.body?.unit === 'hectare' ? 'hectare' : 'acre';
+  const area = Number(req.body?.area);
+  const budget = Number(req.body?.budget);
+
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  if (!cropId && !cropName) {
+    res.status(400).json({ error: 'cropId or cropName is required' });
+    return;
+  }
+  if (!Number.isFinite(area) || area <= 0) {
+    res.status(400).json({ error: 'area must be a positive number' });
+    return;
+  }
+  if (!Number.isFinite(budget) || budget <= 0) {
+    res.status(400).json({ error: 'budget must be a positive number' });
     return;
   }
 
   try {
-    const [weather, place] = await Promise.all([
-      getFieldWeather(latitude, longitude),
-      lookupPlace(latitude, longitude),
-    ]);
+    const estimate = await estimateCultivationCost({
+      uuid,
+      cropId,
+      cropName,
+      area,
+      unit,
+      budget,
+    });
+    res.json(estimate);
+  } catch (error) {
+    devError('error', 'POST /financial/estimate', error);
+    const message = error.message || 'Could not estimate cultivation cost.';
+    let status = 502;
+    if (message.includes('location') || message.includes('uuid')) {
+      status = 400;
+    } else if (error.status === 404 || message.toLowerCase().includes('not found')) {
+      status = 404;
+    } else if (error.status && error.status >= 400 && error.status < 600) {
+      status = error.status;
+    }
+    res.status(status).json({ error: message });
+  }
+});
+
+app.get('/weather', async (req, res) => {
+  const uuid = typeof req.query.uuid === 'string' ? req.query.uuid.trim() : '';
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+
+  try {
+    const fields = await loadFarmContext(uuid);
+    if (!Number.isFinite(Number(fields.latitude)) || !Number.isFinite(Number(fields.longitude))) {
+      res.status(400).json({ error: 'Save your farm location first.' });
+      return;
+    }
+    const weather = await getFieldWeather(fields.latitude, fields.longitude);
     res.json({
       ...weather,
-      city: place.city,
-      district: place.district,
-      state: place.state,
+      rain_mm: rainMm(weather),
+      city: fields.town || '',
+      district: fields.district || '',
+      state: fields.state || '',
     });
   } catch (error) {
     devError('error', 'GET /weather', error);
-    res.status(502).json({ error: error.message || 'Could not load weather.' });
+    const status = error.message?.includes('not found') ? 404 : 502;
+    res.status(status).json({ error: error.message || 'Could not load weather.' });
   }
 });
 
@@ -471,8 +568,7 @@ app.listen(port, '0.0.0.0', async () => {
   await pingS3();
   try {
     await ensureAppTables();
-    await seedDummyConvos();
   } catch (error) {
-    devError('error', 'startup tables/seed', error);
+    devError('error', 'startup tables', error);
   }
 });

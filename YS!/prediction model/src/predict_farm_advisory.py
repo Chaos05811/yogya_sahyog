@@ -46,7 +46,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def _norm(s: str) -> str:
-    return " ".join(str(s).strip().lower().split())
+    text = " ".join(str(s).strip().lower().split())
+    for suffix in (" district", " zilla", " state"):
+        if text.endswith(suffix):
+            text = text[: -len(suffix)].strip()
+    return text
 
 
 def _ci_mask(df: pd.DataFrame, col: str, value: str) -> pd.Series:
@@ -102,9 +106,60 @@ def lookup_history(hist: pd.DataFrame, state: str, district: str, crop: str) -> 
     return None
 
 
-def load_models(feature_map: dict):
+BUDGET_MODEL_NAMES = ["m2_fertilizer", "m3_n", "m3_p", "m3_k", "m4_budget"]
+FULL_MODEL_NAMES = ["m1_suitability", *BUDGET_MODEL_NAMES, "m5_yield"]
+
+# Frontend quick-help crop ids/names → trained lookup crop labels.
+CROP_ALIASES = {
+    "rice": "Millets",
+    "paddy": "Millets",
+    "wheat": "Wheat",
+    "cotton": "Cotton",
+    "maize": "Maize",
+    "groundnut": "Ground Nuts",
+    "ground nut": "Ground Nuts",
+    "ground nuts": "Ground Nuts",
+    "mustard": "Oil seeds",
+    "oilseed": "Oil seeds",
+    "oil seeds": "Oil seeds",
+    "sugarcane": "Sugarcane",
+    "barley": "Barley",
+    "millets": "Millets",
+    "millet": "Millets",
+    "pulses": "Pulses",
+    "tobacco": "Tobacco",
+}
+
+# Typical share of total cultivation cost by UI category (sums to 1.0).
+DEFAULT_COST_SHARES = {
+    "seeds": 0.09,
+    "fertilizer": 0.22,
+    "irrigation": 0.14,
+    "labour": 0.36,
+    "pestManagement": 0.11,
+    "other": 0.08,
+}
+
+CROP_COST_SHARES = {
+    "Rice": {"seeds": 0.08, "fertilizer": 0.21, "irrigation": 0.14, "labour": 0.38, "pestManagement": 0.11, "other": 0.08},
+    "Wheat": {"seeds": 0.08, "fertilizer": 0.23, "irrigation": 0.10, "labour": 0.40, "pestManagement": 0.09, "other": 0.10},
+    "Cotton": {"seeds": 0.10, "fertilizer": 0.19, "irrigation": 0.12, "labour": 0.37, "pestManagement": 0.15, "other": 0.07},
+    "Maize": {"seeds": 0.08, "fertilizer": 0.23, "irrigation": 0.12, "labour": 0.39, "pestManagement": 0.10, "other": 0.08},
+    "Ground Nuts": {"seeds": 0.18, "fertilizer": 0.15, "irrigation": 0.09, "labour": 0.39, "pestManagement": 0.11, "other": 0.08},
+    "Oil seeds": {"seeds": 0.08, "fertilizer": 0.21, "irrigation": 0.10, "labour": 0.40, "pestManagement": 0.12, "other": 0.09},
+    "Sugarcane": {"seeds": 0.16, "fertilizer": 0.18, "irrigation": 0.14, "labour": 0.36, "pestManagement": 0.09, "other": 0.07},
+    "Millets": {"seeds": 0.08, "fertilizer": 0.21, "irrigation": 0.14, "labour": 0.38, "pestManagement": 0.11, "other": 0.08},
+}
+
+
+def resolve_crop_name(crop: str) -> str:
+    key = _norm(crop)
+    return CROP_ALIASES.get(key, crop.strip())
+
+
+def load_models(feature_map: dict, only: list[str] | None = None):
     loaded = {}
-    for name in ["m1_suitability", "m2_fertilizer", "m3_n", "m3_p", "m3_k", "m4_budget", "m5_yield"]:
+    for name in only or FULL_MODEL_NAMES:
         path = MODELS_DIR / f"{name}.json"
         if not path.exists():
             raise FileNotFoundError(f"Missing model {path}. Train first.")
@@ -115,6 +170,47 @@ def load_models(feature_map: dict):
         model.load_model(path)
         loaded[name] = model
     return loaded
+
+
+def _round_rupees(value: float) -> int:
+    return int(round(float(value)))
+
+
+def _affordability_status(budget: float, estimated_cost: float) -> str:
+    if estimated_cost <= 0:
+        return "comfortable"
+    if budget < estimated_cost:
+        return "shortfall"
+    buffer_ratio = (budget - estimated_cost) / estimated_cost
+    if buffer_ratio < 0.1:
+        return "manageable"
+    return "comfortable"
+
+
+def _breakdown_from_total(total: float, crop_label: str, display_name: str) -> dict[str, int]:
+    shares = (
+        CROP_COST_SHARES.get(display_name)
+        or CROP_COST_SHARES.get(crop_label)
+        or DEFAULT_COST_SHARES
+    )
+    keys = ["seeds", "fertilizer", "irrigation", "labour", "pestManagement", "other"]
+    raw = [max(0.0, total * float(shares.get(k, DEFAULT_COST_SHARES[k]))) for k in keys]
+    rounded = [_round_rupees(v) for v in raw]
+    drift = _round_rupees(total) - sum(rounded)
+    rounded[-1] = max(0, rounded[-1] + drift)
+    return dict(zip(keys, rounded))
+
+
+def _percentages_from_breakdown(breakdown: dict[str, int]) -> dict[str, float]:
+    keys = ["seeds", "fertilizer", "irrigation", "labour", "pestManagement", "other"]
+    total = sum(breakdown[k] for k in keys)
+    if total <= 0:
+        return {k: 0.0 for k in keys}
+    raw = [(breakdown[k] / total) * 100 for k in keys]
+    rounded = [round(v, 1) for v in raw]
+    drift = round(100 - sum(rounded), 1)
+    rounded[-1] = round(rounded[-1] + drift, 1)
+    return dict(zip(keys, rounded))
 
 
 def make_xy_row(row: pd.DataFrame, features: list[str], cat_levels: dict[str, list[str]]) -> pd.DataFrame:
@@ -299,6 +395,274 @@ def evaluate_crop(
     return report
 
 
+def evaluate_budget(
+    *,
+    loc_row: pd.Series,
+    crop_row: pd.Series,
+    hist_row: pd.Series | None,
+    state: str,
+    district: str,
+    town: str,
+    loc_level: str,
+    season: str,
+    year: int,
+    acres: float,
+    temp: float,
+    humidity: float,
+    rain: float,
+    models: dict,
+    fert_encoder,
+    feature_map: dict,
+    cat_levels: dict,
+    available_budget: float,
+    crop_id: str,
+    crop_display_name: str,
+    area_input: float,
+    unit: str,
+) -> dict:
+    """Run only fertilizer + budget models (M2→M3→M4) for Quick Help financial support."""
+    merged = {**loc_row.to_dict()}
+    merged.update(
+        {
+            "State": loc_row.get("State", state),
+            "District": loc_row.get("District", district),
+            "Town_Village": loc_row.get("Town_Village", town),
+            "Crop": crop_row["Crop"],
+            "Crop_Season": season,
+            "Crop_Category": crop_row.get("Typical_Crop_Category", np.nan),
+            "Year": year,
+            "Weather_Temperature_C": temp,
+            "Weather_Humidity_Percent": humidity,
+            "Weather_Rainfall_mm": rain,
+            "Required_Nitrogen": crop_row["Required_Nitrogen"],
+            "Required_Phosphorus": crop_row["Required_Phosphorus"],
+            "Required_Potassium": crop_row["Required_Potassium"],
+            "Required_Temperature_C": crop_row["Required_Temperature_C"],
+            "Required_Humidity_Percent": crop_row["Required_Humidity_Percent"],
+            "Required_pH": crop_row["Required_pH"],
+            "Required_Rainfall_mm": crop_row["Required_Rainfall_mm"],
+            "ICAR_Standard_N_Dose_kg_per_ha": crop_row["ICAR_Standard_N_Dose_kg_per_ha"],
+            "ICAR_Standard_P2O5_Dose_kg_per_ha": crop_row["ICAR_Standard_P2O5_Dose_kg_per_ha"],
+            "ICAR_Standard_K2O_Dose_kg_per_ha": crop_row["ICAR_Standard_K2O_Dose_kg_per_ha"],
+        }
+    )
+    if hist_row is not None:
+        for c in hist_row.index:
+            if c not in LOCATION_KEYS + ["Crop"]:
+                merged[c] = hist_row[c]
+
+    merged["Weather_Temp_Gap"] = temp - float(merged["Required_Temperature_C"])
+    merged["Weather_Humidity_Gap"] = humidity - float(merged["Required_Humidity_Percent"])
+    merged["Weather_Rainfall_Gap"] = rain - float(merged["Required_Rainfall_mm"])
+    merged["Derived_N_Gap_required_minus_soiltest"] = float(merged["Required_Nitrogen"]) - float(
+        merged.get("CurrentSoil_Available_N_kg_per_ha", 0) or 0
+    )
+    merged["Derived_P_Gap_required_minus_soiltest"] = float(merged["Required_Phosphorus"]) - float(
+        merged.get("CurrentSoil_Available_P_kg_per_ha", 0) or 0
+    )
+    merged["Derived_K_Gap_required_minus_soiltest"] = float(merged["Required_Potassium"]) - float(
+        merged.get("CurrentSoil_Available_K_kg_per_ha", 0) or 0
+    )
+    merged["Derived_pH_Deviation_current_minus_required"] = float(merged.get("CurrentSoil_pH", np.nan)) - float(
+        merged["Required_pH"]
+    )
+    merged["Derived_Rainfall_Deviation_mm"] = rain - float(merged["Required_Rainfall_mm"])
+    merged["CultivationBudget_Land_Area_Acres"] = acres
+
+    row = pd.DataFrame([merged])
+
+    X2 = make_xy_row(row, feature_map["m2_fertilizer"], cat_levels["m2_fertilizer"])
+    fert_idx = int(models["m2_fertilizer"].predict(X2)[0])
+    fert_name = str(fert_encoder.inverse_transform([fert_idx])[0])
+    row["Fertilizer_Name"] = fert_name
+
+    X3 = make_xy_row(row, feature_map["m3_npk"], cat_levels["m3_npk"])
+    n_dose = float(models["m3_n"].predict(X3)[0])
+    p_dose = float(models["m3_p"].predict(X3)[0])
+    k_dose = float(models["m3_k"].predict(X3)[0])
+    row["Fertilizer_Recommended_N_Dose_kg_per_ha"] = n_dose
+    row["Fertilizer_Recommended_P2O5_Dose_kg_per_ha"] = p_dose
+    row["Fertilizer_Recommended_K2O_Dose_kg_per_ha"] = k_dose
+
+    X4 = make_xy_row(row, feature_map["m4_budget"], cat_levels["m4_budget"])
+    cost_acre = float(models["m4_budget"].predict(X4)[0])
+    total = _round_rupees(cost_acre * acres)
+    budget = _round_rupees(available_budget)
+    difference = budget - total
+    coverage = 100.0 if total <= 0 else round((budget / total) * 1000) / 10
+    breakdown = _breakdown_from_total(total, str(crop_row["Crop"]), crop_display_name)
+    status = _affordability_status(budget, total)
+    margin_pct = 0.0 if total <= 0 else round((difference / total) * 1000) / 10
+
+    place = f"{merged.get('District', district)}, {merged.get('State', state)}"
+    source_label = (
+        f"Farm budget model (M4) · {place} · fertilizer {fert_name} · "
+        f"₹{_round_rupees(cost_acre):,}/acre"
+    )
+
+    return {
+        "cropId": crop_id,
+        "cropName": crop_display_name,
+        "areaInput": area_input,
+        "unit": unit,
+        "areaAcres": round(acres, 4),
+        "budget": budget,
+        "breakdown": breakdown,
+        "percentages": _percentages_from_breakdown(breakdown),
+        "total": total,
+        "difference": difference,
+        "coveragePercent": coverage,
+        "status": status,
+        "sourceLabel": source_label,
+        "lastUpdated": datetime.now(timezone.utc).date().isoformat(),
+        "basis": {
+            "model": "m4_budget",
+            "models_run": BUDGET_MODEL_NAMES,
+            "matched_crop": str(crop_row["Crop"]),
+            "location": {
+                "state": state,
+                "district": district,
+                "town": town,
+                "matched_level": loc_level,
+            },
+            "season": str(season),
+            "year": year,
+            "weather": {
+                "temperature_c": temp,
+                "humidity_percent": humidity,
+                "rainfall_mm": rain,
+            },
+            "cost_inr_per_acre": round(cost_acre, 2),
+            "cost_inr_total": total,
+            "available_budget": budget,
+            "margin_inr": difference,
+            "margin_percent": margin_pct,
+            "affordability": status,
+            "fertilizer": {
+                "name": fert_name,
+                "n_kg_ha": round(n_dose, 2),
+                "p2o5_kg_ha": round(p_dose, 2),
+                "k2o_kg_ha": round(k_dose, 2),
+            },
+            "groundwater": {
+                "depth_m_bgl": merged.get("Groundwater_Depth_m_bgl"),
+                "extraction": merged.get("Groundwater_Extraction_Category"),
+                "quality": merged.get("Groundwater_Quality"),
+            },
+            "breakdown_note": (
+                "Category shares allocate the predicted total using typical cultivation-cost ratios "
+                "for this crop; the total itself comes from the budget model."
+            ),
+        },
+    }
+
+
+def _load_context(
+    *,
+    state: str,
+    district: str,
+    town: str,
+    crop: str,
+    acres: float | None,
+    season: str | None,
+    year: int | None,
+):
+    bundle = joblib.load(META_PATH)
+    meta = bundle["meta"]
+    fert_encoder = bundle["fertilizer_encoder"]
+    feature_map = meta["feature_map"]
+    cat_levels = meta["cat_levels"]
+
+    loc = pd.read_csv(LOOKUP_LOCATION)
+    crop_df = pd.read_csv(LOOKUP_CROP)
+    hist = pd.read_csv(LOOKUP_DISTRICT_CROP)
+
+    model_crop = resolve_crop_name(crop)
+    loc_row, loc_level = lookup_location(loc, state, district, town)
+    crop_row = lookup_crop(crop_df, model_crop)
+    hist_row = lookup_history(hist, state, district, str(crop_row["Crop"]))
+
+    season = season or crop_row.get("Typical_Crop_Season", "Kharif")
+    year = year or datetime.now().year
+    acres = acres if acres is not None else float(loc_row.get("CultivationBudget_Land_Area_Acres", 1.0))
+    return {
+        "fert_encoder": fert_encoder,
+        "feature_map": feature_map,
+        "cat_levels": cat_levels,
+        "loc_row": loc_row,
+        "loc_level": loc_level,
+        "crop_row": crop_row,
+        "hist_row": hist_row,
+        "season": season,
+        "year": year,
+        "acres": acres,
+    }
+
+
+def run_budget(
+    *,
+    state: str,
+    district: str,
+    town: str,
+    crop: str,
+    temp: float,
+    humidity: float,
+    rain: float,
+    available_budget: float,
+    acres: float | None = None,
+    season: str | None = None,
+    year: int | None = None,
+    crop_id: str | None = None,
+    crop_display_name: str | None = None,
+    area_input: float | None = None,
+    unit: str = "acre",
+    save: bool = True,
+    out: Path | None = None,
+) -> dict:
+    """Quick Help financial planner: budget model only (skips suitability/yield/RAG/CNN)."""
+    ctx = _load_context(
+        state=state,
+        district=district,
+        town=town,
+        crop=crop,
+        acres=acres,
+        season=season,
+        year=year,
+    )
+    models = load_models(ctx["feature_map"], only=BUDGET_MODEL_NAMES)
+    display = crop_display_name or crop
+    report = evaluate_budget(
+        loc_row=ctx["loc_row"],
+        crop_row=ctx["crop_row"],
+        hist_row=ctx["hist_row"],
+        state=state,
+        district=district,
+        town=town,
+        loc_level=ctx["loc_level"],
+        season=ctx["season"],
+        year=ctx["year"],
+        acres=float(ctx["acres"]),
+        temp=temp,
+        humidity=humidity,
+        rain=rain,
+        models=models,
+        fert_encoder=ctx["fert_encoder"],
+        feature_map=ctx["feature_map"],
+        cat_levels=ctx["cat_levels"],
+        available_budget=available_budget,
+        crop_id=crop_id or _norm(display).replace(" ", "-"),
+        crop_display_name=display,
+        area_input=float(area_input if area_input is not None else ctx["acres"]),
+        unit=unit if unit in {"acre", "hectare"} else "acre",
+    )
+    if save:
+        PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
+        path = out or PREDICTIONS_DIR / "latest_budget.json"
+        path.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+        report["_saved_to"] = str(path)
+    return report
+
+
 def run_advisory(
     *,
     state: str,
@@ -315,43 +679,34 @@ def run_advisory(
     out: Path | None = None,
 ) -> dict:
     """Fusion entrypoint: location + crop + weather -> advisory JSON."""
-    bundle = joblib.load(META_PATH)
-    meta = bundle["meta"]
-    fert_encoder = bundle["fertilizer_encoder"]
-    feature_map = meta["feature_map"]
-    cat_levels = meta["cat_levels"]
-
-    loc = pd.read_csv(LOOKUP_LOCATION)
-    crop_df = pd.read_csv(LOOKUP_CROP)
-    hist = pd.read_csv(LOOKUP_DISTRICT_CROP)
-
-    loc_row, loc_level = lookup_location(loc, state, district, town)
-    crop_row = lookup_crop(crop_df, crop)
-    hist_row = lookup_history(hist, state, district, crop)
-
-    season = season or crop_row.get("Typical_Crop_Season", "Kharif")
-    year = year or datetime.now().year
-    acres = acres if acres is not None else float(loc_row.get("CultivationBudget_Land_Area_Acres", 1.0))
-
-    models = load_models(feature_map)
-    report = evaluate_crop(
-        loc_row=loc_row,
-        crop_row=crop_row,
-        hist_row=hist_row,
+    ctx = _load_context(
         state=state,
         district=district,
         town=town,
-        loc_level=loc_level,
+        crop=crop,
+        acres=acres,
         season=season,
         year=year,
-        acres=acres,
+    )
+    models = load_models(ctx["feature_map"])
+    report = evaluate_crop(
+        loc_row=ctx["loc_row"],
+        crop_row=ctx["crop_row"],
+        hist_row=ctx["hist_row"],
+        state=state,
+        district=district,
+        town=town,
+        loc_level=ctx["loc_level"],
+        season=ctx["season"],
+        year=ctx["year"],
+        acres=float(ctx["acres"]),
         temp=temp,
         humidity=humidity,
         rain=rain,
         models=models,
-        fert_encoder=fert_encoder,
-        feature_map=feature_map,
-        cat_levels=cat_levels,
+        fert_encoder=ctx["fert_encoder"],
+        feature_map=ctx["feature_map"],
+        cat_levels=ctx["cat_levels"],
     )
     if save:
         PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)

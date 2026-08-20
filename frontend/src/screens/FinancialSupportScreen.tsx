@@ -19,14 +19,13 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { getCropProfile } from '../data/mockCropCosts';
+import { fetchFinancialEstimate } from '../services/financial';
 import type { ThemeColors } from '../theme/colors';
-import { spacing } from '../theme/spacing';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
 import type { HomeStackParamList } from '../types';
 import type { LandUnit } from '../types/financial';
 import {
-  calculateCropEstimate,
   formatIndianGrouped,
   parseBudgetDigits,
   parsePositiveDecimal,
@@ -48,6 +47,8 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
   const [unit, setUnit] = useState<LandUnit>(draft?.unit ?? 'acre');
   const [budgetDigits, setBudgetDigits] = useState(draft?.budgetDigits ?? '');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const next = route.params?.draft;
@@ -63,7 +64,7 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
   const crop = cropId ? getCropProfile(cropId) : undefined;
   const areaValue = parsePositiveDecimal(areaText);
   const budgetValue = parseBudgetDigits(budgetDigits);
-  const formValid = Boolean(crop && areaValue && budgetValue);
+  const formValid = Boolean(crop && areaValue && budgetValue) && !submitting;
 
   const budgetDisplay = useMemo(
     () => (budgetDigits ? formatIndianGrouped(Number(budgetDigits)) : ''),
@@ -72,6 +73,7 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
 
   function onBudgetChange(text: string) {
     setBudgetDigits(text.replace(/\D/g, '').slice(0, 9));
+    setError(null);
   }
 
   function scrollBudgetSectionIntoView() {
@@ -102,20 +104,29 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
     });
   }
 
-  function submit() {
-    if (!crop || !areaValue || !budgetValue) {
+  async function submit() {
+    if (!crop || !areaValue || !budgetValue || submitting) {
       return;
     }
-    const estimate = calculateCropEstimate({
-      cropId: crop.cropId,
-      area: areaValue,
-      unit,
-      budget: budgetValue,
-    });
-    navigation.navigate('FinancialEstimate', {
-      estimate,
-      draft: { cropId: crop.cropId, areaText, unit, budgetDigits },
-    });
+    setSubmitting(true);
+    setError(null);
+    try {
+      const estimate = await fetchFinancialEstimate({
+        cropId: crop.cropId,
+        cropName: crop.cropName,
+        area: areaValue,
+        unit,
+        budget: budgetValue,
+      });
+      navigation.navigate('FinancialEstimate', {
+        estimate,
+        draft: { cropId: crop.cropId, areaText, unit, budgetDigits },
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not estimate cultivation cost.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -153,7 +164,10 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Select crop"
-                  onPress={() => setPickerOpen(true)}
+                  onPress={() => {
+                    setPickerOpen(true);
+                    setError(null);
+                  }}
                   style={styles.selector}
                 >
                   <Text style={[styles.selectorText, !crop && styles.placeholder]}>
@@ -171,7 +185,10 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
                 <View style={styles.areaRow}>
                   <TextInput
                     value={areaText}
-                    onChangeText={setAreaText}
+                    onChangeText={(text) => {
+                      setAreaText(text);
+                      setError(null);
+                    }}
                     keyboardType="decimal-pad"
                     placeholder="0.0"
                     placeholderTextColor={colors.textMuted}
@@ -239,12 +256,15 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
 
             <View style={styles.estimateButton}>
               <PrimaryButton
-                label="Estimate cultivation cost"
+                label={submitting ? 'Estimating…' : 'Estimate cultivation cost'}
                 accessibilityLabel="Estimate cultivation cost"
                 disabled={!formValid}
-                onPress={submit}
+                onPress={() => {
+                  void submit();
+                }}
               />
             </View>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -429,5 +449,13 @@ const makeStyles = (colors: ThemeColors) =>
       minHeight: 54,
       marginTop: 22,
       marginBottom: 8,
+    },
+    errorText: {
+      marginTop: 4,
+      marginBottom: 8,
+      fontFamily: fonts.body,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.error,
     },
   });

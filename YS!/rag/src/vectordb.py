@@ -45,3 +45,14 @@ def query_collection(question: str, top_k: int, where: dict | None = None) -> di
     if where:
         kwargs["where"] = where
     return col.query(**kwargs)
+
+
+def get_documents(where: dict | None = None, limit: int | None = None) -> dict:
+    """Return stored documents (optionally filtered). Used for schemes listing."""
+    col = get_collection(reset=False)
+    kwargs: dict = {"include": ["documents", "metadatas"]}
+    if where:
+        kwargs["where"] = where
+    if limit is not None:
+        kwargs["limit"] = limit
+    return col.get(**kwargs)

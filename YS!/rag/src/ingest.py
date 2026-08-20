@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -14,6 +15,18 @@ sys.path.insert(0, str(SRC_DIR))
 from chunking import chunk_text, read_text_file  # noqa: E402
 from config import KNOWLEDGE_DIR, PREDICTION_LOOKUPS, SCHEMES_INDEX  # noqa: E402
 from vectordb import get_collection, upsert_documents  # noqa: E402
+
+
+def _cell(row, key: str) -> str:
+    value = row.get(key, "")
+    if value is None:
+        return ""
+    if isinstance(value, float) and math.isnan(value):
+        return ""
+    text = str(value).strip().strip('"')
+    if not text or text.lower() == "nan":
+        return ""
+    return text
 
 
 def _add(ids, docs, metas, doc_id: str, text: str, meta: dict) -> None:
@@ -45,19 +58,53 @@ def load_schemes() -> tuple[list[str], list[str], list[dict]]:
     ids, docs, metas = [], [], []
     if not SCHEMES_INDEX.exists():
         return ids, docs, metas
-    df = pd.read_csv(SCHEMES_INDEX)
+    df = pd.read_csv(SCHEMES_INDEX, dtype=str).fillna("")
     for _, row in df.iterrows():
-        name = str(row.get("scheme_name", "")).strip().strip('"')
-        slug = str(row.get("slug", "")).strip()
-        url = str(row.get("source_url", "")).strip()
+        name = _cell(row, "scheme_name")
+        slug = _cell(row, "slug")
+        url = _cell(row, "source_url")
+        state = _cell(row, "state")
+        caste = _cell(row, "caste").lower()
+        summary = _cell(row, "summary")
+        benefit = _cell(row, "benefit")
+        eligibility = _cell(row, "eligibility")
+        details = _cell(row, "details")
+        benefits_full = _cell(row, "benefits_full")
+        eligibility_full = _cell(row, "eligibility_full")
+        exclusions = _cell(row, "exclusions")
+        application = _cell(row, "application")
+        level = _cell(row, "level")
+        scheme_type = _cell(row, "scheme_type")
+        tags = _cell(row, "tags")
         if not name:
             continue
+        state_label = state or "All India"
+        caste_label = {
+            "": "All farmers",
+            "all": "All farmers",
+            "general": "All farmers",
+            "sc": "Scheduled Caste (SC)",
+            "st": "Scheduled Tribe (ST)",
+            "obc": "Other Backward Class (OBC)",
+            "scst": "Scheduled Caste / Scheduled Tribe (SC/ST)",
+        }.get(caste, caste.upper() if caste else "All farmers")
         text = (
-            f"Government scheme: {name}. "
-            f"Catalogue slug: {slug}. "
-            f"Official page: {url}. "
-            "Tell the farmer to verify eligibility on the official MyScheme URL. "
-            "Do not claim the farmer is already approved."
+            f"Government scheme: {name}.\n"
+            f"Summary: {summary or name}\n"
+            f"Benefit: {benefit or 'See official page for exact support amount.'}\n"
+            f"Who can apply: {eligibility or 'Eligible farmers — verify on the official page.'}\n"
+            f"State eligibility: {state_label}.\n"
+            f"Caste eligibility: {caste_label}.\n"
+            f"Level: {level or 'Government scheme'}.\n"
+            f"Scheme type: {scheme_type or 'Farm support'}.\n"
+            f"Tags: {tags or 'Agriculture'}.\n"
+            f"Details: {details}\n"
+            f"Full benefits: {benefits_full}\n"
+            f"Full eligibility: {eligibility_full}\n"
+            f"Exclusions: {exclusions}\n"
+            f"How to apply: {application}\n"
+            f"Official page: {url}.\n"
+            "Verify eligibility and amounts on the official MyScheme URL before applying."
         )
         _add(
             ids,
@@ -65,7 +112,27 @@ def load_schemes() -> tuple[list[str], list[str], list[dict]]:
             metas,
             f"scheme:{slug or name[:40]}",
             text,
-            {"source": url or "index.csv", "type": "scheme", "scheme_name": name[:200]},
+            {
+                "source": url or "index.csv",
+                "type": "scheme",
+                "scheme_name": name[:200],
+                "summary": (summary or name)[:350],
+                "benefit": (benefit or "See official page for support amount.")[:220],
+                "eligibility": (
+                    eligibility or "Eligible farmers — verify on the official page."
+                )[:260],
+                "details": details[:900],
+                "benefits_full": benefits_full[:700],
+                "eligibility_full": eligibility_full[:700],
+                "exclusions": exclusions[:500],
+                "application": application[:500],
+                "level": (level or "")[:80],
+                "scheme_type": (scheme_type or "")[:100],
+                "tags": (tags or "")[:200],
+                "state": state or "all",
+                "caste": caste or "all",
+                "slug": slug[:120],
+            },
         )
     return ids, docs, metas
 

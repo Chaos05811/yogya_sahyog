@@ -43,6 +43,22 @@ export type CalculatedCropEstimate = {
   status: AffordabilityStatus;
   sourceLabel: string;
   lastUpdated: string;
+  /** Present when estimate comes from the budget model API. */
+  basis?: {
+    model?: string;
+    matched_crop?: string;
+    cost_inr_per_acre?: number;
+    margin_inr?: number;
+    margin_percent?: number;
+    affordability?: AffordabilityStatus;
+    fertilizer?: {
+      name?: string;
+      n_kg_ha?: number;
+      p2o5_kg_ha?: number;
+      k2o_kg_ha?: number;
+    };
+    breakdown_note?: string;
+  };
 };
 
 export type GovernmentSchemeFilterParams = {

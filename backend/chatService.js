@@ -1,6 +1,3 @@
-const { getUser } = require('./usersStore');
-const { getFieldWeather } = require('./weather');
-const { lookupPlace } = require('./geocode');
 const {
   createConversation,
   nextMessageId,
@@ -12,64 +9,8 @@ const { getObjectBytes, moveToConvo } = require('./s3Store');
 const { mapLlmMetadata, titleFromIntent } = require('./fusionMap');
 const { nowIso } = require('./ids');
 const { allow } = require('./rateLimit');
+const { farmFields } = require('./farmContext');
 const { devError } = require('./devLog');
-
-function currentSeason(date = new Date()) {
-  const month = date.getMonth() + 1;
-  if (month >= 6 && month <= 9) {
-    return 'Kharif';
-  }
-  if (month >= 10 || month <= 3) {
-    return 'Rabi';
-  }
-  return 'Zaid';
-}
-
-function rainMm(weather) {
-  const hourly = weather?.hourly?.precipitation;
-  if (Array.isArray(hourly) && hourly.length) {
-    const today = hourly.slice(0, 24).reduce((sum, value) => sum + Number(value || 0), 0);
-    if (Number.isFinite(today)) {
-      return Math.round(today * 10) / 10;
-    }
-  }
-  const fallback = Number(weather?.c_precipitation);
-  return Number.isFinite(fallback) ? fallback : undefined;
-}
-
-async function farmFields(uuid) {
-  const user = await getUser(uuid);
-  if (!user) {
-    throw new Error('Farmer profile was not found. Please sign up again.');
-  }
-  const fields = {
-    question: '',
-    town: user.village || undefined,
-    acres: typeof user.area === 'number' ? user.area : undefined,
-    crop: user.crop || undefined,
-    season: currentSeason(),
-    year: new Date().getFullYear(),
-  };
-  const lat = user.latitude ?? user.coordinate?.latitude;
-  const lon = user.longitude ?? user.coordinate?.longitude;
-  if (Number.isFinite(lat) && Number.isFinite(lon)) {
-    try {
-      const [weather, place] = await Promise.all([
-        getFieldWeather(lat, lon),
-        lookupPlace(lat, lon),
-      ]);
-      fields.temp = weather.c_temp;
-      fields.humidity = weather.c_humidity;
-      fields.rain = rainMm(weather);
-      fields.state = place.state || undefined;
-      fields.district = place.district || undefined;
-      fields.town = place.city || user.village || undefined;
-    } catch (error) {
-      devError('chat', 'farm weather skipped', error);
-    }
-  }
-  return fields;
-}
 
 async function llmPayload(uuid, question, s3Key) {
   const fields = await farmFields(uuid);

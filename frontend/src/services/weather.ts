@@ -1,5 +1,5 @@
 import { fetchFieldWeather } from './farmerProfile';
-import type { Coord, WeatherSnapshot } from '../types';
+import type { WeatherSnapshot } from '../types';
 
 function round(value: number | null | undefined): number {
   const n = Number(value);
@@ -13,13 +13,10 @@ function placeName(city?: string | null, district?: string | null, state?: strin
   return parts.join(', ') || 'Your farm';
 }
 
-export async function fetchWeather(coord: Coord | null): Promise<WeatherSnapshot | null> {
-  if (!coord) {
-    return null;
-  }
-
+/** Weather for the farm saved in yogya — never live phone GPS. */
+export async function fetchWeather(): Promise<WeatherSnapshot | null> {
   try {
-    const data = await fetchFieldWeather(coord);
+    const data = await fetchFieldWeather();
     return {
       locationName: placeName(data.city, data.district, data.state),
       temperatureC: round(data.c_temp),

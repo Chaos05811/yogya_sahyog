@@ -20,6 +20,10 @@ function shapeUser(item) {
   return {
     ...item,
     village: item.village ?? '',
+    city: item.city ?? '',
+    district: item.district ?? '',
+    state: item.state ?? '',
+    caste: item.caste ?? '',
     latitude: coordinate?.latitude,
     longitude: coordinate?.longitude,
   };
@@ -96,21 +100,43 @@ async function createUser({ name, phone_no }) {
   }
 }
 
-async function updateLocation(uuid, { coordinate, area }) {
+async function updateLocation(uuid, { coordinate, area, city, district, state, village }) {
+  const names = {
+    '#area': 'area',
+    '#pk': PK,
+  };
+  const values = {
+    ':coordinate': coordinate,
+    ':area': area,
+  };
+  const sets = ['coordinate = :coordinate', '#area = :area'];
+
+  if (typeof city === 'string' && city.trim()) {
+    sets.push('city = :city');
+    values[':city'] = city.trim();
+  }
+  if (typeof district === 'string' && district.trim()) {
+    sets.push('district = :district');
+    values[':district'] = district.trim();
+  }
+  if (typeof state === 'string' && state.trim()) {
+    names['#state'] = 'state';
+    sets.push('#state = :state');
+    values[':state'] = state.trim();
+  }
+  if (typeof village === 'string' && village.trim()) {
+    sets.push('village = :village');
+    values[':village'] = village.trim();
+  }
+
   try {
     const result = await doc.send(
       new UpdateCommand({
         TableName: TABLE,
         Key: { [PK]: uuid },
-        UpdateExpression: 'SET coordinate = :coordinate, #area = :area',
-        ExpressionAttributeNames: {
-          '#area': 'area',
-          '#pk': PK,
-        },
-        ExpressionAttributeValues: {
-          ':coordinate': coordinate,
-          ':area': area,
-        },
+        UpdateExpression: `SET ${sets.join(', ')}`,
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: values,
         ConditionExpression: 'attribute_exists(#pk)',
         ReturnValues: 'ALL_NEW',
       }),
@@ -120,6 +146,52 @@ async function updateLocation(uuid, { coordinate, area }) {
   } catch (error) {
     devError('dynamodb', 'updateLocation failed', error);
     throw mapAwsError(error, 'Could not save land location.');
+  }
+}
+
+async function updatePlace(uuid, { city, district, state, village }) {
+  const names = { '#pk': PK };
+  const values = {};
+  const sets = [];
+
+  if (typeof city === 'string' && city.trim()) {
+    sets.push('city = :city');
+    values[':city'] = city.trim();
+  }
+  if (typeof district === 'string' && district.trim()) {
+    sets.push('district = :district');
+    values[':district'] = district.trim();
+  }
+  if (typeof state === 'string' && state.trim()) {
+    names['#state'] = 'state';
+    sets.push('#state = :state');
+    values[':state'] = state.trim();
+  }
+  if (typeof village === 'string' && village.trim()) {
+    sets.push('village = :village');
+    values[':village'] = village.trim();
+  }
+  if (!sets.length) {
+    return getUser(uuid);
+  }
+
+  try {
+    const result = await doc.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { [PK]: uuid },
+        UpdateExpression: `SET ${sets.join(', ')}`,
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: values,
+        ConditionExpression: 'attribute_exists(#pk)',
+        ReturnValues: 'ALL_NEW',
+      }),
+    );
+    devLog('dynamodb', `updatePlace uuid=${uuid}`);
+    return shapeUser(result.Attributes);
+  } catch (error) {
+    devError('dynamodb', 'updatePlace failed', error);
+    throw mapAwsError(error, 'Could not save farm place.');
   }
 }
 
@@ -149,7 +221,7 @@ async function saveUserScheme(uuid, scheme) {
   }
 }
 
-async function updateProfile(uuid, { name, phone_no, village }) {
+async function updateProfile(uuid, { name, phone_no, village, caste }) {
   const current = await getUser(uuid);
   if (!current) {
     throw new Error('Farmer profile was not found. Please sign up again.');
@@ -164,21 +236,33 @@ async function updateProfile(uuid, { name, phone_no, village }) {
     }
   }
 
+  const allowedCaste = new Set(['', 'general', 'obc', 'sc', 'st']);
+  const nextCaste =
+    typeof caste === 'string' ? caste.trim().toLowerCase() : current.caste || '';
+  if (!allowedCaste.has(nextCaste)) {
+    throw new Error('caste must be one of: general, obc, sc, st (or empty).');
+  }
+
+  const names = {
+    '#name': 'name',
+    '#pk': PK,
+  };
+  const values = {
+    ':name': name,
+    ':phone': phone_no,
+    ':village': village,
+    ':caste': nextCaste,
+  };
+
   try {
     const result = await doc.send(
       new UpdateCommand({
         TableName: TABLE,
         Key: { [PK]: uuid },
-        UpdateExpression: 'SET #name = :name, phone_no = :phone, village = :village',
-        ExpressionAttributeNames: {
-          '#name': 'name',
-          '#pk': PK,
-        },
-        ExpressionAttributeValues: {
-          ':name': name,
-          ':phone': phone_no,
-          ':village': village,
-        },
+        UpdateExpression:
+          'SET #name = :name, phone_no = :phone, village = :village, caste = :caste',
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: values,
         ConditionExpression: 'attribute_exists(#pk)',
         ReturnValues: 'ALL_NEW',
       }),
@@ -204,4 +288,5 @@ module.exports = {
   updateLocation,
   saveUserScheme,
   updateProfile,
+  updatePlace,
 };

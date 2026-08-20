@@ -257,8 +257,9 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
           </View>
 
           <Text style={styles.notice}>
-            This is an indicative estimate based on demonstration data. Actual costs vary by
-            location, season, input prices, soil condition and farming practices.
+            This is an indicative estimate from the farm budget model using your saved location,
+            local weather, soil/groundwater context and a recommended fertilizer plan. Actual costs
+            vary by input prices and farming practices.
           </Text>
           <Text style={styles.basis}>Estimate basis: {estimate.sourceLabel}</Text>
         </ScrollView>

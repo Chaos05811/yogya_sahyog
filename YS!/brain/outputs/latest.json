@@ -1,15 +1,15 @@
 {
-  "fusion_id": "608cdf774232",
-  "generated_at": "2026-08-20T05:43:57.664785+00:00",
-  "question": "How to grow it",
+  "fusion_id": "6dd348901d30",
+  "generated_at": "2026-08-20T08:46:57.250024+00:00",
+  "question": "Please look at this photo and tell me about my crop health.",
   "intent": {
     "intents": [
-      "knowledge"
+      "disease"
     ],
     "wants": [
-      "knowledge"
+      "disease"
     ],
-    "needs_cnn": false,
+    "needs_cnn": true,
     "needs_prediction": false,
     "needs_rag": true,
     "prediction_mode": "none",
@@ -17,66 +17,56 @@
       "state": "Gujarat",
       "district": "Gandhinagar",
       "town": "Gandhinagar",
-      "acres": 1.384629509396723,
-      "temp": 29.549999237060547,
-      "humidity": 71.06116485595703,
-      "rain": 1.2
+      "acres": 5.945402365614211,
+      "temp": 30.850000381469727,
+      "humidity": 65.36068725585938,
+      "rain": 0.1
     },
-    "reason": "Question is a general inquiry about growing crops, requiring agronomy explanation.",
+    "reason": "Leaf image attached and request about crop health triggers disease intent with CNN analysis",
     "via": "llm"
   },
   "inputs": {
     "state": "Gujarat",
     "district": "Gandhinagar",
     "town": "Gandhinagar",
-    "acres": 1.384629509396723,
-    "temp": 29.549999237060547,
-    "humidity": 71.06116485595703,
-    "rain": 1.2,
+    "acres": 5.945402365614211,
+    "temp": 30.850000381469727,
+    "humidity": 65.36068725585938,
+    "rain": 0.1,
     "season": "Kharif",
     "year": 2026
   },
   "models_called": [
     "intent",
+    "cnn",
     "rag"
   ],
   "errors": [],
   "notes": [],
   "missing": [],
-  "rag": {
-    "question": "How to grow it",
-    "sources": [
-      {
-        "id": "profile:Pulses::0",
-        "text": "Crop profile for Pulses (Pulse, season Kharif). Typical required N 35.2, P 38.6, K 39.3. Temperature 26.7 C, humidity 59.8%, rainfall 95.0 mm, pH 6.48. ICAR NPK kg/ha: 20.0/40.0/20.0. Typical yield 5.92 q/acre, market price 6165.85 INR/quintal, MSP 5440.0 INR/quintal, typical cost 20881.705 INR/acre.",
-        "source": "crop_profile.csv",
-        "type": "crop_profile",
-        "distance": 0.7082077264785767
-      },
-      {
-        "id": "profile:Oil seeds::0",
-        "text": "Crop profile for Oil seeds (Oilseed, season Rabi). Typical required N 62.9, P 35.1, K 42.3. Temperature 25.2 C, humidity 61.4%, rainfall 103.1 mm, pH 6.55. ICAR NPK kg/ha: 80.0/40.0/40.0. Typical yield 6.76 q/acre, market price 6298.5650000000005 INR/quintal, MSP 5650.0 INR/quintal, typical cost 22736.91 INR/acre.",
-        "source": "crop_profile.csv",
-        "type": "crop_profile",
-        "distance": 0.7096427083015442
-      },
-      {
-        "id": "profile:Tobacco::0",
-        "text": "Crop profile for Tobacco (Cash Crop, season Rabi). Typical required N 68.7, P 34.3, K 64.0. Temperature 26.6 C, humidity 69.5%, rainfall 113.8 mm, pH 5.65. ICAR NPK kg/ha: 80.0/40.0/40.0. Typical yield 9.59 q/acre, market price 8034.865 INR/quintal, MSP 6100.0 INR/quintal, typical cost 57175.335 INR/acre.",
-        "source": "crop_profile.csv",
-        "type": "crop_profile",
-        "distance": 0.7364581823348999
-      },
-      {
-        "id": "profile:Ground Nuts::0",
-        "text": "Crop profile for Ground Nuts (Oilseed, season Kharif). Typical required N 40.2, P 42.1, K 46.0. Temperature 28.0 C, humidity 59.5%, rainfall 108.6 mm, pH 6.24. ICAR NPK kg/ha: 20.0/40.0/40.0. Typical yield 9.51 q/acre, market price 7049.135 INR/quintal, MSP 6377.0 INR/quintal, typical cost 39118.490000000005 INR/acre.",
-        "source": "crop_profile.csv",
-        "type": "crop_profile",
-        "distance": 0.7433767914772034
-      }
-    ],
-    "answer": null,
-    "model": null
+  "cnn_health": {
+    "label": "Wheat_FusariumFootRot",
+    "raw_predicted_class": "Wheat_FusariumFootRot",
+    "confidence": 0.9976896047592163,
+    "is_confident": true,
+    "threshold": 0.6,
+    "class_probabilities": {
+      "Tomato___Bacterial_spot": 3.010707061434914e-08,
+      "Tomato___Early_blight": 3.607916733017191e-05,
+      "Tomato___Late_blight": 5.408165861808811e-07,
+      "Tomato___Leaf_Mold": 2.178261820517946e-05,
+      "Tomato___Septoria_leaf_spot": 4.5859930963843e-08,
+      "Tomato___Spider_mites Two-spotted_spider_mite": 8.107917528832331e-05,
+      "Tomato___Target_Spot": 2.0099866659961663e-08,
+      "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 7.581864025496543e-08,
+      "Tomato___Tomato_mosaic_virus": 3.04705821463358e-07,
+      "Tomato___healthy": 0.001639887923374772,
+      "Wheat_BlackPoint": 0.00028245916473679245,
+      "Wheat_FusariumFootRot": 0.9976896047592163,
+      "Wheat_HealthyLeaf": 0.00022753013763576746,
+      "Wheat_LeafBlight": 1.1718301493601757e-06,
+      "Wheat_WheatBlast": 1.940966467373073e-05
+    }
   },
-  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260820T054357Z_608cdf774232.json"
+  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\yogya_sahyog\\YS!\\brain\\outputs\\20260820T084657Z_6dd348901d30.json"
 }

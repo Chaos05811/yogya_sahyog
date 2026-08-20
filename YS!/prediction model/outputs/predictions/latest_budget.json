@@ -1,0 +1,72 @@
+{
+  "cropId": "wheat",
+  "cropName": "Wheat",
+  "areaInput": 2.0,
+  "unit": "acre",
+  "areaAcres": 2.0,
+  "budget": 100000,
+  "breakdown": {
+    "seeds": 5161,
+    "fertilizer": 14838,
+    "irrigation": 6451,
+    "labour": 25806,
+    "pestManagement": 5806,
+    "other": 6452
+  },
+  "percentages": {
+    "seeds": 8.0,
+    "fertilizer": 23.0,
+    "irrigation": 10.0,
+    "labour": 40.0,
+    "pestManagement": 9.0,
+    "other": 10.0
+  },
+  "total": 64514,
+  "difference": 35486,
+  "coveragePercent": 155.0,
+  "status": "comfortable",
+  "sourceLabel": "Farm budget model (M4) \u00b7 Gandhinagar, Gujarat \u00b7 fertilizer 14-35-14 \u00b7 \u20b932,257/acre",
+  "lastUpdated": "2026-08-20",
+  "basis": {
+    "model": "m4_budget",
+    "models_run": [
+      "m2_fertilizer",
+      "m3_n",
+      "m3_p",
+      "m3_k",
+      "m4_budget"
+    ],
+    "matched_crop": "Wheat",
+    "location": {
+      "state": "Gujarat",
+      "district": "Gandhinagar",
+      "town": "Gandhinagar",
+      "matched_level": "town"
+    },
+    "season": "Kharif",
+    "year": 2026,
+    "weather": {
+      "temperature_c": 30.850000381469727,
+      "humidity_percent": 65.36068725585938,
+      "rainfall_mm": 0.1
+    },
+    "cost_inr_per_acre": 32257.06,
+    "cost_inr_total": 64514,
+    "available_budget": 100000,
+    "margin_inr": 35486,
+    "margin_percent": 55.0,
+    "affordability": "comfortable",
+    "fertilizer": {
+      "name": "14-35-14",
+      "n_kg_ha": 137.47,
+      "p2o5_kg_ha": 62.35,
+      "k2o_kg_ha": 44.05
+    },
+    "groundwater": {
+      "depth_m_bgl": 17.695,
+      "extraction": "Semi-Critical",
+      "quality": "Fresh"
+    },
+    "breakdown_note": "Category shares allocate the predicted total using typical cultivation-cost ratios for this crop; the total itself comes from the budget model."
+  }
+}

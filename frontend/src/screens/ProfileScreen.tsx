@@ -19,8 +19,12 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { getHomeCopy } from '../i18n/home';
 import { getProfileCopy } from '../i18n/profile';
-import { getFarmerProfile, updateFarmerProfile } from '../services/farmerProfile';
-import { fieldCenterFromSelection } from '../services/savedLocation';
+import {
+  farmCoordinateFromProfile,
+  farmPlaceLabel,
+  getFarmerProfile,
+  updateFarmerProfile,
+} from '../services/farmerProfile';
 import { getCurrentUser, getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
@@ -32,6 +36,26 @@ type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'ProfileTab'>,
   NativeStackScreenProps<RootStackParamList>
 >;
+
+type CasteValue = '' | 'general' | 'obc' | 'sc' | 'st';
+
+const CASTE_OPTIONS: CasteValue[] = ['', 'general', 'obc', 'sc', 'st'];
+
+function casteLabel(copy: ReturnType<typeof getProfileCopy>, value: CasteValue): string {
+  if (value === 'general') {
+    return copy.casteGeneral;
+  }
+  if (value === 'obc') {
+    return copy.casteObc;
+  }
+  if (value === 'sc') {
+    return copy.casteSc;
+  }
+  if (value === 'st') {
+    return copy.casteSt;
+  }
+  return copy.casteNone;
+}
 
 function formatLand(acres: number | null | undefined, languageId: string): string {
   if (acres == null) {
@@ -63,6 +87,8 @@ export function ProfileScreen({ navigation }: Props) {
   const [draftName, setDraftName] = useState('');
   const [draftMobile, setDraftMobile] = useState('');
   const [draftPlace, setDraftPlace] = useState('');
+  const [caste, setCaste] = useState<CasteValue>('');
+  const [draftCaste, setDraftCaste] = useState<CasteValue>('');
   const [saving, setSaving] = useState(false);
 
   const copy = getProfileCopy(languageId);
@@ -78,21 +104,23 @@ export function ProfileScreen({ navigation }: Props) {
     setLanguageId(lang);
     const nextName = profile?.name || user?.name || '';
     const nextMobile = profile?.phone_no || user?.mobile || '';
-    const geocodedPlace = [profile?.city, profile?.district, profile?.state]
-      .filter((part, index, list) => Boolean(part) && list.indexOf(part) === index)
-      .join(', ');
-    const nextPlace = geocodedPlace || user?.placeName || profile?.village || '';
+    const nextPlace =
+      farmPlaceLabel(profile) || user?.placeName || profile?.village || '';
     setName(nextName);
     setMobile(nextMobile);
     setPlaceName(nextPlace);
+    const nextCaste = (profile?.caste || '') as CasteValue;
+    setCaste(
+      nextCaste === 'general' || nextCaste === 'obc' || nextCaste === 'sc' || nextCaste === 'st'
+        ? nextCaste
+        : '',
+    );
     setLandLabel(
       formatLand(profile?.area ?? user?.location?.totalAreaAcres ?? null, lang),
     );
-    const field = fieldCenterFromSelection(user?.location ?? null);
+    const field = farmCoordinateFromProfile(profile);
     if (field) {
       setGpsLabel(formatGps(field.latitude, field.longitude));
-    } else if (profile?.latitude != null && profile?.longitude != null) {
-      setGpsLabel(formatGps(profile.latitude, profile.longitude));
     } else {
       setGpsLabel(getProfileCopy(lang).noGps);
     }
@@ -120,6 +148,7 @@ export function ProfileScreen({ navigation }: Props) {
     setDraftName(name);
     setDraftMobile(mobile);
     setDraftPlace(placeName);
+    setDraftCaste(caste);
     setEditing(true);
   }
 
@@ -145,8 +174,9 @@ export function ProfileScreen({ navigation }: Props) {
         name: nextName,
         phone_no: nextMobile,
         village: draftPlace.trim(),
+        caste: draftCaste,
       });
-      setEditing(false);
+      setCaste(draftCaste);      setEditing(false);
       await loadProfile();
     } catch (error) {
       const code = error instanceof Error ? error.message : '';
@@ -232,6 +262,26 @@ export function ProfileScreen({ navigation }: Props) {
                   placeholder={copy.village}
                   placeholderTextColor={colors.textMuted}
                 />
+                <Text style={styles.label}>{copy.caste}</Text>
+                <Text style={styles.hint}>{copy.casteHint}</Text>
+                <View style={styles.casteRow}>
+                  {CASTE_OPTIONS.map((option) => {
+                    const selected = draftCaste === option;
+                    return (
+                      <Pressable
+                        key={option || 'none'}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => setDraftCaste(option)}
+                        style={[styles.casteChip, selected && styles.casteChipSelected]}
+                      >
+                        <Text style={[styles.casteChipText, selected && styles.casteChipTextSelected]}>
+                          {casteLabel(copy, option)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
                 <Pressable
                   onPress={() => navigation.navigate('Location', { from: 'profile' })}
                   style={styles.mapBtn}
@@ -261,6 +311,10 @@ export function ProfileScreen({ navigation }: Props) {
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}>{copy.village}</Text>
                   <Text style={styles.rowValue}>{placeName || copy.noVillage}</Text>
+                </View>
+                <View style={styles.row}>
+                  <Text style={styles.rowLabel}>{copy.caste}</Text>
+                  <Text style={styles.rowValue}>{casteLabel(copy, caste)}</Text>
                 </View>
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}>{copy.land}</Text>
@@ -383,6 +437,41 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 13,
       marginBottom: 6,
       marginTop: spacing.sm,
+    },
+    hint: {
+      color: colors.textMuted,
+      fontFamily: fonts.body,
+      fontSize: 12,
+      lineHeight: 17,
+      marginBottom: 8,
+    },
+    casteRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    casteChip: {
+      minHeight: 36,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    casteChipSelected: {
+      backgroundColor: colors.paleSage,
+      borderColor: colors.primary,
+    },
+    casteChipText: {
+      color: colors.textMuted,
+      fontFamily: fonts.medium,
+      fontSize: 13,
+    },
+    casteChipTextSelected: {
+      color: colors.primary,
+      fontFamily: fonts.semibold,
     },
     input: {
       backgroundColor: colors.surface,

@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import {
   getCurrentUser,
   getCurrentUserUuid,
+  saveCurrentUserPlace,
   saveCurrentUserUuid,
   updateCurrentUser,
 } from './userStore';
@@ -16,6 +17,7 @@ export type FarmerProfile = {
   city?: string;
   district?: string;
   state?: string;
+  caste?: string;
   latitude?: number;
   longitude?: number;
   coordinate?: { latitude: number; longitude: number };
@@ -35,6 +37,7 @@ export type FieldWeather = {
   d3_temp_low: number;
   d3_temp_high: number;
   d3_rain: number;
+  rain_mm?: number;
   city?: string;
   district?: string;
   state?: string;
@@ -100,6 +103,7 @@ export async function updateFarmerProfile(input: {
   name: string;
   phone_no: string;
   village: string;
+  caste?: string;
 }): Promise<FarmerProfile> {
   const uuid = await getCurrentUserUuid();
   if (!uuid) {
@@ -112,6 +116,7 @@ export async function updateFarmerProfile(input: {
       name: input.name.trim(),
       phone_no: input.phone_no,
       village: input.village.trim(),
+      caste: input.caste ?? '',
     }),
   });
 
@@ -123,11 +128,30 @@ export async function updateFarmerProfile(input: {
   return profile;
 }
 
-export async function fetchFieldWeather(coord: Coord): Promise<FieldWeather> {
-  const query = new URLSearchParams({
-    latitude: String(coord.latitude),
-    longitude: String(coord.longitude),
-  });
+export function farmCoordinateFromProfile(
+  profile: FarmerProfile | null | undefined,
+): Coord | null {
+  const lat = Number(profile?.latitude ?? profile?.coordinate?.latitude);
+  const lon = Number(profile?.longitude ?? profile?.coordinate?.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return null;
+  }
+  return { latitude: lat, longitude: lon };
+}
+
+export function farmPlaceLabel(profile: FarmerProfile | null | undefined): string {
+  const parts = [profile?.city, profile?.district, profile?.state].filter(
+    (part, index, list) => Boolean(part) && list.indexOf(part) === index,
+  );
+  return parts.join(', ');
+}
+
+export async function fetchFieldWeather(): Promise<FieldWeather> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    throw new Error('Save your farm location first.');
+  }
+  const query = new URLSearchParams({ uuid });
   return request<FieldWeather>(`/weather?${query.toString()}`, { method: 'GET' });
 }
 
@@ -152,8 +176,8 @@ export async function updateFarmerLocation(
     coordinate: Coord;
     area: number;
   },
-): Promise<void> {
-  await request(`/users/${encodeURIComponent(uuid)}/location`, {
+): Promise<FarmerProfile> {
+  const profile = await request<FarmerProfile>(`/users/${encodeURIComponent(uuid)}/location`, {
     method: 'PATCH',
     body: JSON.stringify({
       coordinate: {
@@ -163,6 +187,12 @@ export async function updateFarmerLocation(
       area: input.area,
     }),
   });
+  await saveCurrentUserPlace({
+    city: profile.city,
+    district: profile.district,
+    state: profile.state,
+  });
+  return profile;
 }
 
 export async function saveLandSelectionRemote(payload: SavedLandSelection): Promise<void> {
@@ -180,7 +210,7 @@ export async function saveLandSelectionRemote(payload: SavedLandSelection): Prom
     uuid = created.uuid;
   }
 
-  const coordinate = payload.deviceLocation ?? payload.lands?.[0]?.center;
+  const coordinate = payload.lands?.[payload.lands.length - 1]?.center ?? payload.deviceLocation;
   if (!coordinate) {
     throw new Error('Could not read your location.');
   }

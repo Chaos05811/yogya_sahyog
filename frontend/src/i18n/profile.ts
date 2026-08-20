@@ -6,6 +6,13 @@ export type ProfileCopy = {
   name: string;
   phone: string;
   village: string;
+  caste: string;
+  casteHint: string;
+  casteNone: string;
+  casteGeneral: string;
+  casteObc: string;
+  casteSc: string;
+  casteSt: string;
   land: string;
   gps: string;
   noVillage: string;
@@ -29,11 +36,18 @@ const PROFILE: Record<string, ProfileCopy> = {
     name: 'Name',
     phone: 'Mobile number',
     village: 'Village / place',
+    caste: 'Caste category',
+    casteHint: 'Optional. Used only to match eligible farm schemes.',
+    casteNone: 'Not specified',
+    casteGeneral: 'General',
+    casteObc: 'OBC',
+    casteSc: 'SC',
+    casteSt: 'ST',
     land: 'Land',
-    gps: 'GPS',
+    gps: 'Farm location',
     noVillage: 'Not saved yet',
     noLand: 'No field marked',
-    noGps: 'No GPS saved',
+    noGps: 'No farm location saved',
     changeLand: 'Change land on map',
     nameRequired: 'Please write your name.',
     phoneInvalid: 'Enter a 10-digit mobile number.',
@@ -50,11 +64,18 @@ const PROFILE: Record<string, ProfileCopy> = {
     name: 'नाम',
     phone: 'मोबाइल नंबर',
     village: 'गाँव / जगह',
+    caste: 'जाति श्रेणी',
+    casteHint: 'वैकल्पिक। केवल पात्र योजनाएँ दिखाने के लिए।',
+    casteNone: 'नहीं बताया',
+    casteGeneral: 'सामान्य',
+    casteObc: 'ओबीसी',
+    casteSc: 'एससी',
+    casteSt: 'एसटी',
     land: 'ज़मीन',
-    gps: 'GPS',
+    gps: 'खेत की जगह',
     noVillage: 'अभी नहीं लिखा',
     noLand: 'खेत नहीं चुना',
-    noGps: 'GPS नहीं बचा',
+    noGps: 'खेत की जगह नहीं बची',
     changeLand: 'नक्शे पर ज़मीन बदलें',
     nameRequired: 'अपना नाम लिखें।',
     phoneInvalid: '10 अंक का मोबाइल नंबर डालें।',
@@ -71,11 +92,18 @@ const PROFILE: Record<string, ProfileCopy> = {
     name: 'નામ',
     phone: 'મોબાઇલ નંબર',
     village: 'ગામ / જગ્યા',
+    caste: 'જાતિ શ્રેણી',
+    casteHint: 'વૈકલ્પિક. ફક્ત યોગ્ય યોજનાઓ બતાવવા માટે.',
+    casteNone: 'નથી જણાવ્યું',
+    casteGeneral: 'જનરલ',
+    casteObc: 'ઓબીસી',
+    casteSc: 'એસસી',
+    casteSt: 'એસટી',
     land: 'જમીન',
-    gps: 'GPS',
+    gps: 'ખેતરની જગ્યા',
     noVillage: 'હજુ લખ્યું નથી',
     noLand: 'ખેતર પસંદ નથી',
-    noGps: 'GPS સેવ થયું નથી',
+    noGps: 'ખેતરની જગ્યા સેવ નથી',
     changeLand: 'નકશા પર જમીન બદલો',
     nameRequired: 'તમારું નામ લખો.',
     phoneInvalid: '10 અંકનો મોબાઇલ નંબર નાખો.',
