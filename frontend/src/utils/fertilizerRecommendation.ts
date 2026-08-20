@@ -12,6 +12,7 @@ export function buildFertilizerRecommendation(
   cropId: string,
   growthStage: CropGrowthStage,
 ): FertilizerRecommendation {
+  // Fallback only — Fertilizer Advice uses POST /fertilizer/recommend (prediction /advisory).
   return getMockFertilizerRecommendation(cropId, growthStage);
 }
 
@@ -37,15 +38,46 @@ export function nutrientLevelLabel(level: NutrientNeedLevel): string {
 
 export function inferCropIdFromPlanText(text: string): string | null {
   const haystack = text.toLowerCase();
-  const crops = ['sugarcane', 'groundnut', 'mustard', 'cotton', 'maize', 'wheat', 'rice'];
+  const crops = [
+    'sugarcane',
+    'ground nuts',
+    'ground-nuts',
+    'oil seeds',
+    'oil-seeds',
+    'millets',
+    'tobacco',
+    'barley',
+    'pulses',
+    'cotton',
+    'maize',
+    'wheat',
+  ];
   const found = crops.find((crop) => haystack.includes(crop));
-  return found ?? null;
+  if (!found) {
+    return null;
+  }
+  if (found === 'ground nuts' || found === 'ground-nuts') {
+    return 'ground-nuts';
+  }
+  if (found === 'oil seeds' || found === 'oil-seeds') {
+    return 'oil-seeds';
+  }
+  return found;
 }
 
-export function formatCultivatedArea(area: number, unit: 'acre' | 'hectare'): string {
-  const rounded = Number.isInteger(area) ? String(area) : String(area);
-  if (unit === 'hectare') {
-    return `${rounded} ${area === 1 ? 'hectare' : 'hectares'}`;
+export function formatPlantCount(count: number): string {
+  const rounded = Number.isInteger(count) ? String(count) : String(count);
+  return `${rounded} ${count === 1 ? 'plant' : 'plants'}`;
+}
+
+export function parsePositiveInteger(text: string): number | null {
+  const cleaned = text.replace(/,/g, '').trim();
+  if (!cleaned) {
+    return null;
   }
-  return `${rounded} ${area === 1 ? 'acre' : 'acres'}`;
+  const value = Number(cleaned);
+  if (!Number.isFinite(value) || value <= 0 || !Number.isInteger(value)) {
+    return null;
+  }
+  return value;
 }

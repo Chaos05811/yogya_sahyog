@@ -108,6 +108,7 @@ async function loadFarmContext(uuid) {
     year: new Date().getFullYear(),
     latitude: coord?.latitude,
     longitude: coord?.longitude,
+    locationSource: 'saved',
   };
 
   if (weather) {
@@ -125,6 +126,71 @@ async function loadFarmContext(uuid) {
   return fields;
 }
 
+/**
+ * One-time location context for Fertilizer Advice only.
+ * Geocodes + weather from the given coords and NEVER writes to the yogya user.
+ */
+async function loadFarmContextFromCoords({ latitude, longitude, acres } = {}) {
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    throw new Error('A map location is required for this fertilizer advice.');
+  }
+
+  let state = '';
+  let district = '';
+  let town = '';
+  try {
+    const place = await lookupPlace(lat, lon);
+    state = asText(place.state);
+    district = asText(place.district);
+    town = asText(place.city);
+  } catch (error) {
+    devError('farm', 'session geocode failed', error);
+  }
+
+  let weather = null;
+  try {
+    weather = await getFieldWeather(lat, lon);
+  } catch (error) {
+    devError('farm', 'session weather failed', error);
+  }
+
+  const acresValue = Number(acres);
+  const fields = {
+    state: state || undefined,
+    district: district || undefined,
+    town: town || district || undefined,
+    acres: Number.isFinite(acresValue) && acresValue > 0 ? acresValue : undefined,
+    season: currentSeason(),
+    year: new Date().getFullYear(),
+    latitude: lat,
+    longitude: lon,
+    locationSource: 'session',
+  };
+
+  if (weather) {
+    fields.temp = weather.c_temp;
+    fields.humidity = weather.c_humidity;
+    fields.rain = rainMm(weather);
+  }
+
+  if (!fields.state || !fields.district) {
+    throw new Error(
+      'Could not resolve state/district for the mapped field. Try another spot or use your saved farm location.',
+    );
+  }
+  if (!Number.isFinite(Number(fields.temp)) || !Number.isFinite(Number(fields.humidity))) {
+    throw new Error('Could not load weather for the mapped field. Try again in a moment.');
+  }
+
+  devLog(
+    'farm',
+    `session context state=${fields.state} district=${fields.district} weather=${weather ? 'ok' : 'missing'}`,
+  );
+  return fields;
+}
+
 async function farmFields(uuid) {
   return loadFarmContext(uuid);
 }
@@ -133,6 +199,7 @@ module.exports = {
   currentSeason,
   rainMm,
   loadFarmContext,
+  loadFarmContextFromCoords,
   farmFields,
   persistResolvedPlace,
 };

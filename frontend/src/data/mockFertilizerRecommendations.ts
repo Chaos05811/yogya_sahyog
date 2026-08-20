@@ -13,6 +13,7 @@ import type {
   FertilizerRecommendation,
   NutrientNeed,
   OrganicAlternative,
+  RecommendedFertilizer,
   TimelineStep,
 } from '../types/fertilizer';
 
@@ -25,13 +26,16 @@ export const GROWTH_STAGE_OPTIONS: Array<{ id: CropGrowthStage; label: string }>
 ];
 
 const CROP_NAMES: Record<string, string> = {
-  rice: 'Rice',
-  wheat: 'Wheat',
+  barley: 'Barley',
   cotton: 'Cotton',
+  'ground-nuts': 'Ground Nuts',
   maize: 'Maize',
-  groundnut: 'Groundnut',
-  mustard: 'Mustard',
+  millets: 'Millets',
+  'oil-seeds': 'Oil seeds',
+  pulses: 'Pulses',
   sugarcane: 'Sugarcane',
+  tobacco: 'Tobacco',
+  wheat: 'Wheat',
 };
 
 function nutrients(
@@ -201,11 +205,11 @@ const STAGE_NPK: Record<CropGrowthStage, { n: NutrientNeed['level']; p: Nutrient
   };
 
 const CROP_STAGE_SUMMARY: Record<string, Partial<Record<CropGrowthStage, string>>> = {
-  rice: {
+  millets: {
     vegetative:
-      'Your crop may currently need greater nitrogen support, while phosphorus and potassium needs appear moderate.',
+      'Your millets crop may currently need greater nitrogen support, while phosphorus and potassium needs appear moderate.',
     flowering:
-      'Rice may now need more phosphorus for panicle support, while nitrogen should stay moderate and potassium remains helpful.',
+      'Millets may now need more phosphorus for panicle support, while nitrogen should stay moderate and potassium remains helpful.',
   },
   wheat: {
     vegetative:
@@ -221,9 +225,13 @@ const CROP_STAGE_SUMMARY: Record<string, Partial<Record<CropGrowthStage, string>
     fruiting:
       'At this later stage, sugarcane may need more potassium for cane strength, with lower nitrogen demand.',
   },
-  groundnut: {
+  'ground-nuts': {
     flowering:
-      'Groundnut at flowering may need more phosphorus and calcium-related soil care, with moderate nitrogen and potassium.',
+      'Ground nuts at flowering may need more phosphorus and calcium-related soil care, with moderate nitrogen and potassium.',
+  },
+  'oil-seeds': {
+    flowering:
+      'Oil seeds at flowering may need more phosphorus and potassium, with moderate nitrogen support.',
   },
 };
 
@@ -247,10 +255,10 @@ function applyCropNutrientTweaks(
   if (cropId === 'sugarcane' && stage === 'vegetative') {
     return { n: 'high', p: 'moderate', k: 'high' };
   }
-  if (cropId === 'groundnut' && (stage === 'flowering' || stage === 'before-sowing')) {
+  if (cropId === 'ground-nuts' && (stage === 'flowering' || stage === 'before-sowing')) {
     return { n: 'low', p: 'high', k: 'moderate' };
   }
-  if (cropId === 'mustard' && stage === 'flowering') {
+  if (cropId === 'oil-seeds' && stage === 'flowering') {
     return { n: 'moderate', p: 'high', k: 'high' };
   }
   if (cropId === 'cotton' && stage === 'fruiting') {
@@ -275,8 +283,116 @@ export function getMockFertilizerRecommendation(
     growthStage,
     summary,
     nutrients: nutrients(levels.n, levels.p, levels.k),
+    fertilizer: fertilizerFor(cropId, levels),
     timeline: timelineFor(growthStage),
+    precautions: precautionsFor(cropName),
   };
+}
+
+function fertilizerFor(
+  cropId: string,
+  levels: { n: NutrientNeed['level']; p: NutrientNeed['level']; k: NutrientNeed['level'] },
+): RecommendedFertilizer {
+  const byCrop: Record<string, RecommendedFertilizer> = {
+    wheat: {
+      name: 'Complex fertilizer 14-35-14',
+      grade: '14-35-14',
+      dose: 'About 100–120 kg/acre as basal, then urea top dressing',
+      note: 'Matches wheat nutrient demand with strong phosphorus support.',
+    },
+    cotton: {
+      name: 'DAP + Urea + MOP',
+      grade: '18-46-0 + 46-0-0 + 0-0-60',
+      dose: 'Split nitrogen; apply potash before flowering',
+      note: 'Supports boll formation and crop strength.',
+    },
+    'ground-nuts': {
+      name: 'SSP / DAP based basal dose',
+      grade: 'High P',
+      dose: 'Phosphorus-rich basal at sowing; keep nitrogen low',
+      note: 'Ground nuts fix nitrogen; excess urea can reduce nodulation.',
+    },
+    maize: {
+      name: 'Complex fertilizer 12-32-16',
+      grade: '12-32-16',
+      dose: 'Basal at sowing, nitrogen top dressing in 2 splits',
+      note: 'Supports early rooting and vegetative growth.',
+    },
+    millets: {
+      name: 'Urea + DAP',
+      grade: '46-0-0 + 18-46-0',
+      dose: 'Light basal dose; top dress urea after establishment',
+      note: 'Millets need modest fertilizer compared with cereals like wheat.',
+    },
+    'oil-seeds': {
+      name: 'SSP + Urea + MOP',
+      grade: 'Balanced NPK',
+      dose: 'Basal phosphorus and potash; limited nitrogen',
+      note: 'Oilseeds respond well to phosphorus and sulphur-rich sources.',
+    },
+    pulses: {
+      name: 'DAP / SSP basal',
+      grade: 'High P, low N',
+      dose: 'Basal at sowing; avoid heavy urea',
+      note: 'Pulses fix nitrogen; phosphorus supports root nodulation.',
+    },
+    sugarcane: {
+      name: 'Complex fertilizer 14-35-14 + Urea',
+      grade: '14-35-14',
+      dose: 'Higher total dose; split nitrogen across crop life',
+      note: 'Sugarcane has high nutrient demand, especially nitrogen and potash.',
+    },
+    tobacco: {
+      name: 'NPK complex + potash',
+      grade: 'Balanced NPK',
+      dose: 'Follow local tobacco board / extension dose',
+      note: 'Quality leaf needs careful nitrogen control.',
+    },
+    barley: {
+      name: 'DAP + Urea',
+      grade: '18-46-0 + 46-0-0',
+      dose: 'Basal DAP; urea at tillering',
+      note: 'Similar to wheat, with slightly lower overall demand.',
+    },
+  };
+
+  if (byCrop[cropId]) {
+    return byCrop[cropId];
+  }
+
+  if (levels.p === 'high') {
+    return {
+      name: 'Complex fertilizer 14-35-14',
+      grade: '14-35-14',
+      dose: 'Apply as basal according to local guidance',
+      note: 'Chosen for higher phosphorus need.',
+    };
+  }
+  if (levels.n === 'high') {
+    return {
+      name: 'Urea with basal DAP',
+      grade: '46-0-0 + 18-46-0',
+      dose: 'Split urea; never place urea on seed',
+      note: 'Chosen for higher nitrogen need.',
+    };
+  }
+  return {
+    name: 'Balanced NPK complex',
+    grade: '10-26-26 / 12-32-16',
+    dose: 'Basal application as per local acre dose',
+    note: 'General balanced support for this crop.',
+  };
+}
+
+function precautionsFor(cropName: string): string[] {
+  return [
+    `Do not place urea or strong fertilizer directly on ${cropName.toLowerCase()} seed or young roots.`,
+    'Irrigate lightly after broadcasting fertilizer so nutrients reach the root zone.',
+    'Wear gloves and wash hands after handling fertilizer bags.',
+    'Avoid applying fertilizer before heavy rain that may wash nutrients away.',
+    'If leaves burn or wilt after application, stop further dosing and flush with irrigation if possible.',
+    'Confirm final quantity with a soil test or local agriculture officer before buying bulk stock.',
+  ];
 }
 
 export const ORGANIC_ALTERNATIVES: OrganicAlternative[] = [

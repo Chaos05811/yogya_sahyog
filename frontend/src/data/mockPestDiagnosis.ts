@@ -12,14 +12,16 @@ import type {
 } from '../types/pest';
 
 export const PEST_CROP_OPTIONS: Array<{ id: string; name: string }> = [
-  { id: 'rice', name: 'Rice' },
-  { id: 'wheat', name: 'Wheat' },
+  { id: 'barley', name: 'Barley' },
   { id: 'cotton', name: 'Cotton' },
+  { id: 'ground-nuts', name: 'Ground Nuts' },
   { id: 'maize', name: 'Maize' },
-  { id: 'groundnut', name: 'Groundnut' },
-  { id: 'mustard', name: 'Mustard' },
+  { id: 'millets', name: 'Millets' },
+  { id: 'oil-seeds', name: 'Oil seeds' },
+  { id: 'pulses', name: 'Pulses' },
   { id: 'sugarcane', name: 'Sugarcane' },
-  { id: 'other', name: 'Other' },
+  { id: 'tobacco', name: 'Tobacco' },
+  { id: 'wheat', name: 'Wheat' },
 ];
 
 export const SPREAD_OPTIONS: Array<{ id: SpreadLevel; label: string }> = [

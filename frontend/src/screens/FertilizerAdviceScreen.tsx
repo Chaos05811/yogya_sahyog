@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,35 +18,40 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CropPickerModal } from '../components/financial/CropPickerModal';
-import { PhotoSourceSheet } from '../components/PhotoCapture';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
-import { GROWTH_STAGE_OPTIONS } from '../data/mockFertilizerRecommendations';
+import {
+  farmPlaceLabel,
+  getFarmerProfile,
+} from '../services/farmerProfile';
+import { fetchFertilizerRecommendation } from '../services/fertilizer';
+import {
+  clearFertilizerSessionLocation,
+  fertilizerSessionAcres,
+  fertilizerSessionCenter,
+  fertilizerSessionLabel,
+  getFertilizerSessionLocation,
+} from '../services/fertilizerSessionLocation';
 import { getCurrentPlan } from '../services/plan';
-import { pickPhoto, type PhotoSource } from '../services/photoPicker';
 import { getCurrentUser } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
-import type { HomeStackParamList, LandUnit } from '../types';
-import type { CropGrowthStage, SoilTestOption, SoilTestValues } from '../types/fertilizer';
+import type { HomeStackParamList, RootStackParamList } from '../types';
+import type { FertilizerAreaSource } from '../types/fertilizer';
 import {
-  buildFertilizerRecommendation,
-  convertAreaToAcres,
   getCropName,
   inferCropIdFromPlanText,
-  parsePositiveDecimal,
+  parsePositiveInteger,
 } from '../utils/fertilizerRecommendation';
 
-type Props = NativeStackScreenProps<HomeStackParamList, 'FertilizerAdvice'>;
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<HomeStackParamList, 'FertilizerAdvice'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 
-const EMPTY_SOIL: SoilTestValues = {
-  nitrogenText: '',
-  phosphorusText: '',
-  potassiumText: '',
-  phText: '',
-};
+type SessionCoord = { latitude: number; longitude: number };
 
 export function FertilizerAdviceScreen({ navigation, route }: Props) {
   const colors = useColors();
@@ -52,98 +59,140 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
   const draft = route.params?.draft;
 
   const [cropId, setCropId] = useState(draft?.cropId ?? '');
-  const [areaText, setAreaText] = useState(draft?.areaText ?? '');
-  const [unit, setUnit] = useState<LandUnit>(draft?.unit ?? 'acre');
-  const [growthStage, setGrowthStage] = useState<CropGrowthStage | ''>(draft?.growthStage ?? '');
-  const [soilOption, setSoilOption] = useState<SoilTestOption | ''>(draft?.soilOption ?? '');
-  const [soilValues, setSoilValues] = useState<SoilTestValues>(draft?.soilValues ?? EMPTY_SOIL);
-  const [reportUri, setReportUri] = useState<string | null>(draft?.reportUri ?? null);
+  const [plantsText, setPlantsText] = useState(draft?.plantsText ?? '');
+  const [areaSource, setAreaSource] = useState<FertilizerAreaSource | ''>(draft?.areaSource ?? '');
+  const [areaLabel, setAreaLabel] = useState(draft?.areaLabel ?? '');
+  const [sessionCoordinate, setSessionCoordinate] = useState<SessionCoord | null>(
+    draft?.sessionCoordinate ?? null,
+  );
+  const [sessionAcres, setSessionAcres] = useState<number | null>(draft?.sessionAcres ?? null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [sourceOpen, setSourceOpen] = useState(false);
-  const [farmLine, setFarmLine] = useState('Greenfield Farm • Ahmedabad');
-  const [soilLine, setSoilLine] = useState<string | null>('Loamy soil');
+  const [farmLine, setFarmLine] = useState('Your farm');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const next = route.params?.draft;
-    if (!next) {
-      return;
-    }
-    setCropId(next.cropId);
-    setAreaText(next.areaText);
-    setUnit(next.unit);
-    setGrowthStage(next.growthStage);
-    setSoilOption(next.soilOption);
-    setSoilValues(next.soilValues);
-    setReportUri(next.reportUri);
-  }, [route.params?.draft]);
+  const refreshSavedPlace = useCallback(async () => {
+    const [user, profile] = await Promise.all([getCurrentUser(), getFarmerProfile()]);
+    const place =
+      farmPlaceLabel(profile) ||
+      user?.placeName?.trim() ||
+      [user?.city, user?.district, user?.state].filter(Boolean).join(', ') ||
+      '';
+    setFarmLine(place ? `Farm • ${place}` : 'Your farm');
+    return place;
+  }, []);
 
-  useEffect(() => {
-    let active = true;
-    async function loadContext() {
-      const [user, plan] = await Promise.all([getCurrentUser(), getCurrentPlan()]);
-      if (!active) {
-        return;
-      }
-      const place = user?.placeName?.trim() || 'Ahmedabad';
-      setFarmLine(`Greenfield Farm • ${place}`);
-      setSoilLine('Loamy soil');
-      if (!route.params?.draft) {
-        const inferred = plan
-          ? inferCropIdFromPlanText(`${plan.title} ${plan.description}`)
-          : null;
-        if (inferred) {
-          setCropId((current) => current || inferred);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      async function load() {
+        const [plan, place] = await Promise.all([getCurrentPlan(), refreshSavedPlace()]);
+        if (!active) {
+          return;
+        }
+        if (!route.params?.draft) {
+          const inferred = plan
+            ? inferCropIdFromPlanText(`${plan.title} ${plan.description}`)
+            : null;
+          if (inferred) {
+            setCropId((current) => current || inferred);
+          }
+        }
+
+        // One-time map selection — never written to profile.
+        const session = getFertilizerSessionLocation();
+        if (session) {
+          const center = fertilizerSessionCenter(session);
+          const acres = fertilizerSessionAcres(session);
+          setAreaSource('map');
+          setAreaLabel(fertilizerSessionLabel(session));
+          setSessionCoordinate(center);
+          setSessionAcres(acres);
+          clearFertilizerSessionLocation();
         }
       }
-    }
-    void loadContext();
-    return () => {
-      active = false;
-    };
-  }, [route.params?.draft]);
+      void load();
+      return () => {
+        active = false;
+      };
+    }, [refreshSavedPlace, route.params?.draft]),
+  );
 
-  const areaValue = parsePositiveDecimal(areaText);
-  const formValid = Boolean(cropId && areaValue && unit && growthStage && soilOption);
+  const plantCount = parsePositiveInteger(plantsText);
+  const formValid =
+    Boolean(cropId && plantCount && areaSource && areaLabel) &&
+    (areaSource !== 'map' || Boolean(sessionCoordinate)) &&
+    !submitting;
 
-  function updateSoil(field: keyof SoilTestValues, value: string) {
-    setSoilValues((current) => ({ ...current, [field]: value }));
-  }
-
-  async function captureReport(source: PhotoSource) {
-    setSourceOpen(false);
-    const result = await pickPhoto(source);
-    if (result.ok) {
-      setReportUri(result.uri);
-      return;
-    }
-    if (result.reason === 'denied') {
+  async function selectSavedLocation() {
+    const place = await refreshSavedPlace();
+    if (!place) {
       Alert.alert(
-        source === 'camera' ? 'Camera needed' : 'Gallery needed',
-        'Allow access so you can attach one soil-test report image.',
+        'No farm location yet',
+        'Save your farm first, or choose Draw on map to mark your field for this advice only.',
       );
-    }
-  }
-
-  function submit() {
-    if (!cropId || !areaValue || !growthStage || !soilOption) {
       return;
     }
-    const recommendation = buildFertilizerRecommendation(cropId, growthStage);
-    navigation.navigate('FertilizerRecommendation', {
-      draft: {
+    setAreaSource('saved');
+    setAreaLabel(place);
+    setSessionCoordinate(null);
+    setSessionAcres(null);
+    setError(null);
+  }
+
+  function openMapDrawing() {
+    setError(null);
+    navigation.navigate('Location', { from: 'fertilizer' });
+  }
+
+  async function submit() {
+    if (!cropId || !plantCount || !areaSource || !areaLabel) {
+      return;
+    }
+    if (areaSource === 'map' && !sessionCoordinate) {
+      Alert.alert('Map location needed', 'Draw your field on the map, then tap OK.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const result = await fetchFertilizerRecommendation({
         cropId,
-        areaText,
-        unit,
-        growthStage,
-        soilOption,
-        soilValues,
-        reportUri,
-      },
-      recommendation,
-      areaInput: areaValue,
-      areaAcres: convertAreaToAcres(areaValue, unit),
-      unit,
-    });
+        cropName: getCropName(cropId),
+        plantCount,
+        locationSource: areaSource === 'map' ? 'session' : 'saved',
+        latitude: areaSource === 'map' ? sessionCoordinate?.latitude : undefined,
+        longitude: areaSource === 'map' ? sessionCoordinate?.longitude : undefined,
+        acres: areaSource === 'map' ? sessionAcres ?? undefined : undefined,
+      });
+
+      const label = result.placeLabel
+        ? areaSource === 'map'
+          ? `${result.placeLabel} (this advice only)`
+          : result.placeLabel
+        : areaLabel;
+
+      navigation.navigate('FertilizerRecommendation', {
+        draft: {
+          cropId,
+          plantsText,
+          areaSource,
+          areaLabel: label,
+          sessionCoordinate: areaSource === 'map' ? sessionCoordinate : null,
+          sessionAcres: areaSource === 'map' ? sessionAcres : null,
+        },
+        recommendation: result.recommendation,
+        plantCount,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Could not get fertilizer advice. Try again.';
+      setError(message);
+      Alert.alert('Fertilizer advice', message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -161,14 +210,13 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
         >
           <QuickHelpPageHeader
             title="Fertilizer Advice"
-            subtitle="Get crop and soil-based nutrient guidance."
+            subtitle="Get crop and area-based nutrient guidance."
             icon={<Ionicons name="leaf-outline" size={22} color={colors.primary} />}
             onBack={() => navigation.goBack()}
           />
 
           <View style={styles.form}>
             <Text style={styles.context}>{farmLine}</Text>
-            {soilLine ? <Text style={styles.soilContext}>{soilLine}</Text> : null}
 
             <View style={styles.questionBlock}>
               <Text style={styles.number}>1</Text>
@@ -191,172 +239,105 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
             <View style={styles.questionBlock}>
               <Text style={styles.number}>2</Text>
               <View style={styles.questionBody}>
-                <Text style={styles.label}>How much land is being cultivated?</Text>
-                <View style={styles.areaRow}>
-                  <TextInput
-                    value={areaText}
-                    onChangeText={setAreaText}
-                    keyboardType="decimal-pad"
-                    placeholder="0.0"
-                    placeholderTextColor={colors.textMuted}
-                    accessibilityLabel="Enter cultivated area"
-                    style={styles.areaInput}
-                  />
-                  <View accessibilityLabel="Select land unit" style={styles.unitToggle}>
-                    {(['acre', 'hectare'] as const).map((option) => {
-                      const selected = unit === option;
-                      return (
-                        <Pressable
-                          key={option}
-                          accessibilityRole="button"
-                          accessibilityLabel={option === 'acre' ? 'Acre' : 'Hectare'}
-                          accessibilityState={{ selected }}
-                          onPress={() => setUnit(option)}
-                          style={[styles.unitChip, selected && styles.unitChipSelected]}
-                        >
-                          <Text style={[styles.unitText, selected && styles.unitTextSelected]}>
-                            {option === 'acre' ? 'Acre' : 'Hectare'}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.questionBlock}>
-              <Text style={styles.number}>3</Text>
-              <View style={styles.questionBody}>
-                <Text style={styles.label}>What is the crop’s current stage?</Text>
-                <View accessibilityLabel="Select crop growth stage">
-                  {GROWTH_STAGE_OPTIONS.map((option) => {
-                    const selected = growthStage === option.id;
-                    return (
-                      <Pressable
-                        key={option.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        onPress={() => setGrowthStage(option.id)}
-                        style={[styles.stageRow, selected && styles.stageRowSelected]}
-                      >
-                        <Text style={[styles.stageText, selected && styles.stageTextSelected]}>
-                          {option.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                <Text style={styles.label}>How many plants are you growing?</Text>
+                <TextInput
+                  value={plantsText}
+                  onChangeText={(text) => setPlantsText(text.replace(/[^\d]/g, ''))}
+                  keyboardType="number-pad"
+                  placeholder="e.g. 500"
+                  placeholderTextColor={colors.textMuted}
+                  accessibilityLabel="Enter number of plants"
+                  style={styles.plantsInput}
+                />
+                <Text style={styles.helper}>Enter the total number of plants in the field.</Text>
               </View>
             </View>
 
             <View style={styles.questionLast}>
-              <Text style={styles.number}>4</Text>
+              <Text style={styles.number}>3</Text>
               <View style={styles.questionBody}>
-                <Text style={styles.label}>Do you have a soil-test report?</Text>
-                <View accessibilityLabel="Choose soil-test option">
-                  {(
-                    [
-                      { id: 'enter', label: 'Yes, enter values' },
-                      { id: 'upload', label: 'Upload report' },
-                      { id: 'none', label: 'No, continue with basic guidance' },
-                    ] as const
-                  ).map((option) => {
-                    const selected = soilOption === option.id;
-                    return (
-                      <Pressable
-                        key={option.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        onPress={() => setSoilOption(option.id)}
-                        style={[styles.stageRow, selected && styles.stageRowSelected]}
+                <Text style={styles.label}>Which area are you looking for?</Text>
+                <View accessibilityLabel="Choose farm area">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: areaSource === 'saved' }}
+                    onPress={() => {
+                      void selectSavedLocation();
+                    }}
+                    style={[styles.optionRow, areaSource === 'saved' && styles.optionRowSelected]}
+                  >
+                    <Ionicons
+                      name="locate-outline"
+                      size={20}
+                      color={areaSource === 'saved' ? colors.primary : colors.text}
+                    />
+                    <View style={styles.optionCopy}>
+                      <Text
+                        style={[
+                          styles.optionTitle,
+                          areaSource === 'saved' && styles.optionTitleSelected,
+                        ]}
                       >
-                        <Text style={[styles.stageText, selected && styles.stageTextSelected]}>
-                          {option.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                        Use my current location
+                      </Text>
+                      <Text style={styles.optionSub}>
+                        Use the farm location already saved on your profile
+                      </Text>
+                    </View>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: areaSource === 'map' }}
+                    onPress={openMapDrawing}
+                    style={[styles.optionRow, areaSource === 'map' && styles.optionRowSelected]}
+                  >
+                    <Ionicons
+                      name="map-outline"
+                      size={20}
+                      color={areaSource === 'map' ? colors.primary : colors.text}
+                    />
+                    <View style={styles.optionCopy}>
+                      <Text
+                        style={[
+                          styles.optionTitle,
+                          areaSource === 'map' && styles.optionTitleSelected,
+                        ]}
+                      >
+                        Draw on map
+                      </Text>
+                      <Text style={styles.optionSub}>
+                        One-time field for this advice — does not change your saved farm
+                      </Text>
+                    </View>
+                  </Pressable>
                 </View>
 
-                {soilOption === 'enter' ? (
-                  <View style={styles.soilFields}>
-                    <Text style={styles.helper}>Optional values from your report</Text>
-                    <SoilField
-                      label="Nitrogen (kg/ha)"
-                      value={soilValues.nitrogenText}
-                      onChange={(text) => updateSoil('nitrogenText', text)}
-                    />
-                    <SoilField
-                      label="Phosphorus (kg/ha)"
-                      value={soilValues.phosphorusText}
-                      onChange={(text) => updateSoil('phosphorusText', text)}
-                    />
-                    <SoilField
-                      label="Potassium (kg/ha)"
-                      value={soilValues.potassiumText}
-                      onChange={(text) => updateSoil('potassiumText', text)}
-                    />
-                    <SoilField
-                      label="Soil pH"
-                      value={soilValues.phText}
-                      onChange={(text) => updateSoil('phText', text)}
-                    />
-                  </View>
-                ) : null}
-
-                {soilOption === 'upload' ? (
-                  <View style={styles.uploadBlock}>
-                    {reportUri ? (
-                      <>
-                        <Image source={{ uri: reportUri }} style={styles.preview} />
-                        <View style={styles.uploadActions}>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Upload soil-test report"
-                            onPress={() => setSourceOpen(true)}
-                            style={styles.linkBtn}
-                          >
-                            <Text style={styles.linkText}>Replace</Text>
-                          </Pressable>
-                          <Pressable
-                            accessibilityRole="button"
-                            onPress={() => setReportUri(null)}
-                            style={styles.linkBtn}
-                          >
-                            <Text style={styles.linkText}>Remove</Text>
-                          </Pressable>
-                        </View>
-                      </>
-                    ) : (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Upload soil-test report"
-                        onPress={() => setSourceOpen(true)}
-                        style={styles.uploadBtn}
-                      >
-                        <Text style={styles.uploadBtnText}>Choose one image</Text>
-                      </Pressable>
-                    )}
-                    <Text style={styles.helper}>The image is stored only on this device for this flow.</Text>
-                  </View>
-                ) : null}
-
-                {soilOption === 'none' ? (
-                  <Text style={styles.notice}>
-                    Without a soil test, the recommendation will use general crop-stage guidance.
-                  </Text>
-                ) : null}
+                {areaLabel ? (
+                  <Text style={styles.selectedArea}>Selected area: {areaLabel}</Text>
+                ) : (
+                  <Text style={styles.helper}>Choose how you want to set the farm area.</Text>
+                )}
               </View>
             </View>
 
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
             <View style={styles.submitWrap}>
               <PrimaryButton
-                label="Get Fertilizer Advice"
+                label={submitting ? 'Getting advice…' : 'Get Fertilizer Advice'}
                 accessibilityLabel="Get fertilizer advice"
                 disabled={!formValid}
-                onPress={submit}
+                onPress={() => {
+                  void submit();
+                }}
               />
+              {submitting ? (
+                <View style={styles.loadingRow}>
+                  <ActivityIndicator color={colors.primary} />
+                  <Text style={styles.loadingText}>Running fertilizer model…</Text>
+                </View>
+              ) : null}
             </View>
           </View>
         </ScrollView>
@@ -368,50 +349,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
         onClose={() => setPickerOpen(false)}
         onSelect={setCropId}
       />
-      <PhotoSourceSheet
-        visible={sourceOpen}
-        copy={{
-          camera: 'Camera',
-          gallery: 'Gallery',
-          cancel: 'Cancel',
-          photoSourceTitle: 'Add a report image',
-          photoSourceLede: 'Take a picture or choose one from gallery.',
-          retake: 'Retake',
-          ok: 'OK',
-          back: 'Back',
-        }}
-        onClose={() => setSourceOpen(false)}
-        onPick={(source) => {
-          void captureReport(source);
-        }}
-      />
     </SafeAreaView>
-  );
-}
-
-function SoilField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (text: string) => void;
-}) {
-  const colors = useColors();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.soilField}>
-      <Text style={styles.soilLabel}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        keyboardType="decimal-pad"
-        placeholder="—"
-        placeholderTextColor={colors.textMuted}
-        style={styles.areaInput}
-      />
-    </View>
   );
 }
 
@@ -435,17 +373,10 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 20,
     },
     context: {
+      marginBottom: 20,
       fontFamily: fonts.semibold,
       fontSize: 14,
       color: colors.text,
-      textAlign: 'center',
-    },
-    soilContext: {
-      marginTop: 2,
-      marginBottom: 20,
-      fontFamily: fonts.body,
-      fontSize: 13,
-      color: colors.textMuted,
       textAlign: 'center',
     },
     questionBlock: {
@@ -492,12 +423,7 @@ const makeStyles = (colors: ThemeColors) =>
     placeholder: {
       color: colors.textMuted,
     },
-    areaRow: {
-      flexDirection: 'row',
-      gap: 8,
-    },
-    areaInput: {
-      flex: 1,
+    plantsInput: {
       minHeight: 52,
       borderWidth: 1,
       borderColor: colors.border,
@@ -508,54 +434,41 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.text,
       backgroundColor: colors.inputBg,
     },
-    unitToggle: {
-      flexDirection: 'row',
-      backgroundColor: colors.chipBg,
-      borderRadius: 16,
-      padding: 4,
-    },
-    unitChip: {
-      minHeight: 44,
-      minWidth: 72,
-      paddingHorizontal: 10,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    unitChipSelected: {
-      backgroundColor: colors.paleSage,
-    },
-    unitText: {
-      fontFamily: fonts.medium,
-      fontSize: 13,
-      color: colors.textMuted,
-    },
-    unitTextSelected: {
-      color: colors.primary,
-      fontFamily: fonts.semibold,
-    },
-    stageRow: {
-      minHeight: 48,
+    optionRow: {
+      minHeight: 64,
       borderRadius: 14,
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: 12,
-      justifyContent: 'center',
+      paddingVertical: 10,
       marginBottom: 8,
       backgroundColor: colors.inputBg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
     },
-    stageRowSelected: {
+    optionRowSelected: {
       backgroundColor: colors.paleSage,
       borderColor: colors.primary,
     },
-    stageText: {
+    optionCopy: {
+      flex: 1,
+      gap: 2,
+    },
+    optionTitle: {
       fontFamily: fonts.medium,
       fontSize: 15,
       color: colors.text,
     },
-    stageTextSelected: {
+    optionTitleSelected: {
       color: colors.primary,
       fontFamily: fonts.semibold,
+    },
+    optionSub: {
+      fontFamily: fonts.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textMuted,
     },
     helper: {
       marginTop: 8,
@@ -563,66 +476,36 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 13,
       color: colors.textMuted,
     },
-    notice: {
+    selectedArea: {
       marginTop: 10,
-      fontFamily: fonts.body,
-      fontSize: 13,
-      lineHeight: 19,
-      color: colors.textMuted,
-    },
-    soilFields: {
-      marginTop: 8,
-      gap: 10,
-    },
-    soilField: {
-      gap: 6,
-    },
-    soilLabel: {
       fontFamily: fonts.medium,
       fontSize: 13,
+      lineHeight: 19,
       color: colors.primary,
     },
-    uploadBlock: {
-      marginTop: 10,
-    },
-    preview: {
-      width: '100%',
-      height: 140,
-      borderRadius: 14,
-      backgroundColor: colors.paleSage,
-    },
-    uploadActions: {
-      flexDirection: 'row',
-      gap: 16,
-      marginTop: 8,
-    },
-    linkBtn: {
-      minHeight: 44,
-      justifyContent: 'center',
-    },
-    linkText: {
-      fontFamily: fonts.semibold,
-      fontSize: 15,
-      color: colors.primary,
-    },
-    uploadBtn: {
-      minHeight: 52,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: colors.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.paleSage,
-    },
-    uploadBtnText: {
-      fontFamily: fonts.semibold,
-      fontSize: 15,
-      color: colors.primary,
+    errorText: {
+      marginTop: 16,
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: '#8B3A2A',
     },
     submitWrap: {
       width: '100%',
       minHeight: 54,
       marginTop: 22,
       marginBottom: 8,
+    },
+    loadingRow: {
+      marginTop: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    loadingText: {
+      fontFamily: fonts.body,
+      fontSize: 13,
+      color: colors.textMuted,
     },
   });

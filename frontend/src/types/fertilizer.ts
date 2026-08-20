@@ -1,5 +1,3 @@
-import type { LandUnit } from './financial';
-
 export type CropGrowthStage =
   | 'before-sowing'
   | 'germination'
@@ -7,7 +5,7 @@ export type CropGrowthStage =
   | 'flowering'
   | 'fruiting';
 
-export type SoilTestOption = 'enter' | 'upload' | 'none';
+export type FertilizerAreaSource = 'saved' | 'map';
 
 export type NutrientNeedLevel = 'low' | 'moderate' | 'high';
 
@@ -38,36 +36,36 @@ export type OrganicAlternative = {
   icon: 'leaf-outline' | 'nutrition-outline' | 'flower-outline' | 'water-outline';
 };
 
+export type RecommendedFertilizer = {
+  name: string;
+  grade: string;
+  dose: string;
+  note: string;
+};
+
 export type FertilizerRecommendation = {
   cropId: string;
   cropName: string;
   growthStage: CropGrowthStage;
   summary: string;
   nutrients: NutrientNeed[];
+  fertilizer: RecommendedFertilizer;
   timeline: TimelineStep[];
-};
-
-export type SoilTestValues = {
-  nitrogenText: string;
-  phosphorusText: string;
-  potassiumText: string;
-  phText: string;
+  precautions: string[];
 };
 
 export type FertilizerAdviceDraft = {
   cropId: string;
-  areaText: string;
-  unit: LandUnit;
-  growthStage: CropGrowthStage | '';
-  soilOption: SoilTestOption | '';
-  soilValues: SoilTestValues;
-  reportUri: string | null;
+  plantsText: string;
+  areaSource: FertilizerAreaSource | '';
+  areaLabel: string;
+  /** One-time map coords for this advice only — never the saved farm location. */
+  sessionCoordinate?: { latitude: number; longitude: number } | null;
+  sessionAcres?: number | null;
 };
 
 export type FertilizerRecommendationParams = {
   draft: FertilizerAdviceDraft;
   recommendation: FertilizerRecommendation;
-  areaInput: number;
-  areaAcres: number;
-  unit: LandUnit;
+  plantCount: number;
 };

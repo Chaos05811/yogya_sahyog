@@ -113,7 +113,7 @@ export type RootStackParamList = {
   Login: { languageId?: string };
   SignUp: { languageId?: string };
   ForgotPassword: { languageId?: string };
-  Location: { from?: 'profile' } | undefined;
+  Location: { from?: 'profile' | 'fertilizer' } | undefined;
   Main: undefined;
   Home: undefined;
   Profile: undefined;

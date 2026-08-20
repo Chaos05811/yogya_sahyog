@@ -17,13 +17,16 @@ import { fonts } from '../../theme/typography';
 import { spacing } from '../../theme/spacing';
 
 const CROP_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  rice: 'nutrition-outline',
-  wheat: 'leaf-outline',
+  barley: 'nutrition-outline',
   cotton: 'flower-outline',
+  'ground-nuts': 'ellipse-outline',
   maize: 'sunny-outline',
-  groundnut: 'ellipse-outline',
-  mustard: 'sparkles-outline',
+  millets: 'leaf-outline',
+  'oil-seeds': 'sparkles-outline',
+  pulses: 'nutrition-outline',
   sugarcane: 'rose-outline',
+  tobacco: 'flame-outline',
+  wheat: 'leaf-outline',
 };
 
 type CropPickerModalProps = {

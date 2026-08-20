@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HorizontalNutrientJourney } from '../components/fertilizer/HorizontalNutrientJourney';
+import { ApplicationTimeline } from '../components/fertilizer/ApplicationTimeline';
 import { OrganicOptionsSheet } from '../components/fertilizer/OrganicOptionsSheet';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
@@ -14,38 +15,20 @@ import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
 import type { HomeStackParamList } from '../types';
-import type { NutrientNeed, NutrientNeedLevel } from '../types/fertilizer';
-import {
-  formatCultivatedArea,
-  getGrowthStageLabel,
-  nutrientLevelLabel,
-} from '../utils/fertilizerRecommendation';
+import { formatPlantCount, nutrientLevelLabel } from '../utils/fertilizerRecommendation';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'FertilizerRecommendation'>;
-
-const LEVEL_RANK: Record<NutrientNeedLevel, number> = {
-  low: 1,
-  moderate: 2,
-  high: 3,
-};
-
-function highestNeed(nutrients: NutrientNeed[]): NutrientNeed {
-  return nutrients.reduce((best, item) =>
-    LEVEL_RANK[item.level] > LEVEL_RANK[best.level] ? item : best,
-  );
-}
 
 export function FertilizerRecommendationScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const { width } = useWindowDimensions();
   const padH = width < 360 ? 16 : 20;
-  const { draft, recommendation, areaInput, unit } = route.params;
+  const { draft, recommendation, plantCount } = route.params;
   const [saved, setSaved] = useState(false);
   const [whyOpen, setWhyOpen] = useState(false);
   const [organicOpen, setOrganicOpen] = useState(false);
-  const stageLabel = getGrowthStageLabel(recommendation.growthStage);
-  const focus = highestNeed(recommendation.nutrients);
+  const fertilizer = recommendation.fertilizer;
   const nutrientColors = {
     N: colors.primary,
     P: colors.saffron,
@@ -53,7 +36,7 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
   } as const;
 
   async function addToPlan() {
-    const note = `Preliminary nutrient plan for ${recommendation.cropName} (${stageLabel}): ${recommendation.summary}`;
+    const note = `Preliminary nutrient plan for ${recommendation.cropName} (${formatPlantCount(plantCount)}): ${fertilizer.name} (${fertilizer.grade}). ${recommendation.summary}`;
     const current = await getCurrentPlan();
     if (current) {
       await saveCurrentPlan({
@@ -81,35 +64,26 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
       >
         <QuickHelpPageHeader
           title="Your Nutrient Plan"
-          subtitle={`${recommendation.cropName} • ${stageLabel} • ${formatCultivatedArea(areaInput, unit)}`}
+          subtitle={`${recommendation.cropName} • ${formatPlantCount(plantCount)}`}
           icon={<Ionicons name="flask-outline" size={22} color={colors.primary} />}
           onBack={() => navigation.goBack()}
         />
 
         <View style={[styles.body, { paddingHorizontal: padH }]}>
           <View style={styles.statusPill}>
-            <Text style={styles.statusText}>Preliminary guidance</Text>
+            <Text style={styles.statusText}>Model-based guidance</Text>
           </View>
 
-          <View style={styles.mainNeed}>
-            <View style={styles.mainIcon}>
-              <Ionicons name="leaf" size={20} color={colors.primary} />
-            </View>
-            <View style={styles.mainCopy}>
-              <Text style={styles.mainKicker}>Main need</Text>
-              <Text style={styles.mainTitle}>Focus on {focus.name.toLowerCase()}</Text>
-              <Text style={styles.mainSupport}>
-                Your {recommendation.cropName.toLowerCase()} may need greater{' '}
-                {focus.name.toLowerCase()} support during {stageLabel.toLowerCase()}.
-              </Text>
-              <Text style={styles.mainHint}>
-                Confirm the correct quantity using your soil report or local agricultural guidance.
-              </Text>
-            </View>
-          </View>
+          {draft.areaLabel ? (
+            <Text style={styles.areaHint}>
+              {draft.areaSource === 'map'
+                ? `Using one-time map location · ${draft.areaLabel}`
+                : `Using saved farm · ${draft.areaLabel}`}
+            </Text>
+          ) : null}
 
-          <View style={styles.npkSection}>
-            <Text style={styles.sectionTitle}>Your crop’s nutrient needs</Text>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Crop nutrient needs</Text>
             <View style={styles.npkRow}>
               {recommendation.nutrients.map((nutrient) => (
                 <View
@@ -149,9 +123,43 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
             ) : null}
           </View>
 
-          <View style={styles.journeySection}>
-            <Text style={styles.sectionTitle}>When to apply nutrients</Text>
-            <HorizontalNutrientJourney growthStage={recommendation.growthStage} />
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recommended fertilizer</Text>
+            <View style={styles.fertilizerCard}>
+              <View style={styles.fertilizerIcon}>
+                <Ionicons name="beaker-outline" size={22} color={colors.primary} />
+              </View>
+              <View style={styles.fertilizerCopy}>
+                <Text style={styles.fertilizerName}>{fertilizer.name}</Text>
+                <Text style={styles.fertilizerGrade}>Grade: {fertilizer.grade}</Text>
+                <Text style={styles.fertilizerDose}>{fertilizer.dose}</Text>
+                <Text style={styles.fertilizerNote}>{fertilizer.note}</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>When to apply</Text>
+            {recommendation.timeline?.length ? (
+              <ApplicationTimeline steps={recommendation.timeline} />
+            ) : (
+              <HorizontalNutrientJourney growthStage={recommendation.growthStage} />
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>What to do now</Text>
+            <Text style={styles.sectionSupport}>Precautionary measures before and after applying fertilizer.</Text>
+            <View style={styles.precautionList}>
+              {recommendation.precautions.map((item, index) => (
+                <View key={`${index}-${item.slice(0, 24)}`} style={styles.precautionRow}>
+                  <View style={styles.precautionBullet}>
+                    <Text style={styles.precautionIndex}>{index + 1}</Text>
+                  </View>
+                  <Text style={styles.precautionText}>{item}</Text>
+                </View>
+              ))}
+            </View>
           </View>
 
           <Pressable
@@ -215,7 +223,7 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
               onPress={() =>
                 goToAskAI({
                   intent: 'chat',
-                  prompt: `Please explain the fertilizer advice for ${recommendation.cropName} during ${stageLabel}.`,
+                  prompt: `Please explain the fertilizer advice for my ${recommendation.cropName} crop with ${formatPlantCount(plantCount)}.`,
                 })
               }
               style={styles.textAction}
@@ -258,53 +266,15 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 12,
       color: colors.primary,
     },
-    mainNeed: {
-      flexDirection: 'row',
-      gap: 12,
-      backgroundColor: colors.paleSage,
-      borderRadius: 16,
-      padding: 14,
-    },
-    mainIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 12,
-      backgroundColor: colors.lightGreen,
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-    },
-    mainCopy: {
-      flex: 1,
-      minWidth: 0,
-    },
-    mainKicker: {
-      fontFamily: fonts.medium,
-      fontSize: 12,
-      color: colors.textMuted,
-    },
-    mainTitle: {
-      marginTop: 4,
-      fontFamily: fonts.bold,
-      fontSize: 18,
-      lineHeight: 24,
-      color: colors.primary,
-    },
-    mainSupport: {
-      marginTop: 8,
-      fontFamily: fonts.body,
-      fontSize: 14,
-      lineHeight: 20,
-      color: colors.text,
-    },
-    mainHint: {
-      marginTop: 8,
+    areaHint: {
+      marginBottom: 4,
       fontFamily: fonts.body,
       fontSize: 13,
       lineHeight: 18,
       color: colors.textMuted,
+      textAlign: 'center',
     },
-    npkSection: {
+    section: {
       marginTop: 28,
     },
     sectionTitle: {
@@ -313,6 +283,14 @@ const makeStyles = (colors: ThemeColors) =>
       lineHeight: 26,
       color: colors.primary,
       marginBottom: 18,
+    },
+    sectionSupport: {
+      marginTop: -10,
+      marginBottom: 14,
+      fontFamily: fonts.body,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.textMuted,
     },
     npkRow: {
       flexDirection: 'row',
@@ -374,8 +352,82 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.text,
       marginBottom: 4,
     },
-    journeySection: {
-      marginTop: 28,
+    fertilizerCard: {
+      flexDirection: 'row',
+      gap: 12,
+      backgroundColor: colors.paleSage,
+      borderRadius: 16,
+      padding: 14,
+    },
+    fertilizerIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      backgroundColor: colors.lightGreen,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+    },
+    fertilizerCopy: {
+      flex: 1,
+      minWidth: 0,
+    },
+    fertilizerName: {
+      fontFamily: fonts.bold,
+      fontSize: 17,
+      lineHeight: 23,
+      color: colors.primary,
+    },
+    fertilizerGrade: {
+      marginTop: 4,
+      fontFamily: fonts.semibold,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.text,
+    },
+    fertilizerDose: {
+      marginTop: 8,
+      fontFamily: fonts.body,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.text,
+    },
+    fertilizerNote: {
+      marginTop: 6,
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.textMuted,
+    },
+    precautionList: {
+      gap: 12,
+    },
+    precautionRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 10,
+    },
+    precautionBullet: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: colors.paleSage,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 1,
+      flexShrink: 0,
+    },
+    precautionIndex: {
+      fontFamily: fonts.semibold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+    precautionText: {
+      flex: 1,
+      fontFamily: fonts.body,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.text,
     },
     organicRow: {
       marginTop: 28,

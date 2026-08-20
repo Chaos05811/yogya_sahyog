@@ -19,6 +19,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { getLocationCopy } from '../i18n/location';
 import { saveLandSelectionRemote } from '../services/farmerProfile';
+import { setFertilizerSessionLocation } from '../services/fertilizerSessionLocation';
 import { resetToMain } from '../navigation';
 import { getLanguageId, saveCurrentUserLocation } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
@@ -82,10 +83,12 @@ function VertexDot({
 
 export function LocationSelectScreen({ navigation, route }: Props) {
   const fromProfile = route.params?.from === 'profile';
+  const fromFertilizer = route.params?.from === 'fertilizer';
+  const returnAfterSave = fromProfile || fromFertilizer;
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  const [step, setStep] = useState<'choose' | 'draw'>(fromProfile ? 'draw' : 'choose');
+  const [step, setStep] = useState<'choose' | 'draw'>(returnAfterSave ? 'draw' : 'choose');
   const [languageId, setLanguageId] = useState('en');
   const mapRef = useRef<MapView>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,6 +129,10 @@ export function LocationSelectScreen({ navigation, route }: Props) {
   }, [step]);
 
   async function persistSelection(payload: SavedLandSelection, completed = false) {
+    // Fertilizer map is one-time only — never overwrite the auth/profile farm location.
+    if (fromFertilizer) {
+      return;
+    }
     await saveCurrentUserLocation(payload, { completed });
   }
 
@@ -408,9 +415,14 @@ export function LocationSelectScreen({ navigation, route }: Props) {
     setIsSaving(true);
     try {
       const payload = payloadFrom(deviceLocationRef.current, landsRef.current);
+      if (fromFertilizer) {
+        setFertilizerSessionLocation(payload);
+        navigation.goBack();
+        return;
+      }
       await persistSelection(payload, true);
       await saveLandSelectionRemote(payload);
-      if (fromProfile) {
+      if (returnAfterSave) {
         navigation.goBack();
       } else {
         resetToMain();
@@ -442,9 +454,14 @@ export function LocationSelectScreen({ navigation, route }: Props) {
         totalAreaHectares: null,
         hasLandArea: false,
       };
+      if (fromFertilizer) {
+        setFertilizerSessionLocation(payload);
+        navigation.goBack();
+        return;
+      }
       await persistSelection(payload, true);
       await saveLandSelectionRemote(payload);
-      if (fromProfile) {
+      if (returnAfterSave) {
         navigation.goBack();
       } else {
         resetToMain();
@@ -565,7 +582,7 @@ export function LocationSelectScreen({ navigation, route }: Props) {
             accessibilityRole="button"
             accessibilityLabel={locCopy.back}
             onPress={() => {
-              if (fromProfile) {
+              if (returnAfterSave) {
                 navigation.goBack();
                 return;
               }

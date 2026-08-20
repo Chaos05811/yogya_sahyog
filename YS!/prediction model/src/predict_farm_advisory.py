@@ -239,6 +239,142 @@ def warnings_from_row(row: pd.Series, suitability_cat: str, reasons: str) -> lis
     return warns
 
 
+WARNING_PRECAUTIONS = {
+    "low_crop_suitability": (
+        "This crop may be a poor fit for the selected area — confirm with a local "
+        "agriculture officer before buying fertilizer in bulk."
+    ),
+    "groundwater_stressed": (
+        "Groundwater is stressed here — irrigate carefully after fertilizer so nutrients "
+        "are not wasted."
+    ),
+    "saline_soil": "Soil may be saline — prefer split doses and avoid heavy single applications.",
+    "rainfall_below_crop_need": (
+        "Rainfall looks short of crop need — irrigate lightly after applying fertilizer "
+        "so nutrients reach the root zone."
+    ),
+    "heat_stress_risk": (
+        "Heat stress risk — apply fertilizer in cooler hours and irrigate soon after broadcasting."
+    ),
+}
+
+
+def _gap_level(gap: float) -> str:
+    value = float(gap)
+    if value >= 40:
+        return "high"
+    if value >= 10:
+        return "moderate"
+    return "low"
+
+
+def build_quick_help(report: dict) -> dict:
+    """Shape advisory output for Fertilizer Advice Quick Help UI."""
+    fert = report.get("fertilizer") or {}
+    gaps = report.get("nutrient_gaps") or {}
+    place = (report.get("inputs") or {}).get("location") or {}
+    crop = str((report.get("inputs") or {}).get("crop") or "Crop")
+    grade = str(fert.get("name") or "Balanced NPK").strip()
+    n_kg = fert.get("n_kg_ha")
+    p_kg = fert.get("p2o5_kg_ha")
+    k_kg = fert.get("k2o_kg_ha")
+    place_label = ", ".join(
+        part for part in [place.get("town"), place.get("district"), place.get("state")] if part
+    )
+
+    def nutrient(code: str, name: str, gap_key: str) -> dict:
+        gap = gaps.get(gap_key)
+        level = _gap_level(gap if gap is not None else 0)
+        need = "higher" if level == "high" else "moderate" if level == "moderate" else "lower"
+        gap_text = f" Model nutrient gap: {float(gap):.1f}." if gap is not None else ""
+        return {
+            "code": code,
+            "name": name,
+            "level": level,
+            "explanation": f"{name} need looks {need} for this field.{gap_text}",
+        }
+
+    dose_parts = []
+    if n_kg is not None:
+        dose_parts.append(f"N {float(n_kg):.1f} kg/ha")
+    if p_kg is not None:
+        dose_parts.append(f"P₂O₅ {float(p_kg):.1f} kg/ha")
+    if k_kg is not None:
+        dose_parts.append(f"K₂O {float(k_kg):.1f} kg/ha")
+    dose = (
+        f"{' · '.join(dose_parts)} (model dose)"
+        if dose_parts
+        else "Follow local agriculture guidance for quantity"
+    )
+
+    precautions = [
+        f"Do not place urea or strong fertilizer directly on {crop.lower()} seed or young roots.",
+        "Irrigate lightly after broadcasting fertilizer so nutrients reach the root zone.",
+        "Wear gloves and wash hands after handling fertilizer bags.",
+        "Avoid applying fertilizer just before heavy rain that may wash nutrients away.",
+        "Confirm final bag quantity with a soil test or local agriculture officer before buying bulk stock.",
+    ]
+    for code in report.get("warnings") or []:
+        text = WARNING_PRECAUTIONS.get(code)
+        if text and text not in precautions:
+            precautions.append(text)
+
+    suit = (report.get("suitability") or {}).get("category") or "unknown"
+    n_dose_text = f"{float(n_kg):.0f} kg/ha" if n_kg is not None else "local dose"
+
+    return {
+        "growthStage": "vegetative",
+        "placeLabel": place_label or None,
+        "summary": (
+            f"{crop} in {place_label or 'your field'}: model recommends {grade}. "
+            f"Suitability {suit}."
+        ),
+        "nutrients": [
+            nutrient("N", "Nitrogen", "n"),
+            nutrient("P", "Phosphorus", "p"),
+            nutrient("K", "Potassium", "k"),
+        ],
+        "fertilizer": {
+            "name": grade if " " in grade else f"Complex fertilizer {grade}",
+            "grade": grade,
+            "dose": dose,
+            "note": (
+                f"ICAR reference ≈ N {fert.get('icar_n_kg_ha', '—')} / "
+                f"P₂O₅ {fert.get('icar_p2o5_kg_ha', '—')} / "
+                f"K₂O {fert.get('icar_k2o_kg_ha', '—')} kg/ha."
+            ),
+        },
+        "timeline": [
+            {
+                "id": "basal",
+                "timing": "At sowing / basal",
+                "title": f"Apply basal share of {grade}",
+                "description": (
+                    "Place phosphorus-rich basal dose near the root zone. Keep fertilizer off the seed."
+                ),
+                "state": "current",
+            },
+            {
+                "id": "topdress",
+                "timing": "In 20–30 days",
+                "title": "Top-dress nitrogen if growth is pale",
+                "description": (
+                    f"Split remaining nitrogen toward the model N dose (~{n_dose_text})."
+                ),
+                "state": "upcoming",
+            },
+            {
+                "id": "review",
+                "timing": "Before flowering / grain fill",
+                "title": "Review crop response",
+                "description": "Check leaf colour and growth before any further application.",
+                "state": "upcoming",
+            },
+        ],
+        "precautions": precautions,
+    }
+
+
 def evaluate_crop(
     *,
     loc_row: pd.Series,
@@ -708,6 +844,7 @@ def run_advisory(
         feature_map=ctx["feature_map"],
         cat_levels=ctx["cat_levels"],
     )
+    report["quick_help"] = build_quick_help(report)
     if save:
         PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
         path = out or PREDICTIONS_DIR / "latest_advisory.json"

@@ -1,115 +1,50 @@
 /**
- * These values are frontend demonstration estimates and must later be replaced
- * with location-, season- and government-data-based costs.
+ * Crops available in the prediction-model dataset (crop_profile.csv).
+ * Dropdowns must only offer these — no crops outside the trained set.
  *
- * They are not official, live, or guaranteed cultivation costs.
+ * costPerAcre shares are indicative for UI fallbacks; live estimates use the budget model.
  */
 import type { CropCostProfile } from '../types/financial';
 
-const SOURCE = 'Demonstration cultivation-cost data';
-const UPDATED = '2026-06-01';
+const SOURCE = 'Dataset crop profile';
+const UPDATED = '2026-08-01';
 
-export const MOCK_CROP_COSTS: CropCostProfile[] = [
-  {
-    cropId: 'rice',
-    cropName: 'Rice',
-    sourceLabel: SOURCE,
-    lastUpdated: UPDATED,
-    costPerAcre: {
-      seeds: 2500,
-      fertilizer: 6500,
-      irrigation: 4200,
-      labour: 11800,
-      pestManagement: 3400,
-      other: 2600,
-    },
-  },
-  {
-    cropId: 'wheat',
-    cropName: 'Wheat',
-    sourceLabel: SOURCE,
-    lastUpdated: UPDATED,
-    costPerAcre: {
-      seeds: 1800,
-      fertilizer: 5400,
-      irrigation: 2400,
-      labour: 9200,
-      pestManagement: 2100,
-      other: 2100,
-    },
-  },
-  {
-    cropId: 'cotton',
-    cropName: 'Cotton',
-    sourceLabel: SOURCE,
-    lastUpdated: UPDATED,
-    costPerAcre: {
-      seeds: 4200,
-      fertilizer: 7800,
-      irrigation: 5100,
-      labour: 15200,
-      pestManagement: 6100,
-      other: 3100,
-    },
-  },
-  {
-    cropId: 'maize',
-    cropName: 'Maize',
-    sourceLabel: SOURCE,
-    lastUpdated: UPDATED,
-    costPerAcre: {
-      seeds: 2200,
-      fertilizer: 6100,
-      irrigation: 3100,
-      labour: 10400,
-      pestManagement: 2700,
-      other: 2000,
-    },
-  },
-  {
-    cropId: 'groundnut',
-    cropName: 'Groundnut',
-    sourceLabel: SOURCE,
-    lastUpdated: UPDATED,
-    costPerAcre: {
-      seeds: 5200,
-      fertilizer: 4400,
-      irrigation: 2600,
-      labour: 11200,
-      pestManagement: 3300,
-      other: 2300,
-    },
-  },
-  {
-    cropId: 'mustard',
-    cropName: 'Mustard',
-    sourceLabel: SOURCE,
-    lastUpdated: UPDATED,
-    costPerAcre: {
-      seeds: 1600,
-      fertilizer: 3900,
-      irrigation: 1900,
-      labour: 7600,
-      pestManagement: 2200,
-      other: 1800,
-    },
-  },
-  {
-    cropId: 'sugarcane',
-    cropName: 'Sugarcane',
-    sourceLabel: SOURCE,
-    lastUpdated: UPDATED,
-    costPerAcre: {
-      seeds: 8200,
-      fertilizer: 9100,
-      irrigation: 7400,
-      labour: 18400,
-      pestManagement: 4600,
-      other: 3900,
-    },
-  },
-];
+/** Exact model crop names from YS!/prediction model/data/lookups/crop_profile.csv */
+export const DATASET_CROPS = [
+  { cropId: 'barley', cropName: 'Barley', modelName: 'Barley', totalCost: 17697 },
+  { cropId: 'cotton', cropName: 'Cotton', modelName: 'Cotton', totalCost: 49933 },
+  { cropId: 'ground-nuts', cropName: 'Ground Nuts', modelName: 'Ground Nuts', totalCost: 39118 },
+  { cropId: 'maize', cropName: 'Maize', modelName: 'Maize', totalCost: 19949 },
+  { cropId: 'millets', cropName: 'Millets', modelName: 'Millets', totalCost: 16421 },
+  { cropId: 'oil-seeds', cropName: 'Oil seeds', modelName: 'Oil seeds', totalCost: 22737 },
+  { cropId: 'pulses', cropName: 'Pulses', modelName: 'Pulses', totalCost: 20882 },
+  { cropId: 'sugarcane', cropName: 'Sugarcane', modelName: 'Sugarcane', totalCost: 79858 },
+  { cropId: 'tobacco', cropName: 'Tobacco', modelName: 'Tobacco', totalCost: 57175 },
+  { cropId: 'wheat', cropName: 'Wheat', modelName: 'Wheat', totalCost: 24865 },
+] as const;
+
+function splitCost(total: number) {
+  const seeds = Math.round(total * 0.1);
+  const fertilizer = Math.round(total * 0.22);
+  const irrigation = Math.round(total * 0.12);
+  const labour = Math.round(total * 0.38);
+  const pestManagement = Math.round(total * 0.1);
+  const other = Math.max(0, total - seeds - fertilizer - irrigation - labour - pestManagement);
+  return { seeds, fertilizer, irrigation, labour, pestManagement, other };
+}
+
+export const MOCK_CROP_COSTS: CropCostProfile[] = DATASET_CROPS.map((crop) => ({
+  cropId: crop.cropId,
+  cropName: crop.cropName,
+  sourceLabel: SOURCE,
+  lastUpdated: UPDATED,
+  costPerAcre: splitCost(crop.totalCost),
+}));
 
 export function getCropProfile(cropId: string): CropCostProfile | undefined {
   return MOCK_CROP_COSTS.find((crop) => crop.cropId === cropId);
+}
+
+export function getModelCropName(cropId: string): string | undefined {
+  return DATASET_CROPS.find((crop) => crop.cropId === cropId)?.modelName;
 }

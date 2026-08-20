@@ -43,7 +43,7 @@ const WHEAT_COPY: JourneyCopy = {
 };
 
 const GROUNDNUT_COPY: JourneyCopy = {
-  Crop: { detail: 'Kharif groundnut on 1.5 acres.', value: 'Groundnut' },
+  Crop: { detail: 'Kharif groundnut on 1.5 acres.', value: 'Ground Nuts' },
   'Land preparation': { detail: 'Deep ploughing and ridge making completed.', value: '₹3,600' },
   Seed: { detail: 'GG 20, 100 kg per hectare equivalent.', value: '₹4,800' },
   'Seed treatment': { detail: 'Rhizobium culture applied.', value: '₹350' },
@@ -122,7 +122,8 @@ function buildJourney(
 
 export function getPlanJourney(plan: FarmPlan): PlanMilestone[] {
   const crop = plan.cropName ?? guessCropName(plan.title);
-  const isGroundnut = crop.toLowerCase().includes('groundnut');
+  const isGroundnut =
+    crop.toLowerCase().includes('groundnut') || crop.toLowerCase().includes('ground nut');
   const copy = isGroundnut ? GROUNDNUT_COPY : WHEAT_COPY;
   const allDone = plan.status === 'completed';
   const doneCount = allDone ? STEP_TITLES.length : 5;
@@ -135,11 +136,20 @@ export function guessCropName(title: string): string {
   if (lower.includes('wheat')) {
     return 'Wheat';
   }
-  if (lower.includes('groundnut')) {
-    return 'Groundnut';
+  if (lower.includes('ground nut') || lower.includes('groundnut') || lower.includes('ground-nuts')) {
+    return 'Ground Nuts';
   }
-  if (lower.includes('rice') || lower.includes('paddy')) {
-    return 'Rice';
+  if (lower.includes('cotton')) {
+    return 'Cotton';
+  }
+  if (lower.includes('maize')) {
+    return 'Maize';
+  }
+  if (lower.includes('millet')) {
+    return 'Millets';
+  }
+  if (lower.includes('sugarcane')) {
+    return 'Sugarcane';
   }
   return 'Crop';
 }

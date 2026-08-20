@@ -6,7 +6,27 @@ const { getUser } = require('./usersStore');
 const { moveToPlan } = require('./s3Store');
 const { devError, devLog } = require('./devLog');
 
-async function createPlan({ uuid, convoid, crop, budget, stage, pendingKey }) {
+async function createPlan({
+  uuid,
+  convoid,
+  crop,
+  budget,
+  stage,
+  pendingKey,
+  title,
+  description,
+  season,
+  status,
+  acres,
+  location,
+  weather,
+  advisory,
+  best_crop: bestCrop,
+  budget_estimate: budgetEstimate,
+  cnn_health: cnnHealth,
+  warnings,
+  stage_progress: stageProgress,
+}) {
   const seq = await nextSeq(uuid, 'plan_seq');
   const pid = padId('p', seq);
   const img = {};
@@ -19,11 +39,40 @@ async function createPlan({ uuid, convoid, crop, budget, stage, pendingKey }) {
     convoid: convoid || '',
     crop: crop || '',
     budget: budget || '',
-    stage: stage || 'draft',
+    stage: stage || (status === 'completed' ? 'completed' : 'draft'),
+    status: status === 'completed' ? 'completed' : 'ongoing',
+    title: title || (crop ? `${crop} plan` : 'Crop plan'),
+    description: description || '',
+    season: season || '',
+    acres: acres ?? '',
     img,
     createdat: nowIso(),
     uuid,
   };
+  if (location) {
+    item.location = location;
+  }
+  if (weather) {
+    item.weather = weather;
+  }
+  if (advisory) {
+    item.advisory = advisory;
+  }
+  if (bestCrop) {
+    item.best_crop = bestCrop;
+  }
+  if (budgetEstimate) {
+    item.budget_estimate = budgetEstimate;
+  }
+  if (cnnHealth) {
+    item.cnn_health = cnnHealth;
+  }
+  if (Array.isArray(warnings) && warnings.length) {
+    item.warnings = warnings;
+  }
+  if (stageProgress) {
+    item.stage_progress = stageProgress;
+  }
   try {
     await doc.send(
       new PutCommand({
@@ -94,6 +143,17 @@ function toFarmPlan(item) {
     status: completed ? 'completed' : 'ongoing',
     createdAt: item.createdat || item.createdAt || new Date().toISOString(),
     season: item.season || '',
+    // Extra fields for detail / future UI (ignored by list if unused)
+    budget: item.budget || '',
+    acres: item.acres ?? null,
+    location: item.location || null,
+    weather: item.weather || null,
+    advisory: item.advisory || null,
+    best_crop: item.best_crop || null,
+    budget_estimate: item.budget_estimate || null,
+    cnn_health: item.cnn_health || null,
+    warnings: item.warnings || null,
+    stage_progress: item.stage_progress || null,
     pid: item.pid,
     uuid: item.uuid,
   };
@@ -127,4 +187,60 @@ async function listPlans(uuid) {
   return plans;
 }
 
-module.exports = { createPlan, getPlan, addPlanImage, listPlans, toFarmPlan };
+async function upsertSeedPlan(uuid, seed) {
+  const pid =
+    seed.pid ||
+    `p_seed_${String(uuid).replace(/-/g, '').slice(0, 8)}_${String(seed.crop || 'crop')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '')
+      .slice(0, 16)}`;
+  const item = {
+    pid,
+    convoid: seed.convoid || '',
+    crop: seed.crop || '',
+    budget: seed.budget || '',
+    stage: seed.stage || (seed.status === 'completed' ? 'completed' : 'draft'),
+    status: seed.status === 'completed' ? 'completed' : 'ongoing',
+    title: seed.title || (seed.crop ? `${seed.crop} plan` : 'Crop plan'),
+    description: seed.description || '',
+    season: seed.season || '',
+    acres: seed.acres ?? '',
+    img: seed.img || {},
+    createdat: seed.createdat || nowIso(),
+    uuid,
+  };
+  for (const key of [
+    'location',
+    'weather',
+    'advisory',
+    'best_crop',
+    'budget_estimate',
+    'cnn_health',
+    'warnings',
+    'stage_progress',
+  ]) {
+    if (seed[key] != null) {
+      item[key] = seed[key];
+    }
+  }
+  try {
+    await doc.send(
+      new PutCommand({
+        TableName: PLAN_TABLE,
+        Item: item,
+      }),
+    );
+    const user = await getUser(uuid);
+    const linked = Array.isArray(user?.plan) ? user.plan : [];
+    if (!linked.includes(pid)) {
+      await appendYogyaList(uuid, 'plan', pid);
+    }
+    devLog('dynamodb', `upsertSeedPlan ${pid}`);
+    return item;
+  } catch (error) {
+    devError('dynamodb', 'upsertSeedPlan failed', error);
+    throw mapAwsError(error, 'Could not seed plan.');
+  }
+}
+
+module.exports = { createPlan, getPlan, addPlanImage, listPlans, toFarmPlan, upsertSeedPlan };

@@ -1,66 +1,125 @@
 {
-  "generated_at": "2026-08-20T04:17:48.273245+00:00",
+  "generated_at": "2026-08-20T12:02:44.966233+00:00",
   "inputs": {
     "location": {
       "state": "Gujarat",
-      "district": "Gandhinagar",
-      "town": "Gandhinagar",
-      "matched_level": "town"
+      "district": "Ahmedabad",
+      "town": "Ahmedabad",
+      "matched_level": "district"
     },
-    "crop": "Wheat",
+    "crop": "Cotton",
     "season": "Kharif",
     "year": 2026,
-    "acres": 1.384629509396723,
+    "acres": 446.1567339990639,
     "weather": {
-      "temperature_c": 27.450000762939453,
-      "humidity_percent": 80.76615142822266,
-      "rainfall_mm": 1.2
+      "temperature_c": 31.549999237060547,
+      "humidity_percent": 61.49379348754883,
+      "rainfall_mm": 0.7
     }
   },
   "suitability": {
-    "score": 32.27,
-    "category": "Low",
-    "rule_score": 29.37,
+    "score": 51.5,
+    "category": "Medium",
+    "rule_score": 51.33,
     "reasons": [
-      "temp_hot",
       "rainfall_short",
       "ph_alkaline"
     ]
   },
   "fertilizer": {
     "name": "14-35-14",
-    "n_kg_ha": 137.47,
-    "p2o5_kg_ha": 62.35,
-    "k2o_kg_ha": 44.05,
-    "icar_n_kg_ha": 120.0,
-    "icar_p2o5_kg_ha": 60.0,
-    "icar_k2o_kg_ha": 40.0
+    "n_kg_ha": 111.14,
+    "p2o5_kg_ha": 50.39,
+    "k2o_kg_ha": 50.72,
+    "icar_n_kg_ha": 100.0,
+    "icar_p2o5_kg_ha": 50.0,
+    "icar_k2o_kg_ha": 50.0
   },
   "nutrient_gaps": {
-    "n": -81.85,
-    "p": 21.63,
-    "k": -104.41
+    "n": -133.82,
+    "p": 16.39,
+    "k": -119.25
   },
   "budget": {
-    "inr_per_acre": 32294.06,
-    "inr_total": 44715.31
+    "inr_per_acre": 58537.24,
+    "inr_total": 26116784.79
   },
-  "yield_q_per_acre": 13.916,
+  "yield_q_per_acre": 7.892,
   "price": {
-    "market_inr_per_quintal": 2415.69,
-    "msp_inr_per_quintal": 2125.0
+    "market_inr_per_quintal": 7391.66,
+    "msp_inr_per_quintal": 6620.0
   },
-  "profit_inr_per_acre": 1321.78,
-  "profit_inr_total": 1830.18,
+  "profit_inr_per_acre": -204.72,
+  "profit_inr_total": -91338.55,
   "groundwater": {
-    "depth_m_bgl": 17.695,
+    "depth_m_bgl": 17.119999999999997,
     "extraction": "Semi-Critical",
     "quality": "Fresh"
   },
   "cnn_health": null,
   "warnings": [
-    "low_crop_suitability",
-    "rainfall_below_crop_need",
-    "heat_stress_risk"
-  ]
+    "rainfall_below_crop_need"
+  ],
+  "quick_help": {
+    "growthStage": "vegetative",
+    "placeLabel": "Ahmedabad, Ahmedabad, Gujarat",
+    "summary": "Cotton in Ahmedabad, Ahmedabad, Gujarat: model recommends 14-35-14. Suitability Medium.",
+    "nutrients": [
+      {
+        "code": "N",
+        "name": "Nitrogen",
+        "level": "low",
+        "explanation": "Nitrogen need looks lower for this field. Model nutrient gap: -133.8."
+      },
+      {
+        "code": "P",
+        "name": "Phosphorus",
+        "level": "moderate",
+        "explanation": "Phosphorus need looks moderate for this field. Model nutrient gap: 16.4."
+      },
+      {
+        "code": "K",
+        "name": "Potassium",
+        "level": "low",
+        "explanation": "Potassium need looks lower for this field. Model nutrient gap: -119.2."
+      }
+    ],
+    "fertilizer": {
+      "name": "Complex fertilizer 14-35-14",
+      "grade": "14-35-14",
+      "dose": "N 111.1 kg/ha \u00b7 P\u2082O\u2085 50.4 kg/ha \u00b7 K\u2082O 50.7 kg/ha (model dose)",
+      "note": "ICAR reference \u2248 N 100.0 / P\u2082O\u2085 50.0 / K\u2082O 50.0 kg/ha."
+    },
+    "timeline": [
+      {
+        "id": "basal",
+        "timing": "At sowing / basal",
+        "title": "Apply basal share of 14-35-14",
+        "description": "Place phosphorus-rich basal dose near the root zone. Keep fertilizer off the seed.",
+        "state": "current"
+      },
+      {
+        "id": "topdress",
+        "timing": "In 20\u201330 days",
+        "title": "Top-dress nitrogen if growth is pale",
+        "description": "Split remaining nitrogen toward the model N dose (~111 kg/ha).",
+        "state": "upcoming"
+      },
+      {
+        "id": "review",
+        "timing": "Before flowering / grain fill",
+        "title": "Review crop response",
+        "description": "Check leaf colour and growth before any further application.",
+        "state": "upcoming"
+      }
+    ],
+    "precautions": [
+      "Do not place urea or strong fertilizer directly on cotton seed or young roots.",
+      "Irrigate lightly after broadcasting fertilizer so nutrients reach the root zone.",
+      "Wear gloves and wash hands after handling fertilizer bags.",
+      "Avoid applying fertilizer just before heavy rain that may wash nutrients away.",
+      "Confirm final bag quantity with a soil test or local agriculture officer before buying bulk stock.",
+      "Rainfall looks short of crop need \u2014 irrigate lightly after applying fertilizer so nutrients reach the root zone."
+    ]
+  }
 }

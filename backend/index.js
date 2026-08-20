@@ -12,7 +12,7 @@ const { ensureAppTables, pingS3 } = require('./aws');
 const { listConversations, listMessages, getConversation, deleteConversation } = require('./convoStore');
 const { sendChat, sendChatStream } = require('./chatService');
 const { refreshFarmerSchemes, savedSchemesForFarmer } = require('./ragClient');
-const { estimateCultivationCost } = require('./predictionClient');
+const { estimateCultivationCost, recommendFertilizer } = require('./predictionClient');
 const { uploadPending } = require('./s3Store');
 const { createPlan, addPlanImage, listPlans, getPlan, toFarmPlan } = require('./planStore');
 const { nowIso } = require('./ids');
@@ -286,6 +286,66 @@ app.post('/financial/estimate', async (req, res) => {
     const message = error.message || 'Could not estimate cultivation cost.';
     let status = 502;
     if (message.includes('location') || message.includes('uuid')) {
+      status = 400;
+    } else if (error.status === 404 || message.toLowerCase().includes('not found')) {
+      status = 404;
+    } else if (error.status && error.status >= 400 && error.status < 600) {
+      status = error.status;
+    }
+    res.status(status).json({ error: message });
+  }
+});
+
+/**
+ * Fertilizer Quick Help — prediction /advisory.
+ * locationSource=saved → yogya farm after auth
+ * locationSource=session → one-time mapped coords (does not update yogya)
+ */
+app.post('/fertilizer/recommend', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid.trim() : '';
+  const cropId = typeof req.body?.cropId === 'string' ? req.body.cropId.trim() : '';
+  const cropName = typeof req.body?.cropName === 'string' ? req.body.cropName.trim() : '';
+  const locationSource = req.body?.locationSource === 'session' ? 'session' : 'saved';
+  const plantCount = Number(req.body?.plantCount);
+  const acres = Number(req.body?.acres);
+  const latitude = Number(req.body?.latitude ?? req.body?.coordinate?.latitude);
+  const longitude = Number(req.body?.longitude ?? req.body?.coordinate?.longitude);
+
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  if (!cropId && !cropName) {
+    res.status(400).json({ error: 'cropId or cropName is required' });
+    return;
+  }
+  if (locationSource === 'session' && (!Number.isFinite(latitude) || !Number.isFinite(longitude))) {
+    res.status(400).json({ error: 'latitude and longitude are required for mapped fertilizer advice' });
+    return;
+  }
+
+  try {
+    const result = await recommendFertilizer({
+      uuid,
+      cropId,
+      cropName,
+      plantCount: Number.isFinite(plantCount) && plantCount > 0 ? plantCount : undefined,
+      locationSource,
+      latitude: Number.isFinite(latitude) ? latitude : undefined,
+      longitude: Number.isFinite(longitude) ? longitude : undefined,
+      acres: Number.isFinite(acres) && acres > 0 ? acres : undefined,
+    });
+    res.json(result);
+  } catch (error) {
+    devError('error', 'POST /fertilizer/recommend', error);
+    const message = error.message || 'Could not recommend fertilizer.';
+    let status = 502;
+    if (
+      message.includes('location') ||
+      message.includes('uuid') ||
+      message.includes('mapped') ||
+      message.includes('resolve')
+    ) {
       status = 400;
     } else if (error.status === 404 || message.toLowerCase().includes('not found')) {
       status = 404;
