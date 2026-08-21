@@ -21,6 +21,8 @@ export type ServerMessage = {
   content: string;
   created_at: string;
   s3_key?: string;
+  /** Presigned HTTPS URL for past chat photos (from GET messages). */
+  photo_url?: string;
   metadata?: {
     intent?: string;
     response_type?: string;
@@ -150,15 +152,30 @@ export function isDraftId(id: string): boolean {
 }
 
 function toUiMessage(msg: ServerMessage, imageUri?: string): ChatMessage {
+  const photo =
+    msg.role === 'user'
+      ? imageUri || msg.photo_url || undefined
+      : undefined;
   return {
     id: msg.message_id,
     role: msg.role === 'llm' ? 'assistant' : 'user',
     text: msg.content || undefined,
-    imageUri: msg.role === 'user' ? imageUri : undefined,
+    imageUri: photo,
     timestamp: formatChatTime(msg.created_at),
     action:
       msg.role === 'llm' ? createPlanActionFromMetadata(msg.metadata) : undefined,
   };
+}
+
+function sortMessagesByTime(messages: ServerMessage[]): ServerMessage[] {
+  return [...messages].sort((a, b) => {
+    const ta = Date.parse(a.created_at) || 0;
+    const tb = Date.parse(b.created_at) || 0;
+    if (ta !== tb) {
+      return ta - tb;
+    }
+    return String(a.message_id || '').localeCompare(String(b.message_id || ''));
+  });
 }
 
 export function toUiConversation(
@@ -167,14 +184,19 @@ export function toUiConversation(
   imageByKey?: Record<string, string>,
   languageId = 'en',
 ): Conversation {
-  const uiMessages = messages.map((msg) =>
+  const ordered = sortMessagesByTime(messages);
+  const uiMessages = ordered.map((msg) =>
     toUiMessage(msg, msg.s3_key ? imageByKey?.[msg.s3_key] : undefined),
   );
   const last = uiMessages[uiMessages.length - 1];
+  const lastPreview =
+    last?.text?.slice(0, 45) ||
+    (last?.imageUri ? getAskAiCopy(languageId).attachedImage : '') ||
+    convo.title;
   return {
     id: convo.convoid,
     title: convo.title || getAskAiCopy(languageId).conversationFallback,
-    preview: last?.text?.slice(0, 45) || convo.title,
+    preview: lastPreview,
     updatedAt: Date.parse(convo.updatedat) || Date.now(),
     messages:
       uiMessages.length > 0

@@ -51,15 +51,35 @@ export type FarmPlanStageProgress = {
     id?: string;
     title?: string;
     status?: PlanMilestoneStatus;
+    classification?: string;
     detail?: string;
+    basis?: string;
+    stats?: string;
+    numerical_stats?: Array<{ label?: string; value?: string | number; unit?: string }>;
+    paragraph?: string;
+    budget_estimate?: string;
+    budget_amount?: number;
     value?: string;
+    spent?: number;
+    item?: string;
+    quantity?: string;
   }>;
   milestones?: Array<{
     id?: string;
     title?: string;
     status?: PlanMilestoneStatus;
+    classification?: string;
     detail?: string;
+    basis?: string;
+    stats?: string;
+    numerical_stats?: Array<{ label?: string; value?: string | number; unit?: string }>;
+    paragraph?: string;
+    budget_estimate?: string;
+    budget_amount?: number;
     value?: string;
+    spent?: number;
+    item?: string;
+    quantity?: string;
   }>;
   photo_stages?: string[];
 };
@@ -83,13 +103,36 @@ export type FarmPlan = {
   photos?: Record<string, string>;
 };
 
+export type PlanMilestoneStat = {
+  label: string;
+  value: string | number;
+  unit?: string;
+};
+
 export type PlanMilestone = {
   id: string;
   title: string;
   status: PlanMilestoneStatus;
   summary?: boolean;
+  /** Category label e.g. Nutrient management. */
+  classification?: string;
+  /** Short practical note / explanation for this step. */
   detail?: string;
+  /** Why this step / on what basis. */
+  basis?: string;
+  /** Requirements / soil / weather / dose stats for this step. */
+  stats?: string;
+  /** Numerical chips: area, NPK, cost, rates, etc. */
+  numericalStats?: PlanMilestoneStat[];
+  /** Brief paragraph weaving classification + numbers. */
+  paragraph?: string;
+  /** Estimated budget label for this step (e.g. ₹6,400). */
+  budgetEstimate?: string;
   value?: string;
+  /** @deprecated Farmer spend inputs removed from plan UI. */
+  spent?: number;
+  item?: string;
+  quantity?: string;
 };
 
 export type WeatherDayKey = 'today' | 'tomorrow' | 'day3';
@@ -184,6 +227,12 @@ export type RootStackParamList = {
         prompt?: string;
       }
     | undefined;
+  KnowledgeDetail: {
+    topic: string;
+    title?: string;
+    summary?: string;
+    classification?: string;
+  };
   FinancialAdvisory: undefined;
   FinancialSupport: { draft?: FinancialSupportDraft } | undefined;
   FinancialEstimate: {

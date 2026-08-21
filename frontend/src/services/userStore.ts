@@ -27,6 +27,28 @@ export type AppDataFile = {
 
 const FILE_NAME = 'yogya-sahyog-user-data.json';
 
+type LanguageListener = (languageId: string) => void;
+const languageListeners = new Set<LanguageListener>();
+
+/** Subscribe to language changes from Profile / Change language. */
+export function subscribeLanguageChange(listener: LanguageListener): () => void {
+  languageListeners.add(listener);
+  return () => {
+    languageListeners.delete(listener);
+  };
+}
+
+function notifyLanguageChange(languageId: string): void {
+  const id = languageId || 'en';
+  languageListeners.forEach((listener) => {
+    try {
+      listener(id);
+    } catch {
+      // ignore subscriber errors
+    }
+  });
+}
+
 function filePath(): string {
   return `${FileSystem.documentDirectory ?? ''}${FILE_NAME}`;
 }
@@ -67,11 +89,36 @@ export async function saveLanguageId(languageId: string): Promise<void> {
     );
   }
   await writeAppData(data);
+  notifyLanguageChange(languageId);
 }
 
 export async function getLanguageId(): Promise<string> {
   const data = await readAppData();
-  return data.languageId || 'en';
+  const top = String(data.languageId || '').trim().toLowerCase().slice(0, 2);
+  let fromUser = '';
+  if (data.currentUserMobile) {
+    const user = data.users.find((entry) => entry.mobile === data.currentUserMobile);
+    fromUser = String(user?.languageId || '')
+      .trim()
+      .toLowerCase()
+      .slice(0, 2);
+  }
+
+  // Prefer an Indic language from either app-level or the logged-in user profile.
+  const resolved =
+    (top && top !== 'en' ? top : '') ||
+    (fromUser && fromUser !== 'en' ? fromUser : '') ||
+    top ||
+    fromUser ||
+    'en';
+
+  // Heal mismatched top-level language after Profile / login.
+  if (resolved !== 'en' && data.languageId !== resolved) {
+    data.languageId = resolved;
+    await writeAppData(data);
+  }
+
+  return resolved;
 }
 
 export async function registerUser(input: {
@@ -100,6 +147,7 @@ export async function registerUser(input: {
   data.currentUserMobile = user.mobile;
   data.users.push(user);
   await writeAppData(data);
+  notifyLanguageChange(input.languageId);
   return user;
 }
 
@@ -114,7 +162,9 @@ export async function loginUser(mobile: string, password: string): Promise<Store
   }
 
   data.currentUserMobile = user.mobile;
+  data.languageId = user.languageId || data.languageId || 'en';
   await writeAppData(data);
+  notifyLanguageChange(data.languageId);
   return user;
 }
 
@@ -216,11 +266,21 @@ export function locationHasLandArea(location: SavedLandSelection | null): boolea
   return Boolean(location?.lands && location.lands.length > 0);
 }
 
+function hasValidCoordinate(location: SavedLandSelection | null | undefined): boolean {
+  const lat = Number(location?.deviceLocation?.latitude);
+  const lon = Number(location?.deviceLocation?.longitude);
+  return Number.isFinite(lat) && Number.isFinite(lon);
+}
+
+/** True when farm GPS + city/district/state are all present (skip LocationSelect → go Home). */
 export function hasFinishedLocationSetup(user: StoredUser | null): boolean {
   if (!user) {
     return false;
   }
-  return Boolean(user.hasCompletedLocation || locationHasLandArea(user.location));
+  const city = (user.city || '').trim();
+  const district = (user.district || '').trim();
+  const state = (user.state || '').trim();
+  return hasValidCoordinate(user.location) && Boolean(city && district && state);
 }
 
 export async function updateCurrentUser(patch: {

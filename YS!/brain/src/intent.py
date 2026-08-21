@@ -2,7 +2,8 @@
 
 Dialogue rules (chat pipeline):
 1. Drive the farmer into farming conversation (guided greeting).
-2. Planning flow: ask budget first → then unlock / show the plan.
+2. Planning flow: ask budget first → if crop known in context, unlock plan;
+   if crop missing, ask which crop to harvest → then unlock plan.
 3. Other turns: use backend farm fields + recent messages for continuity.
 4. Serve only farming intents; reject everything else.
 """
@@ -36,6 +37,11 @@ BUDGET_ASK_REPLY = (
     "For example: 50000 or 1 lakh."
 )
 
+CROP_ASK_REPLY = (
+    "I have your budget. Which crop do you want to harvest this season? "
+    "For example: wheat, rice, cotton, or mustard."
+)
+
 PLAN_READY_REPLY = (
     "Thanks — I have your budget. "
     "I can now build a practical crop plan for your farm from this chat. "
@@ -59,6 +65,7 @@ KNOWN_WANTS = (
 DIALOGUE_STAGES = (
     "open",
     "awaiting_budget",
+    "awaiting_crop",
     "plan_ready",
     "farming",
     "off_topic",
@@ -86,7 +93,7 @@ Return JSON with this shape:
   "needs_prediction": true/false,
   "needs_rag": true/false,
   "prediction_mode": "advisory"|"best_crop"|"none",
-  "dialogue": "open"|"awaiting_budget"|"plan_ready"|"farming"|"off_topic",
+  "dialogue": "open"|"awaiting_budget"|"awaiting_crop"|"plan_ready"|"farming"|"off_topic",
   "extracted": {{
     "state": null,
     "district": null,
@@ -105,7 +112,9 @@ Rules:
 - Serve ONLY farming intents. Movies, cricket, coding, recipes, politics, homework → irrelevant alone.
 - greeting: hi/hello/namaste/thanks with no farming ask. Never combine with irrelevant.
 - planning: farmer wants a crop plan / create plan / field plan steps. Prefer planning over advisory when they say plan.
-- If dialogue hint is awaiting_budget and the question is only a money amount (or budget reply), set dialogue plan_ready and intents ["planning"], wants ["planning","budget"]. Skip models.
+- If dialogue hint is awaiting_budget and the question is only a money amount (or budget reply), move to next planning step.
+- After budget is known: if crop is already in farm fields or recent chat, set dialogue plan_ready. If crop is missing, set dialogue awaiting_crop and ask which crop they want to harvest. needs_* false.
+- If dialogue hint is awaiting_crop and the farmer names a crop, set dialogue plan_ready with that crop extracted.
 - If they ask for a plan and no budget is in recent chat or extracted, set dialogue awaiting_budget, intents ["planning"], needs_* false.
 - disease: leaf photo, blight, spots, wilt, pest, plant health.
 - advisory: fertilizer, NPK, yield, profit, suitability for a named crop (not full crop-plan creation).
@@ -113,7 +122,7 @@ Rules:
 - knowledge: schemes, how-to, irrigation, weather for farming, process steps, short follow-ups.
 - Follow-ups: if recent chat is farming and the question is short (how / how to / tell me more / what next / हाँ / कैसे / આ રીતે / apply it), DO NOT mark irrelevant. Prefer knowledge. Inherit prior wants. Set prediction_mode none unless they ask new numbers.
 - If leaf image attached: needs_cnn true, include disease, never irrelevant.
-- Fill extracted only when clearly present in the question (including budget like 50000, 50k, 1 lakh).
+- Fill extracted only when clearly present in the question (including budget like 50000, 50k, 1 lakh and crop names).
 - wants lists only asked topics. Use ["full"] only for a complete farm report ask.
 """
 
@@ -190,6 +199,56 @@ ASKED_BUDGET = re.compile(
     r"बजट बता|બજેટ)",
     re.I,
 )
+ASKED_CROP = re.compile(
+    r"which crop do you want to harvest|which crop.*(want|harvest|grow|sow|plant)|"
+    r"what crop.*(want|harvest|grow|sow|plant)|tell me (the |which )?crop|"
+    r"कौन सी फसल|કયો પાક",
+    re.I,
+)
+# Named crops that count as "crop specified" in farmer context memory.
+CROP_NAME = re.compile(
+    r"\b("
+    r"wheat|rice|paddy|maize|corn|cotton|mustard|groundnut|peanut|sugarcane|"
+    r"bajra|pearl\s*millet|jowar|sorghum|barley|tomato|potato|onion|"
+    r"chill(?:i|y)|soybean|soya(?:bean)?|gram|chickpea|tur|arhar|pigeon\s*pea|"
+    r"moong|urad|sesame|til|tobacco|castor|banana|mango|guava|lentil|masoor|"
+    r"sunflower|safflower|cumin|jeera|fennel|coriander|millet|pulse|"
+    r"गेह[ूु]ं|धान|चावल|मक्का|कपास|सरसों|मूंगफली|गन्ना|"
+    r"ઘઉં|ડાંગર|મકાઈ|કપાસ|રાઈ"
+    r")\b",
+    re.I,
+)
+
+CROP_ALIASES = {
+    "paddy": "Rice",
+    "corn": "Maize",
+    "peanut": "Groundnut",
+    "pearl millet": "Bajra",
+    "sorghum": "Jowar",
+    "soya": "Soybean",
+    "soyabean": "Soybean",
+    "chickpea": "Gram",
+    "arhar": "Tur",
+    "pigeon pea": "Tur",
+    "chili": "Chilli",
+    "chilly": "Chilli",
+    "jeera": "Cumin",
+    "masoor": "Lentil",
+    "धान": "Rice",
+    "चावल": "Rice",
+    "गेहूं": "Wheat",
+    "गेहुं": "Wheat",
+    "मक्का": "Maize",
+    "कपास": "Cotton",
+    "सरसों": "Mustard",
+    "मूंगफली": "Groundnut",
+    "गन्ना": "Sugarcane",
+    "ઘઉં": "Wheat",
+    "ડાંગર": "Rice",
+    "મકાઈ": "Maize",
+    "કપાસ": "Cotton",
+    "રાઈ": "Mustard",
+}
 
 
 def is_irrelevant(intent: dict[str, Any] | None) -> bool:
@@ -206,6 +265,10 @@ def is_greeting(intent: dict[str, Any] | None) -> bool:
 
 def is_awaiting_budget(intent: dict[str, Any] | None) -> bool:
     return (intent or {}).get("dialogue") == "awaiting_budget"
+
+
+def is_awaiting_crop(intent: dict[str, Any] | None) -> bool:
+    return (intent or {}).get("dialogue") == "awaiting_crop"
 
 
 def is_plan_ready(intent: dict[str, Any] | None) -> bool:
@@ -260,7 +323,7 @@ def _budget_ask_result(reason: str, via: str, extracted: dict[str, Any] | None =
     }
 
 
-def _plan_ready_result(
+def _crop_ask_result(
     reason: str,
     via: str,
     *,
@@ -270,6 +333,35 @@ def _plan_ready_result(
     out_extracted = dict(extracted or {})
     if budget is not None:
         out_extracted["budget"] = budget
+    return {
+        "intents": ["planning"],
+        "wants": ["planning", "budget"],
+        "needs_cnn": False,
+        "needs_prediction": False,
+        "needs_rag": False,
+        "prediction_mode": "none",
+        "dialogue": "awaiting_crop",
+        "extracted": out_extracted,
+        "reason": reason,
+        "via": via,
+        "awaiting_crop": True,
+        "can_create_plan": False,
+    }
+
+
+def _plan_ready_result(
+    reason: str,
+    via: str,
+    *,
+    budget: float | None = None,
+    crop: str | None = None,
+    extracted: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    out_extracted = dict(extracted or {})
+    if budget is not None:
+        out_extracted["budget"] = budget
+    if crop:
+        out_extracted["crop"] = crop
     return {
         "intents": ["planning"],
         "wants": ["planning", "budget"],
@@ -378,6 +470,104 @@ def _last_assistant_asked_budget(history: list[dict[str, Any]] | None) -> bool:
     return bool(ASKED_BUDGET.search(texts[-1]))
 
 
+def _last_assistant_asked_crop(history: list[dict[str, Any]] | None) -> bool:
+    texts = _assistant_texts(history)
+    if not texts:
+        return False
+    return bool(ASKED_CROP.search(texts[-1]))
+
+
+def _normalize_crop_name(raw: str) -> str:
+    key = re.sub(r"\s+", " ", (raw or "").strip().lower())
+    if key in CROP_ALIASES:
+        return CROP_ALIASES[key]
+    return key.title()
+
+
+def extract_crop_name(text: str) -> str | None:
+    match = CROP_NAME.search(text or "")
+    if not match:
+        return None
+    return _normalize_crop_name(match.group(1))
+
+
+def resolve_crop_from_context(
+    provided: dict[str, Any] | None,
+    history: list[dict[str, Any]] | None,
+    question: str = "",
+    extracted: dict[str, Any] | None = None,
+) -> str | None:
+    """Prefer saved farm crop, then extracted, then current question, then chat memory."""
+    provided = provided or {}
+    extracted = extracted or {}
+    for source in (
+        provided.get("crop"),
+        extracted.get("crop"),
+        extract_crop_name(question or ""),
+    ):
+        if source not in (None, ""):
+            return _normalize_crop_name(str(source))
+    if not history:
+        return None
+    for turn in reversed(history):
+        role = str(turn.get("role") or "").lower()
+        if role not in {"user", "farmer"}:
+            continue
+        found = extract_crop_name(str(turn.get("content") or ""))
+        if found:
+            return found
+    return None
+
+
+def _budget_from_context(
+    question: str,
+    history: list[dict[str, Any]] | None,
+    provided: dict[str, Any] | None = None,
+) -> float | None:
+    amount = parse_budget_amount(question or "")
+    if amount is not None:
+        return amount
+    provided = provided or {}
+    raw = provided.get("budget")
+    if raw not in (None, ""):
+        try:
+            value = float(raw)
+            if value > 0:
+                return value
+        except (TypeError, ValueError):
+            pass
+    if not history:
+        return None
+    for turn in reversed(history):
+        role = str(turn.get("role") or "").lower()
+        if role not in {"user", "farmer"}:
+            continue
+        amount = parse_budget_amount(str(turn.get("content") or ""))
+        if amount is not None:
+            return amount
+    return None
+
+
+def _planning_after_budget(
+    reason: str,
+    via: str,
+    *,
+    budget: float | None,
+    crop: str | None,
+    extracted: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """With budget known: unlock plan if crop is known, else ask which crop to harvest."""
+    if crop:
+        return _plan_ready_result(
+            reason if "crop" in reason.lower() else f"{reason}; crop={crop}",
+            via,
+            budget=budget,
+            crop=crop,
+            extracted=extracted,
+        )
+    return _crop_ask_result(reason, via, budget=budget, extracted=extracted)
+
+
 def parse_budget_amount(text: str) -> float | None:
     """Parse a farmer budget reply into rupees."""
     q = (text or "").strip()
@@ -447,6 +637,11 @@ def _prior_farming_intents(history: list[dict[str, Any]] | None) -> list[str]:
 
 
 def _dialogue_hint(history: list[dict[str, Any]] | None, question: str) -> str:
+    if _last_assistant_asked_crop(history):
+        crop = extract_crop_name(question or "")
+        if crop:
+            return f"awaiting_crop; user likely named crop={crop}"
+        return "awaiting_crop; assistant asked which crop to harvest"
     if _last_assistant_asked_budget(history):
         amount = parse_budget_amount(question)
         if amount is not None:
@@ -484,22 +679,52 @@ def fallback_intent(
         if not history_farm or len(q.strip()) < 24:
             return _greeting_result("greeting opener", "fallback")
 
-    # Planning: budget handshake
-    if _last_assistant_asked_budget(conversation_history) and budget_amount is not None:
+    # Planning: budget → crop (from context memory) → unlock create-plan
+    crop = resolve_crop_from_context(provided, conversation_history, q)
+    context_budget = _budget_from_context(q, conversation_history, provided)
+
+    if _last_assistant_asked_crop(conversation_history) and crop:
         return _plan_ready_result(
+            "crop received after ask",
+            "fallback",
+            budget=context_budget,
+            crop=crop,
+            extracted={"crop": crop, **({"budget": context_budget} if context_budget else {})},
+        )
+
+    if _last_assistant_asked_budget(conversation_history) and (
+        budget_amount is not None or context_budget is not None
+    ):
+        use_budget = budget_amount if budget_amount is not None else context_budget
+        return _planning_after_budget(
             "budget received after ask",
             "fallback",
-            budget=budget_amount,
+            budget=use_budget,
+            crop=crop,
+            extracted={
+                **({"budget": use_budget} if use_budget is not None else {}),
+                **({"crop": crop} if crop else {}),
+            },
         )
 
     if KEYWORD_PLAN.search(q) and not has_image:
-        if budget_amount is not None or _history_has_budget(conversation_history):
-            return _plan_ready_result(
+        if budget_amount is not None or _history_has_budget(conversation_history) or context_budget is not None:
+            use_budget = budget_amount if budget_amount is not None else context_budget
+            return _planning_after_budget(
                 "planning with budget",
                 "fallback",
-                budget=budget_amount,
+                budget=use_budget,
+                crop=crop,
+                extracted={
+                    **({"budget": use_budget} if use_budget is not None else {}),
+                    **({"crop": crop} if crop else {}),
+                },
             )
-        return _budget_ask_result("planning needs budget first", "fallback")
+        return _budget_ask_result(
+            "planning needs budget first",
+            "fallback",
+            extracted={"crop": crop} if crop else {},
+        )
 
     if not farmish:
         # Bare budget number with no farming context → still off-topic unless awaiting.
@@ -602,7 +827,7 @@ def detect_intent(
     # Deterministic dialogue gates (skip LLM when handshake is clear).
     if is_greeting(fallback) and not has_image:
         return fallback
-    if is_awaiting_budget(fallback) or is_plan_ready(fallback):
+    if is_awaiting_budget(fallback) or is_awaiting_crop(fallback) or is_plan_ready(fallback):
         return fallback
     if is_irrelevant(fallback) and not has_image and not _history_is_farming(history):
         return fallback
@@ -634,16 +859,37 @@ def detect_intent(
         if budget_amount is not None:
             extracted["budget"] = budget_amount
 
+    crop = resolve_crop_from_context(provided, history, question or "", extracted)
+    if crop:
+        extracted["crop"] = crop
+
     dialogue = str(parsed.get("dialogue") or "").strip().lower()
     if dialogue not in DIALOGUE_STAGES:
         dialogue = "farming"
 
     # Hard planning handshake overrides LLM when history is clear.
-    if _last_assistant_asked_budget(history) and budget_amount is not None and not has_image:
+    if _last_assistant_asked_crop(history) and crop and not has_image:
+        hist_budget = budget_amount
+        if hist_budget is None:
+            for turn in reversed(history):
+                role = str(turn.get("role") or "").lower()
+                if role in {"user", "farmer"}:
+                    hist_budget = parse_budget_amount(str(turn.get("content") or ""))
+                    if hist_budget is not None:
+                        break
         return _plan_ready_result(
+            str(parsed.get("reason") or "crop received"),
+            "llm",
+            budget=float(hist_budget) if hist_budget is not None else None,
+            crop=crop,
+            extracted=extracted,
+        )
+    if _last_assistant_asked_budget(history) and budget_amount is not None and not has_image:
+        return _planning_after_budget(
             str(parsed.get("reason") or "budget received"),
             "llm",
             budget=float(budget_amount),
+            crop=crop,
             extracted=extracted,
         )
     if (
@@ -700,10 +946,19 @@ def detect_intent(
         return _greeting_result(str(parsed.get("reason") or "greeting"), "llm")
 
     if "planning" in intents and budget_amount is not None:
-        return _plan_ready_result(
+        return _planning_after_budget(
             str(parsed.get("reason") or "planning ready"),
             "llm",
             budget=float(budget_amount),
+            crop=crop,
+            extracted=extracted,
+        )
+
+    if dialogue == "awaiting_crop" and not has_image:
+        return _crop_ask_result(
+            str(parsed.get("reason") or "ask crop after budget"),
+            "llm",
+            budget=float(budget_amount) if budget_amount is not None else None,
             extracted=extracted,
         )
 

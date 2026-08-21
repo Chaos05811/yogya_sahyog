@@ -11,10 +11,10 @@ const { rainMm, loadFarmContext } = require('./farmContext');
 const { ensureAppTables, pingS3 } = require('./aws');
 const { listConversations, listMessages, getConversation, deleteConversation } = require('./convoStore');
 const { sendChat, sendChatStream } = require('./chatService');
-const { refreshFarmerSchemes, savedSchemesForFarmer } = require('./ragClient');
+const { refreshFarmerSchemes, savedSchemesForFarmer, queryKnowledge, searchSchemes } = require('./ragClient');
 const { estimateCultivationCost, recommendFertilizer } = require('./predictionClient');
 const { diagnosePestFromBody } = require('./pestDiagnose');
-const { uploadPending } = require('./s3Store');
+const { uploadPending, presignGetUrl } = require('./s3Store');
 const { createPlan, addPlanImage, listPlans, getPlan, toFarmPlan, updatePlan, deletePlan } = require('./planStore');
 const { planFromContext } = require('./planningClient');
 const { nowIso } = require('./ids');
@@ -249,6 +249,90 @@ app.get('/schemes', async (req, res) => {
   }
 });
 
+app.post('/schemes/search', async (req, res) => {
+  const question =
+    typeof req.body?.question === 'string'
+      ? req.body.question.trim()
+      : typeof req.body?.q === 'string'
+        ? req.body.q.trim()
+        : '';
+  const topK = Number(req.body?.top_k) || 24;
+  if (!question) {
+    res.status(400).json({ error: 'question is required' });
+    return;
+  }
+  try {
+    const result = await searchSchemes(question, { topK });
+    res.json(result);
+  } catch (error) {
+    devError('error', 'POST /schemes/search', error);
+    res.status(502).json({ error: error.message || 'Could not search schemes.' });
+  }
+});
+
+app.post('/knowledge/search', async (req, res) => {
+  const question =
+    typeof req.body?.question === 'string'
+      ? req.body.question.trim()
+      : typeof req.body?.q === 'string'
+        ? req.body.q.trim()
+        : '';
+  const topK = Number(req.body?.top_k) || 8;
+  if (!question) {
+    res.status(400).json({ error: 'question is required' });
+    return;
+  }
+  try {
+    const result = await queryKnowledge(question, { topK, generateAnswer: false });
+    res.json(result);
+  } catch (error) {
+    devError('error', 'POST /knowledge/search', error);
+    res.status(502).json({ error: error.message || 'Could not search knowledge.' });
+  }
+});
+
+app.post('/knowledge/detail', async (req, res) => {
+  const question =
+    typeof req.body?.question === 'string'
+      ? req.body.question.trim()
+      : typeof req.body?.topic === 'string'
+        ? req.body.topic.trim()
+        : '';
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const summary = typeof req.body?.summary === 'string' ? req.body.summary.trim() : '';
+  if (!question && !title) {
+    res.status(400).json({ error: 'question or title is required' });
+    return;
+  }
+  // Short retrieve query only — no LLM. Prefer title/topic; add a light summary hint.
+  const summaryHint = summary
+    ? summary
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 180)
+    : '';
+  const prompt = [title || question, question && question !== title ? question : '', summaryHint]
+    .filter(Boolean)
+    .join(' — ');
+  try {
+    const result = await queryKnowledge(prompt, {
+      topK: 10,
+      generateAnswer: false,
+      detail: true,
+    });
+    res.json({
+      ...result,
+      answer: null,
+      model: null,
+      title: title || question,
+      summary: summary || undefined,
+    });
+  } catch (error) {
+    devError('error', 'POST /knowledge/detail', error);
+    res.status(502).json({ error: error.message || 'Could not load knowledge detail.' });
+  }
+});
+
 app.post('/feedback', async (req, res) => {
   const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid.trim() : '';
   const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
@@ -467,7 +551,21 @@ app.get('/conversations/:convoid/messages', async (req, res) => {
       return;
     }
     const messages = await listMessages(convoid);
-    res.json({ conversation: convo, messages });
+    const withPhotos = await Promise.all(
+      messages.map(async (msg) => {
+        const key = typeof msg.s3_key === 'string' ? msg.s3_key.trim() : '';
+        if (!key || !key.startsWith(`${uuid}/`)) {
+          return msg;
+        }
+        try {
+          const photo_url = await presignGetUrl(key);
+          return photo_url ? { ...msg, photo_url } : msg;
+        } catch {
+          return msg;
+        }
+      }),
+    );
+    res.json({ conversation: convo, messages: withPhotos });
   } catch (error) {
     devError('error', 'GET /conversations/:id/messages', error);
     res.status(500).json({ error: error.message || 'Could not load messages.' });
@@ -649,6 +747,129 @@ function normalizePhotoStage(stage) {
   return PHOTO_STAGES.has(key) ? key : '';
 }
 
+const PLAN_STEP_TITLES = [
+  'Crop',
+  'Land preparation',
+  'Seed',
+  'Seed treatment',
+  'Sowing',
+  'Fertilizer',
+  'Irrigation',
+  'Weeding',
+  'Pesticides',
+  'Harvesting',
+  'Transport',
+];
+
+const PLAN_BUDGET_SHARES = {
+  Crop: 0,
+  'Land preparation': 0.12,
+  Seed: 0.1,
+  'Seed treatment': 0.02,
+  Sowing: 0.08,
+  Fertilizer: 0.18,
+  Irrigation: 0.12,
+  Weeding: 0.08,
+  Pesticides: 0.1,
+  Harvesting: 0.12,
+  Transport: 0.08,
+};
+
+function slugStep(title) {
+  return String(title || '')
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+}
+
+function formatRupees(amount) {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return '';
+  }
+  return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+}
+
+function thinStepBasis(title, crop) {
+  const cropL = crop || 'this crop';
+  const map = {
+    Crop: `Choose ${cropL} based on your land, season, and available budget.`,
+    'Land preparation': `Prepare the field so ${cropL} roots establish evenly; based on soil type and moisture.`,
+    Seed: `Select certified seed suited to your district and season for ${cropL}.`,
+    'Seed treatment': `Protect seed from early disease/pests before sowing ${cropL}.`,
+    Sowing: `Sow at the right time, depth, and spacing for ${cropL} in your season.`,
+    Fertilizer: `Match nutrient dose to soil test and ${cropL} crop need (basal + top dress).`,
+    Irrigation: `Water based on crop stage, soil moisture, and rainfall for ${cropL}.`,
+    Weeding: `Reduce weed competition in early growth of ${cropL}.`,
+    Pesticides: `Scout first; spray only when pest/disease pressure justifies it for ${cropL}.`,
+    Harvesting: `Harvest ${cropL} at maturity for grain/pod quality and yield.`,
+    Transport: `Move produce to mandi or buyer with minimal loss after harvest.`,
+  };
+  return map[title] || `${title} for ${cropL}.`;
+}
+
+function thinStepStats(title, crop, farm) {
+  const loc = [farm.town, farm.district, farm.state].filter(Boolean).join(', ') || 'your farm location';
+  const acres = farm.acres != null ? `${farm.acres} acre(s)` : 'your acreage';
+  const weatherBits = [];
+  if (farm.temp != null) weatherBits.push(`temp ~${farm.temp}°C`);
+  if (farm.humidity != null) weatherBits.push(`humidity ~${farm.humidity}%`);
+  if (farm.rain != null) weatherBits.push(`rain ~${farm.rain} mm`);
+  const weather =
+    weatherBits.length > 0 ? `Field weather: ${weatherBits.join(', ')}.` : 'Check local forecast before field work.';
+  if (title === 'Crop') {
+    return `Crop: ${crop || 'TBD'} · Season: ${farm.season || 'current'} · Area: ${acres} · Place: ${loc}.`;
+  }
+  if (title === 'Land preparation') {
+    return `Location soil context: ${loc}. Use local soil test / district soil health card for N-P-K before fertilizing. ${weather}`;
+  }
+  if (title === 'Fertilizer') {
+    return `Location soil context: ${loc}. Dose for ${crop || 'crop'} on ${acres}.`;
+  }
+  if (title === 'Irrigation') {
+    return `${weather} Schedule irrigations by ${(crop || 'crop')} stage on ${acres}.`;
+  }
+  return `${title} requirements for ${crop || 'crop'} on ${acres} at ${loc}.`;
+}
+
+function buildThinPlanDraft(farm, cropHint) {
+  const crop = farm.crop || cropHint || 'Crop';
+  const hasCrop = Boolean(farm.crop || cropHint);
+  const total = Number(farm.budget);
+  const milestones = PLAN_STEP_TITLES.map((title, index) => {
+    const status = !hasCrop ? (index === 0 ? 'current' : 'upcoming') : index === 0 ? 'done' : index === 1 ? 'current' : 'upcoming';
+    const share = PLAN_BUDGET_SHARES[title] || 0;
+    const budgetAmount = Number.isFinite(total) && total > 0 && share > 0 ? total * share : null;
+    const budgetLabel =
+      title === 'Crop' ? '—' : budgetAmount != null ? formatRupees(budgetAmount) : 'Estimate pending';
+    const basis = thinStepBasis(title, crop);
+    return {
+      id: slugStep(title),
+      title,
+      status,
+      detail: basis,
+      basis,
+      stats: thinStepStats(title, crop, farm),
+      budget_estimate: budgetLabel,
+      budget_amount: budgetAmount,
+      value: title === 'Crop' ? crop : budgetLabel !== '—' ? budgetLabel : '',
+    };
+  });
+  return {
+    title: `${crop} plan`,
+    description: 'Plan created from your chat. Each step includes why it matters, field stats, and an estimate.',
+    crop,
+    season: farm.season || '',
+    budget: farm.budget != null ? String(farm.budget) : '',
+    stage_progress: {
+      done_count: hasCrop ? 1 : 0,
+      current_step: hasCrop ? 'Land preparation' : 'Crop',
+      steps: [...PLAN_STEP_TITLES],
+      milestones,
+      photo_stages: ['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides'],
+    },
+    photo_stages: ['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides'],
+  };
+}
+
 function buildFusionSummaryFromMessages(messages) {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const meta = messages[i]?.metadata;
@@ -656,14 +877,33 @@ function buildFusionSummaryFromMessages(messages) {
       continue;
     }
     const summary = {};
-    if (meta.analysis?.crop) {
-      summary.crop = meta.analysis.crop;
+    const analysis = meta.analysis && typeof meta.analysis === 'object' ? meta.analysis : {};
+    if (analysis.crop) {
+      summary.crop = analysis.crop;
     }
     if (meta.intent) {
       summary.intent = meta.intent;
     }
-    if (meta.analysis?.condition) {
-      summary.condition = meta.analysis.condition;
+    if (analysis.condition) {
+      summary.condition = analysis.condition;
+    }
+    if (analysis.soil) {
+      summary.soil = analysis.soil;
+    }
+    if (analysis.fertilizer) {
+      summary.fertilizer = analysis.fertilizer;
+    }
+    if (meta.advisory && typeof meta.advisory === 'object') {
+      summary.advisory = meta.advisory;
+      if (meta.advisory.soil) {
+        summary.soil = summary.soil || meta.advisory.soil;
+      }
+      if (meta.advisory.fertilizer) {
+        summary.fertilizer = summary.fertilizer || meta.advisory.fertilizer;
+      }
+      if (meta.advisory.crop) {
+        summary.crop = summary.crop || meta.advisory.crop;
+      }
     }
     if (Object.keys(summary).length) {
       return summary;
@@ -677,7 +917,12 @@ app.post('/plans/from-chat', async (req, res) => {
   const convoid = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
   const pendingKey = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
   const cropHint = typeof req.body?.crop === 'string' ? req.body.crop : '';
+  const shortUuid = uuid ? `${uuid.slice(0, 8)}…` : '(empty)';
+  console.log(
+    `[plans/from-chat] start uuid=${shortUuid} convoid=${convoid || '(empty)'} cropHint=${cropHint || '(none)'} s3=${pendingKey ? 'yes' : 'no'}`,
+  );
   if (!uuid || !convoid) {
+    console.error('[plans/from-chat] 400 missing uuid or convoid');
     res.status(400).json({ error: 'uuid and convoid are required' });
     return;
   }
@@ -694,10 +939,17 @@ app.post('/plans/from-chat', async (req, res) => {
         content: content.slice(0, 1200),
       });
     }
+    console.log(
+      `[plans/from-chat] messages=${messages.length} historyTurns=${history.length}`,
+    );
     const farm = await farmFields(uuid).catch((error) => {
+      console.warn(`[plans/from-chat] farm context failed — continuing thin: ${error.message || error}`);
       devError('planning', 'farm context for from-chat failed', error);
       return {};
     });
+    console.log(
+      `[plans/from-chat] farm crop=${farm.crop || '(none)'} state=${farm.state || '(none)'} acres=${farm.acres ?? '(none)'}`,
+    );
     const fusionSummary = buildFusionSummaryFromMessages(messages);
     if (cropHint) {
       fusionSummary.crop = cropHint;
@@ -712,37 +964,15 @@ app.post('/plans/from-chat', async (req, res) => {
         fusion_summary: fusionSummary,
         question: history.filter((t) => t.role === 'user').slice(-1)[0]?.content || '',
       });
+      console.log(
+        `[plans/from-chat] planner ok title=${drafted?.title || '(none)'} crop=${drafted?.crop || '(none)'}`,
+      );
     } catch (error) {
+      console.warn(
+        `[plans/from-chat] planner failed — using thin plan: ${error.message || error}`,
+      );
       devError('planning', 'from-chat planning failed, using thin plan', error);
-      drafted = {
-        title: `${farm.crop || cropHint || 'Crop'} plan`,
-        description: 'Plan created from your chat. Open it to follow the next field step.',
-        crop: farm.crop || cropHint || '',
-        season: farm.season || '',
-        budget: '',
-        stage_progress: {
-          done_count: farm.crop || cropHint ? 1 : 0,
-          current_step: farm.crop || cropHint ? 'Land preparation' : 'Crop',
-          steps: [
-            'Crop',
-            'Land preparation',
-            'Seed',
-            'Seed treatment',
-            'Sowing',
-            'Fertilizer',
-            'Irrigation',
-            'Weeding',
-            'Pesticides',
-            'Labour',
-            'Machinery',
-            'Harvesting',
-            'Post-harvest',
-            'Transport',
-          ],
-          photo_stages: ['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides'],
-        },
-        photo_stages: ['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides'],
-      };
+      drafted = buildThinPlanDraft(farm, cropHint);
     }
     const progress = drafted.stage_progress || {};
     if (!Array.isArray(progress.photo_stages)) {
@@ -754,6 +984,7 @@ app.post('/plans/from-chat', async (req, res) => {
         'pesticides',
       ];
     }
+    console.log('[plans/from-chat] calling createPlan…');
     const plan = await createPlan({
       uuid,
       convoid,
@@ -777,14 +1008,24 @@ app.post('/plans/from-chat', async (req, res) => {
       stage: 'active',
       status: 'ongoing',
     });
+    console.log(`[plans/from-chat] 201 ok pid=${plan.pid} uuid=${shortUuid}`);
     res.status(201).json({
       ...plan,
       plan: toFarmPlan(plan),
       pid: plan.pid,
     });
   } catch (error) {
+    const status = error.status || 500;
+    console.error(
+      `[plans/from-chat] FAIL status=${status} uuid=${uuid} convoid=${convoid} msg=${error.message || error}`,
+    );
+    if (error.cause) {
+      console.error(
+        `[plans/from-chat] cause name=${error.cause.name || '?'} msg=${error.cause.message || error.cause}`,
+      );
+    }
     devError('error', 'POST /plans/from-chat', error);
-    res.status(error.status || 500).json({ error: error.message || 'Could not create plan from chat.' });
+    res.status(status).json({ error: error.message || 'Could not create plan from chat.' });
   }
 });
 
@@ -889,6 +1130,8 @@ app.post('/speech/translate', async (req, res) => {
   const languageId = typeof req.body?.languageId === 'string' ? req.body.languageId : 'en';
   const source = typeof req.body?.source === 'string' ? req.body.source : 'en';
   try {
+    const count = texts ? texts.length : text ? 1 : 0;
+    devLog('translate', `lang=${languageId} source=${source} strings=${count}`);
     if (texts) {
       const translated = await translateMany(texts, languageId, source);
       res.json({ texts: translated, languageId });

@@ -4,6 +4,7 @@ const { padId, nowIso } = require('./ids');
 const { devError, devLog } = require('./devLog');
 
 async function nextSeq(uuid, attr) {
+  const shortUuid = uuid ? `${uuid.slice(0, 8)}…` : '(empty)';
   try {
     const result = await doc.send(
       new UpdateCommand({
@@ -16,9 +17,22 @@ async function nextSeq(uuid, attr) {
         ReturnValues: 'UPDATED_NEW',
       }),
     );
-    return Number(result.Attributes?.[attr] || 1);
+    const value = Number(result.Attributes?.[attr] || 1);
+    devLog('dynamodb', `nextSeq ok attr=${attr} uuid=${shortUuid} value=${value}`);
+    return value;
   } catch (error) {
-    devError('dynamodb', `nextSeq ${attr} failed`, error);
+    if (error.name === 'ConditionalCheckFailedException') {
+      devError(
+        'dynamodb',
+        `nextSeq missing farmer row table=${TABLE} attr=${attr} uuid=${uuid} (attribute_exists failed)`,
+        error,
+      );
+      const missing = new Error('Farmer profile was not found. Please sign up again.');
+      missing.status = 404;
+      missing.cause = error;
+      throw missing;
+    }
+    devError('dynamodb', `nextSeq failed attr=${attr} uuid=${uuid}`, error);
     throw mapAwsError(error, 'Could not allocate id.');
   }
 }
@@ -265,7 +279,15 @@ async function listMessages(conversation_id) {
       }),
     );
     const items = result.Items || [];
-    items.sort((a, b) => String(a.message_id).localeCompare(String(b.message_id)));
+    // Chronological order: uploaded photos and replies follow created_at.
+    items.sort((a, b) => {
+      const ta = Date.parse(a.created_at) || 0;
+      const tb = Date.parse(b.created_at) || 0;
+      if (ta !== tb) {
+        return ta - tb;
+      }
+      return String(a.message_id || '').localeCompare(String(b.message_id || ''));
+    });
     return items;
   } catch (error) {
     devError('dynamodb', 'listMessages failed', error);

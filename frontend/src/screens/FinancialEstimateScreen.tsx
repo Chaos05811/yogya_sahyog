@@ -9,6 +9,8 @@ import { AskAIFab } from '../components/AskAIFab';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
+import { useLanguageId } from '../hooks/useLiveCopy';
+import { getQuickHelpCopy, type QuickHelpCopy } from '../i18n/quickHelp';
 import { getSessionUser } from '../services/firebaseAuth';
 import type { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
@@ -20,14 +22,7 @@ import { BREAKDOWN_ORDER, formatIndianCurrency } from '../utils/financialEstimat
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'FinancialEstimate'>;
 
-const CATEGORY_LABELS: Record<keyof CropCostBreakdown, string> = {
-  seeds: 'Seeds',
-  fertilizer: 'Fertilizer',
-  irrigation: 'Irrigation',
-  labour: 'Labour',
-  pestManagement: 'Pest management',
-  other: 'Other',
-};
+type EstimateCopy = QuickHelpCopy['financialEstimate'];
 
 const CATEGORY_ICONS: Record<keyof CropCostBreakdown, keyof typeof Ionicons.glyphMap> = {
   seeds: 'nutrition-outline',
@@ -38,42 +33,39 @@ const CATEGORY_ICONS: Record<keyof CropCostBreakdown, keyof typeof Ionicons.glyp
   other: 'cube-outline',
 };
 
-const CATEGORY_NOTES: Record<keyof CropCostBreakdown, string> = {
-  seeds: 'Includes estimated seed purchase and basic seed treatment.',
-  fertilizer: 'Includes estimated basal and top-dress fertilizer.',
-  irrigation: 'Includes estimated water, pumping and irrigation work.',
-  labour: 'Includes estimated field operations and hired labour.',
-  pestManagement: 'Includes estimated pest and disease protection.',
-  other: 'Includes estimated transport, tools and miscellaneous costs.',
-};
-
-function formatAreaLabel(area: number, unit: LandUnit): string {
+function formatAreaLabel(
+  area: number,
+  unit: LandUnit,
+  copy: { acre: string; acres: string; hectare: string; hectares: string },
+): string {
   const rounded = Number.isInteger(area) ? String(area) : String(area);
   if (unit === 'hectare') {
-    return `${rounded} ${area === 1 ? 'hectare' : 'hectares'}`;
+    return `${rounded} ${area === 1 ? copy.hectare : copy.hectares}`;
   }
-  return `${rounded} ${area === 1 ? 'acre' : 'acres'}`;
+  return `${rounded} ${area === 1 ? copy.acre : copy.acres}`;
 }
 
 function statusCopy(
   status: AffordabilityStatus,
   difference: number,
+  ui: EstimateCopy,
 ): { label: string; message: string } {
+  const amount = formatIndianCurrency(Math.abs(difference));
   if (status === 'shortfall') {
     return {
-      label: 'Shortfall',
-      message: `Your current budget may fall short by approximately ${formatIndianCurrency(Math.abs(difference))}.`,
+      label: ui.statusShortfall,
+      message: ui.statusShortfallMsg.replace('{amount}', amount),
     };
   }
   if (status === 'manageable') {
     return {
-      label: 'Manageable',
-      message: `Your available budget covers this estimate with approximately ${formatIndianCurrency(difference)} remaining.`,
+      label: ui.statusManageable,
+      message: ui.statusManageableMsg.replace('{amount}', formatIndianCurrency(difference)),
     };
   }
   return {
-    label: 'Comfortable',
-    message: `Your available budget covers this estimate with approximately ${formatIndianCurrency(difference)} remaining.`,
+    label: ui.statusComfortable,
+    message: ui.statusComfortableMsg.replace('{amount}', formatIndianCurrency(difference)),
   };
 }
 
@@ -81,13 +73,18 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const ui = getQuickHelpCopy(languageId).financialEstimate;
   const { estimate, draft } = route.params;
   const [openRow, setOpenRow] = useState<keyof CropCostBreakdown | null>(null);
-  const copy = statusCopy(estimate.status, estimate.difference);
   const isShortfall = estimate.status === 'shortfall';
   const coverageVisual = Math.min(100, estimate.coveragePercent);
   const usedShare =
     estimate.budget <= 0 ? 100 : Math.min(100, (estimate.total / estimate.budget) * 100);
+
+  const chromeStatus = statusCopy(estimate.status, estimate.difference, ui);
+  const categoryLabels = ui.categoryLabels;
+  const categoryNotes = ui.categoryNotes;
 
   async function openSchemes() {
     const user = await getSessionUser();
@@ -107,14 +104,14 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
     <View style={styles.screen}>
       <SafeAreaView style={styles.safe} edges={['top']}>
         <QuickHelpPageHeader
-          title="Your Cost Estimate"
-          subtitle="See where your farming budget may be spent."
+          title={ui.title}
+          subtitle={ui.subtitle}
           icon={<Ionicons name="pie-chart-outline" size={22} color={colors.primary} />}
           onBack={() => navigation.goBack()}
         />
-        <Text style={styles.step}>Step 2 of 2</Text>
+        <Text style={styles.step}>{ui.step}</Text>
         <Text style={styles.cropLine}>
-          {estimate.cropName} • {formatAreaLabel(estimate.areaInput, estimate.unit)}
+          {estimate.cropName} • {formatAreaLabel(estimate.areaInput, estimate.unit, ui)}
         </Text>
 
         <ScrollView
@@ -125,20 +122,20 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.summary}>
-            <Text style={styles.summaryLabel}>Estimated cultivation cost</Text>
+            <Text style={styles.summaryLabel}>{ui.estimatedCost}</Text>
             <Text style={styles.summaryTotal}>{formatIndianCurrency(estimate.total)}</Text>
             <View style={styles.hairline} />
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryMuted}>Available budget</Text>
+              <Text style={styles.summaryMuted}>{ui.availableBudget}</Text>
               <Text style={styles.summaryValue}>{formatIndianCurrency(estimate.budget)}</Text>
             </View>
             <View style={styles.hairline} />
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryMuted}>Difference</Text>
+              <Text style={styles.summaryMuted}>{ui.difference}</Text>
               <Text style={styles.summaryValue}>
                 {isShortfall
-                  ? `${formatIndianCurrency(Math.abs(estimate.difference))} shortfall`
-                  : `${formatIndianCurrency(estimate.difference)} remaining`}
+                  ? `${formatIndianCurrency(Math.abs(estimate.difference))} ${ui.shortfallWord}`
+                  : `${formatIndianCurrency(estimate.difference)} ${ui.remainingWord}`}
               </Text>
             </View>
             <View
@@ -157,17 +154,17 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
                   estimate.status === 'shortfall' && styles.statusShortfallText,
                 ]}
               >
-                {copy.label}
+                {chromeStatus.label}
               </Text>
             </View>
-            <Text style={styles.statusMessage}>{copy.message}</Text>
+            <Text style={styles.statusMessage}>{chromeStatus.message}</Text>
           </View>
 
           <CostBreakdownChart
             breakdown={estimate.breakdown}
             percentages={estimate.percentages}
             total={estimate.total}
-            labels={CATEGORY_LABELS}
+            labels={categoryLabels}
           />
 
           <View
@@ -175,11 +172,11 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
             style={styles.coverageBlock}
           >
             <View style={styles.summaryRow}>
-              <Text style={styles.coverageCaption}>Available budget</Text>
+              <Text style={styles.coverageCaption}>{ui.coverageCaptionBudget}</Text>
               <Text style={styles.coverageValue}>{formatIndianCurrency(estimate.budget)}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.coverageCaption}>Estimated cost</Text>
+              <Text style={styles.coverageCaption}>{ui.coverageCaptionCost}</Text>
               <Text style={styles.coverageValue}>{formatIndianCurrency(estimate.total)}</Text>
             </View>
             <View style={styles.track}>
@@ -196,11 +193,11 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
               )}
             </View>
             <Text style={styles.coverageLabel}>
-              Budget coverage: {estimate.coveragePercent.toFixed(1)}%
+              {ui.coverageLabel} {estimate.coveragePercent.toFixed(1)}%
             </Text>
           </View>
 
-          <Text style={styles.sectionTitle}>Where your money may go</Text>
+          <Text style={styles.sectionTitle}>{ui.sectionTitle}</Text>
           {BREAKDOWN_ORDER.map((key) => {
             const open = openRow === key;
             return (
@@ -213,7 +210,7 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
               >
                 <View style={styles.detailTop}>
                   <Ionicons name={CATEGORY_ICONS[key]} size={18} color={colors.primary} />
-                  <Text style={styles.detailLabel}>{CATEGORY_LABELS[key]}</Text>
+                  <Text style={styles.detailLabel}>{categoryLabels[key]}</Text>
                   <Text style={styles.detailPercent}>{estimate.percentages[key].toFixed(1)}%</Text>
                   <Text style={styles.detailAmount}>
                     {formatIndianCurrency(estimate.breakdown[key])}
@@ -224,45 +221,39 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
                     color={colors.textMuted}
                   />
                 </View>
-                {open ? <Text style={styles.detailNote}>{CATEGORY_NOTES[key]}</Text> : null}
+                {open ? <Text style={styles.detailNote}>{categoryNotes[key]}</Text> : null}
               </Pressable>
             );
           })}
 
           <View style={styles.support}>
             <Text style={styles.supportTitle}>
-              {isShortfall
-                ? 'Need help covering the remaining cost?'
-                : 'Check available support'}
+              {isShortfall ? ui.supportTitleShortfall : ui.supportTitleOk}
             </Text>
             <Text style={styles.supportBody}>
-              {isShortfall
-                ? 'Explore government schemes, subsidies and financial support that may match your farm.'
-                : 'You may still qualify for insurance, subsidies or crop-related assistance.'}
+              {isShortfall ? ui.supportBodyShortfall : ui.supportBodyOk}
             </Text>
             <PrimaryButton
-              label={isShortfall ? 'Explore Government Schemes' : 'View Government Schemes'}
-              accessibilityLabel="Explore government schemes"
+              label={isShortfall ? ui.exploreSchemes : ui.viewSchemes}
+              accessibilityLabel={ui.schemesA11y}
               onPress={() => {
                 void openSchemes();
               }}
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Adjust answers"
+              accessibilityLabel={ui.adjustA11y}
               onPress={() => navigation.navigate('FinancialSupport', { draft })}
               style={styles.secondaryBtn}
             >
-              <Text style={styles.secondaryText}>Adjust my answers</Text>
+              <Text style={styles.secondaryText}>{ui.adjust}</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.notice}>
-            This is an indicative estimate from the farm budget model using your saved location,
-            local weather, soil/groundwater context and a recommended fertilizer plan. Actual costs
-            vary by input prices and farming practices.
+          <Text style={styles.notice}>{ui.notice}</Text>
+          <Text style={styles.basis}>
+            {ui.basisPrefix} {estimate.sourceLabel}
           </Text>
-          <Text style={styles.basis}>Estimate basis: {estimate.sourceLabel}</Text>
         </ScrollView>
       </SafeAreaView>
       <AskAIFab />

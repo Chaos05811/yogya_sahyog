@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,6 +9,8 @@ import { AskAIFab } from '../components/AskAIFab';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
+import { liveTranslateList, useLanguageId } from '../hooks/useLiveCopy';
+import { getQuickHelpCopy } from '../i18n/quickHelp';
 import { goToAskAI } from '../navigation';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
@@ -26,75 +29,137 @@ function stripMd(text: string): string {
 export function PestDiagnosisResultScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const ui = getQuickHelpCopy(languageId).pestResult;
   const { draft, assessment, source } = route.params;
-  const live = source === 'cnn' || !('cropId' in assessment && (assessment as { cropId?: string }).cropId);
-  const disease = assessment.possibleCategory;
-  const explanation = stripMd(assessment.explanation || '');
-  const actions = assessment.actions || [];
-  const prevention = assessment.prevention || [];
+  const live =
+    source === 'cnn' || !('cropId' in assessment && (assessment as { cropId?: string }).cropId);
+
+  const rawDisease = assessment.possibleCategory;
+  const rawExplanation = stripMd(assessment.explanation || '');
+  const rawActions = (assessment.actions || []).map(stripMd);
+  const rawPrevention = (assessment.prevention || []).map(stripMd);
+
+  const [disease, setDisease] = useState(rawDisease);
+  const [explanation, setExplanation] = useState(rawExplanation);
+  const [actions, setActions] = useState(rawActions);
+  const [prevention, setPrevention] = useState(rawPrevention);
+
   const confidenceScore =
     'confidenceScore' in assessment && typeof assessment.confidenceScore === 'number'
       ? assessment.confidenceScore
       : undefined;
 
+  useEffect(() => {
+    let alive = true;
+    setDisease(rawDisease);
+    setExplanation(rawExplanation);
+    setActions(rawActions);
+    setPrevention(rawPrevention);
+    const payload = [rawDisease, rawExplanation, ...rawActions, ...rawPrevention];
+    liveTranslateList(payload).then((translated) => {
+      if (!alive || translated.length < 2) {
+        return;
+      }
+      setDisease(translated[0] || rawDisease);
+      setExplanation(translated[1] || rawExplanation);
+      const actionEnd = 2 + rawActions.length;
+      setActions(translated.slice(2, actionEnd));
+      setPrevention(translated.slice(actionEnd));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [
+    languageId,
+    rawDisease,
+    rawExplanation,
+    rawActions.join('\0'),
+    rawPrevention.join('\0'),
+  ]);
+
+  const translatedAssessment = {
+    ...assessment,
+    possibleCategory: disease,
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <QuickHelpPageHeader
-          title="Crop health report"
-          subtitle={live ? 'CNN leaf reading with treatment advice' : 'Preliminary assessment'}
+          title={ui.title}
+          subtitle={live ? ui.subtitleLive : ui.subtitleDemo}
           icon={<Ionicons name="document-text-outline" size={22} color={colors.primary} />}
           onBack={() => navigation.goBack()}
         />
 
         <View style={styles.body}>
           <View style={styles.strip}>
-            <Text style={styles.stripTitle}>Scan summary</Text>
-            <Text style={styles.stripLine}>Probable issue: {disease}</Text>
-            <Text style={styles.stripLine}>Date: {formatObservationDate(draft.capturedAt)}</Text>
+            <Text style={styles.stripTitle}>{ui.stripTitle}</Text>
+            <Text style={styles.stripLine}>
+              {ui.probableIssue}: {disease}
+            </Text>
+            <Text style={styles.stripLine}>
+              {ui.date}: {formatObservationDate(draft.capturedAt)}
+            </Text>
             {confidenceScore != null ? (
               <Text style={styles.stripLine}>
-                Model confidence: {Math.round(confidenceScore * 100)}%
+                {ui.confidence}: {Math.round(confidenceScore * 100)}%
               </Text>
             ) : null}
-            <Text style={styles.stripHint}>
-              Confirm with a local agri officer before heavy chemical spray.
-            </Text>
+            <Text style={styles.stripHint}>{ui.stripHint}</Text>
           </View>
 
           <View style={styles.specimen}>
             <Image source={{ uri: draft.imageUri }} style={styles.photo} resizeMode="cover" />
-            <Text style={styles.caption}>Photo you scanned</Text>
+            <Text style={styles.caption}>{ui.photoCaption}</Text>
             <Text style={styles.captionMuted}>{formatObservationTime(draft.capturedAt)}</Text>
             <View style={styles.divider} />
           </View>
 
-          <DiagnosisResultSummary assessment={assessment} live={live} />
+          <DiagnosisResultSummary
+            assessment={translatedAssessment}
+            live={live}
+            labels={{
+              leafReport: ui.leafReport,
+              demoReport: ui.demoReport,
+              probableDisease: ui.probableDisease,
+              confidence: ui.confidenceLabel,
+              severity: ui.severityLabel,
+              basisLive: ui.basisLive,
+              basisDemo: ui.basisDemo,
+              mediumConfidence: ui.mediumConfidence,
+              lowConfidence: ui.lowConfidence,
+              high: ui.high,
+              moderate: ui.moderate,
+              low: ui.low,
+            }}
+          />
 
           {explanation ? (
             <>
-              <Text style={styles.sectionTitle}>What this means</Text>
+              <Text style={styles.sectionTitle}>{ui.means}</Text>
               <Text style={styles.explain}>{explanation}</Text>
             </>
           ) : null}
 
-          <Text style={styles.sectionTitle}>Treatment</Text>
+          <Text style={styles.sectionTitle}>{ui.treatment}</Text>
           {actions.length ? (
             actions.map((action, index) => (
               <Text key={`${index}-${action.slice(0, 24)}`} style={styles.actionLine}>
-                {index + 1}. {stripMd(action)}
+                {index + 1}. {action}
               </Text>
             ))
           ) : (
-            <Text style={styles.actionLine}>Follow local agri advice for this leaf condition.</Text>
+            <Text style={styles.actionLine}>{ui.treatmentFallback}</Text>
           )}
 
           {prevention.length ? (
             <>
-              <Text style={styles.sectionTitle}>Prevention</Text>
+              <Text style={styles.sectionTitle}>{ui.prevention}</Text>
               {prevention.map((item) => (
                 <Text key={item} style={styles.actionLine}>
-                  • {stripMd(item)}
+                  • {item}
                 </Text>
               ))}
             </>
@@ -102,31 +167,28 @@ export function PestDiagnosisResultScreen({ navigation, route }: Props) {
 
           <View style={styles.safety}>
             <Ionicons name="information-circle-outline" size={18} color="#6B5420" />
-            <Text style={styles.safetyText}>
-              This report uses the leaf disease model, then plain-language advice. It is not a lab
-              certificate — get a field officer to confirm if the crop is spreading fast.
-            </Text>
+            <Text style={styles.safetyText}>{ui.safety}</Text>
           </View>
 
           <View style={styles.finalActions}>
             <PrimaryButton
-              label="Ask Yogya Sahyog"
-              accessibilityLabel="Ask Yogya Sahyog"
+              label={ui.askAi}
+              accessibilityLabel={ui.askAi}
               onPress={() =>
                 goToAskAI({
                   intent: 'chat',
-                  prompt: `Please explain more about ${disease} on my crop and how I should treat it.`,
+                  prompt: `Please explain more about ${rawDisease} on my crop and how I should treat it.`,
                   imageUri: draft.imageUri,
                 })
               }
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Check another image"
+              accessibilityLabel={ui.checkAnother}
               onPress={() => navigation.navigate('PestControl', { resetToken: Date.now() })}
               style={styles.outlined}
             >
-              <Text style={styles.outlinedText}>Check another image</Text>
+              <Text style={styles.outlinedText}>{ui.checkAnother}</Text>
             </Pressable>
           </View>
         </View>

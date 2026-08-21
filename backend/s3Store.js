@@ -1,4 +1,5 @@
 const { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { s3, S3_BUCKET, mapAwsError } = require('./aws');
 const { nowIso } = require('./ids');
 const { devError, devLog } = require('./devLog');
@@ -112,10 +113,32 @@ async function getObjectBytes(key) {
   }
 }
 
+/** Time-limited HTTPS URL so the app can show past chat photos. */
+async function presignGetUrl(key, expiresInSeconds = 60 * 60 * 6) {
+  if (!key) {
+    return null;
+  }
+  try {
+    const url = await getSignedUrl(
+      s3,
+      new GetObjectCommand({
+        Bucket: S3_BUCKET,
+        Key: key,
+      }),
+      { expiresIn: expiresInSeconds },
+    );
+    return url;
+  } catch (error) {
+    devError('s3', `presign failed key=${key}`, error);
+    throw mapAwsError(error, 'Could not create photo link.');
+  }
+}
+
 module.exports = {
   uploadPending,
   moveToConvo,
   moveToPlan,
   getObjectBytes,
+  presignGetUrl,
   S3_BUCKET,
 };

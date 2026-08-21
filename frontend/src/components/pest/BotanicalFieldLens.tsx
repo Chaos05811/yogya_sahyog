@@ -22,6 +22,18 @@ type BotanicalFieldLensProps = {
   onUpload: () => void;
   onReplace?: () => void;
   onRemove?: () => void;
+  labels?: {
+    kicker?: string;
+    headline?: string;
+    support?: string;
+    preparing?: string;
+    photoReady?: string;
+    replace?: string;
+    remove?: string;
+    takePicture?: string;
+    uploadPhoto?: string;
+    caption?: string;
+  };
 };
 
 export function BotanicalFieldLens({
@@ -31,11 +43,24 @@ export function BotanicalFieldLens({
   onUpload,
   onReplace,
   onRemove,
+  labels,
 }: BotanicalFieldLensProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const scan = useRef(new Animated.Value(0)).current;
   const loopRef = useRef<Animated.CompositeAnimation | null>(null);
+  const L = {
+    kicker: labels?.kicker ?? 'FIELD LENS',
+    headline: labels?.headline ?? 'Photograph the affected crop',
+    support: labels?.support ?? 'Keep the affected area clear and in focus.',
+    preparing: labels?.preparing ?? 'Preparing…',
+    photoReady: labels?.photoReady ?? 'Photo ready',
+    replace: labels?.replace ?? 'Replace',
+    remove: labels?.remove ?? 'Remove',
+    takePicture: labels?.takePicture ?? 'Take a picture',
+    uploadPhoto: labels?.uploadPhoto ?? 'Upload photo',
+    caption: labels?.caption ?? 'Photos stay on your device during this demonstration.',
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -114,9 +139,9 @@ export function BotanicalFieldLens({
                 />
               </Svg>
             </View>
-            <Text style={styles.kicker}>FIELD LENS</Text>
-            <Text style={styles.headline}>Photograph the affected crop</Text>
-            <Text style={styles.support}>Keep the affected area clear and in focus.</Text>
+            <Text style={styles.kicker}>{L.kicker}</Text>
+            <Text style={styles.headline}>{L.headline}</Text>
+            <Text style={styles.support}>{L.support}</Text>
           </View>
         )}
 
@@ -131,7 +156,7 @@ export function BotanicalFieldLens({
 
         {imageUri ? (
           <View style={styles.readyBadge}>
-            <Text style={styles.readyText}>{assessing ? 'Preparing…' : 'Photo ready'}</Text>
+            <Text style={styles.readyText}>{assessing ? L.preparing : L.photoReady}</Text>
           </View>
         ) : null}
       </View>
@@ -144,7 +169,7 @@ export function BotanicalFieldLens({
             onPress={onReplace}
             style={styles.linkBtn}
           >
-            <Text style={styles.linkText}>Replace</Text>
+            <Text style={styles.linkText}>{L.replace}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -152,7 +177,7 @@ export function BotanicalFieldLens({
             onPress={onRemove}
             style={styles.linkBtn}
           >
-            <Text style={styles.linkText}>Remove</Text>
+            <Text style={styles.linkText}>{L.remove}</Text>
           </Pressable>
         </View>
       ) : (
@@ -163,7 +188,7 @@ export function BotanicalFieldLens({
             onPress={onTakePicture}
             style={styles.primary}
           >
-            <Text style={styles.primaryText}>Take a picture</Text>
+            <Text style={styles.primaryText}>{L.takePicture}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -171,12 +196,12 @@ export function BotanicalFieldLens({
             onPress={onUpload}
             style={styles.secondary}
           >
-            <Text style={styles.secondaryText}>Upload photo</Text>
+            <Text style={styles.secondaryText}>{L.uploadPhoto}</Text>
           </Pressable>
         </View>
       )}
 
-      <Text style={styles.caption}>Photos stay on your device during this demonstration.</Text>
+      <Text style={styles.caption}>{L.caption}</Text>
     </View>
   );
 }

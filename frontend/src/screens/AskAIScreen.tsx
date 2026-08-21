@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -51,6 +53,21 @@ import type { ChatAction, ChatMessage, Conversation, RootStackParamList } from '
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AskAI'>;
 
+/** Keep last occurrence of each message id (avoids duplicate React keys after stream finalize). */
+function dedupeMessages(messages: ChatMessage[]): ChatMessage[] {
+  const seen = new Set<string>();
+  const out: ChatMessage[] = [];
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const msg = messages[i];
+    if (!msg?.id || seen.has(msg.id)) {
+      continue;
+    }
+    seen.add(msg.id);
+    out.unshift(msg);
+  }
+  return out;
+}
+
 function formatChatTime(): string {
   const now = new Date();
   let hours = now.getHours();
@@ -96,6 +113,16 @@ export function AskAIScreen({ navigation, route }: Props) {
 
   const scrollViewRef = useRef<ScrollView>(null);
   const askCopy = getAskAiCopy(languageId);
+
+  useEffect(() => {
+    if (!keyboardOpen) {
+      return;
+    }
+    const id = requestAnimationFrame(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [keyboardOpen]);
 
   useFocusEffect(
     useCallback(() => {
@@ -227,7 +254,7 @@ export function AskAIScreen({ navigation, route }: Props) {
   const activeConversation =
     conversations.find((c) => c.id === activeConversationId) || conversations[0];
 
-  const currentMessages = activeConversation?.messages ?? [];
+  const currentMessages = dedupeMessages(activeConversation?.messages ?? []);
   const hasUserMessage = currentMessages.some((msg) => msg.role === 'user');
   const showSuggestions = !hasUserMessage;
 
@@ -375,22 +402,33 @@ export function AskAIScreen({ navigation, route }: Props) {
             if (data.user_message?.s3_key) {
               setPendingS3Key(data.user_message.s3_key);
             }
-            setConversations((prev) =>
-              prev.map((conv) => {
+            setConversations((prev) => {
+              const renamed = prev.map((conv) => {
                 if (!conv.messages.some((msg) => msg.id === userMsg.id || msg.id === streamId)) {
                   return conv;
                 }
                 return {
                   ...conv,
                   id: data.convoid,
-                  messages: conv.messages.map((msg) =>
-                    msg.id === userMsg.id
-                      ? { ...msg, id: data.user_message.message_id }
-                      : msg,
+                  messages: dedupeMessages(
+                    conv.messages.map((msg) =>
+                      msg.id === userMsg.id
+                        ? { ...msg, id: data.user_message.message_id }
+                        : msg,
+                    ),
                   ),
                 };
-              }),
-            );
+              });
+              // Collapse draft + existing list entry if both now share convoid.
+              const seen = new Set<string>();
+              return renamed.filter((conv) => {
+                if (seen.has(conv.id)) {
+                  return false;
+                }
+                seen.add(conv.id);
+                return true;
+              });
+            });
             targetConvId = data.convoid;
             setActiveConversationId(data.convoid);
           },
@@ -457,31 +495,44 @@ export function AskAIScreen({ navigation, route }: Props) {
       };
 
       setConversations((prev) => {
-        const next = prev.map((conv) => {
-          if (conv.id !== targetConvId && conv.id !== result.convoid) {
-            return conv;
-          }
-          return {
-            ...conv,
+        const userId = result.user_message.message_id;
+        const llmId = result.llm_message.message_id;
+        const matched = prev.filter(
+          (conv) => conv.id === targetConvId || conv.id === result.convoid,
+        );
+        const base = matched[0] || prev.find((c) => c.id === targetConvId) || prev[0];
+        const others = prev.filter(
+          (conv) => conv.id !== targetConvId && conv.id !== result.convoid,
+        );
+        const cleaned = (base?.messages || []).filter(
+          (m) =>
+            m.id !== userMsg.id &&
+            m.id !== streamId &&
+            m.id !== userId &&
+            m.id !== llmId,
+        );
+        const finalized: Conversation = {
+          ...(base || {
             id: result.convoid,
-            title: result.title || conv.title,
-            preview: displayAnswer.slice(0, 45),
+            title: result.title || 'Conversation',
+            preview: '',
             updatedAt: Date.now(),
-            messages: [
-              ...conv.messages.filter(
-                (m) =>
-                  m.id !== userMsg.id &&
-                  m.id !== streamId &&
-                  m.id !== result.user_message.message_id,
-              ),
-              {
-                ...userMsg,
-                id: result.user_message.message_id,
-              },
-              llmMsg,
-            ],
-          };
-        });
+            messages: [],
+          }),
+          id: result.convoid,
+          title: result.title || base?.title || 'Conversation',
+          preview: displayAnswer.slice(0, 45),
+          updatedAt: Date.now(),
+          messages: dedupeMessages([
+            ...cleaned,
+            {
+              ...userMsg,
+              id: userId,
+            },
+            llmMsg,
+          ]),
+        };
+        const next = [finalized, ...others];
         next.sort((a, b) => b.updatedAt - a.updatedAt);
         return next;
       });
@@ -624,10 +675,16 @@ export function AskAIScreen({ navigation, route }: Props) {
     setActiveConversationId(conv.id);
     void setLastConversationId(conv.id);
     setDrawerOpen(false);
-    if (!isDraftId(conv.id) && conv.messages.length <= 1) {
+    if (!isDraftId(conv.id)) {
       try {
+        // Reload messages with presigned photo URLs, ordered by created_at.
         const detail = await fetchMessages(conv.id);
-        const ui = toUiConversation(detail.conversation, detail.messages, undefined, languageId);
+        const ui = toUiConversation(
+          detail.conversation,
+          detail.messages,
+          undefined,
+          languageId,
+        );
         setConversations((prev) => prev.map((item) => (item.id === conv.id ? ui : item)));
       } catch {
         // keep listed preview
@@ -673,6 +730,7 @@ export function AskAIScreen({ navigation, route }: Props) {
       {/* Full-bleed probe — measures real window vs keyboard (no visual effect) */}
       <View
         ref={keyboardMeasureRef}
+        collapsable={false}
         pointerEvents="none"
         style={styles.keyboardProbe}
         onLayout={onProbeLayout}
@@ -680,105 +738,111 @@ export function AskAIScreen({ navigation, route }: Props) {
 
       <BackgroundDecoration />
 
-      {/* Lift exactly the covered px — nothing sits behind the keyboard */}
-      <View style={[styles.body, { paddingBottom: keyboardInset }]}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            accessibilityHint="Navigates back to the previous screen"
-            onPress={() => navigation.goBack()}
-            style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
+      <KeyboardAvoidingView
+        style={styles.body}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        enabled={Platform.OS === 'ios'}
+      >
+        {/* Lift covered px on Android (and iOS when probe reports coverage) */}
+        <View style={[styles.body, { paddingBottom: keyboardInset }]}>
+          <View style={styles.header}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              accessibilityHint="Navigates back to the previous screen"
+              onPress={() => navigation.goBack()}
+              style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
+            >
+              <Ionicons name="arrow-back" size={24} color={colors.primary} />
+            </Pressable>
+
+            <View style={styles.headerTitleGroup}>
+              <Text style={styles.headerTitle}>{askCopy.title}</Text>
+              <Text style={styles.headerSubtitle}>{askCopy.subtitle}</Text>
+            </View>
+
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Start new conversation"
+                accessibilityHint="Creates a fresh chat"
+                onPress={handleNewConversation}
+                style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
+              >
+                <Ionicons name="add" size={26} color={colors.primary} />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open recent chats"
+                accessibilityHint="Opens the recent conversations drawer"
+                onPress={() => setDrawerOpen(true)}
+                style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
+              >
+                <Ionicons name="ellipsis-vertical" size={22} color={colors.primary} />
+              </Pressable>
+            </View>
+          </View>
+
+          <ScrollView
+            ref={scrollViewRef}
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
           >
-            <Ionicons name="arrow-back" size={24} color={colors.primary} />
-          </Pressable>
+            <View style={styles.dateBadge}>
+              <Text style={styles.dateBadgeText}>{askCopy.today}</Text>
+            </View>
 
-          <View style={styles.headerTitleGroup}>
-            <Text style={styles.headerTitle}>{askCopy.title}</Text>
-            <Text style={styles.headerSubtitle}>{askCopy.subtitle}</Text>
-          </View>
+            {currentMessages.map((msg) => (
+              <ChatBubble
+                key={msg.id}
+                message={msg}
+                onActionPress={handleActionPress}
+                actionDisabled={creatingPlan}
+              />
+            ))}
+          </ScrollView>
 
-          <View style={styles.headerActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Start new conversation"
-              accessibilityHint="Creates a fresh chat"
-              onPress={handleNewConversation}
-              style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
-            >
-              <Ionicons name="add" size={26} color={colors.primary} />
-            </Pressable>
+          <View style={[styles.composerBar, { paddingBottom: composerBottomPad }]}>
+            {showSuggestions ? <SuggestionChips onSelectChip={handleSelectChip} languageId={languageId} /> : null}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open recent chats"
-              accessibilityHint="Opens the recent conversations drawer"
-              onPress={() => setDrawerOpen(true)}
-              style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
-            >
-              <Ionicons name="ellipsis-vertical" size={22} color={colors.primary} />
-            </Pressable>
-          </View>
-        </View>
+            {selectedImageUri ? (
+              <SelectedImagePreview
+                imageUri={selectedImageUri}
+                onRemove={() => setSelectedImageUri(null)}
+                languageId={languageId}
+              />
+            ) : null}
 
-        <ScrollView
-          ref={scrollViewRef}
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
-        >
-          <View style={styles.dateBadge}>
-            <Text style={styles.dateBadgeText}>{askCopy.today}</Text>
-          </View>
+            {isListening ? (
+              <ListeningStatus
+                languageId={languageId}
+                onStopListening={() => {
+                  void handleStopListening();
+                }}
+              />
+            ) : null}
 
-          {currentMessages.map((msg) => (
-            <ChatBubble
-              key={msg.id}
-              message={msg}
-              onActionPress={handleActionPress}
-              actionDisabled={creatingPlan}
-            />
-          ))}
-        </ScrollView>
-
-        <View style={[styles.composerBar, { paddingBottom: composerBottomPad }]}>
-          {showSuggestions ? <SuggestionChips onSelectChip={handleSelectChip} languageId={languageId} /> : null}
-
-          {selectedImageUri ? (
-            <SelectedImagePreview
-              imageUri={selectedImageUri}
-              onRemove={() => setSelectedImageUri(null)}
-              languageId={languageId}
-            />
-          ) : null}
-
-          {isListening ? (
-            <ListeningStatus
-              languageId={languageId}
-              onStopListening={() => {
-                void handleStopListening();
+            <ChatComposer
+              text={inputText}
+              onChangeText={setInputText}
+              onSend={handleSend}
+              sending={sending}
+              isListening={isListening}
+              onToggleListening={() => {
+                void handleToggleListening();
               }}
+              onAttachImage={handleAttachImage}
+              hasImage={!!selectedImageUri}
+              languageId={languageId}
             />
-          ) : null}
-
-          <ChatComposer
-            text={inputText}
-            onChangeText={setInputText}
-            onSend={handleSend}
-            sending={sending}
-            isListening={isListening}
-            onToggleListening={() => {
-              void handleToggleListening();
-            }}
-            onAttachImage={handleAttachImage}
-            hasImage={!!selectedImageUri}
-            languageId={languageId}
-          />
+          </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
 
       <RecentChatsDrawer
         visible={drawerOpen}

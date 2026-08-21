@@ -22,6 +22,8 @@ import { KeyboardAvoidScreen } from '../components/KeyboardAvoidScreen';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
+import { useLanguageId } from '../hooks/useLiveCopy';
+import { getQuickHelpCopy } from '../i18n/quickHelp';
 import {
   farmPlaceLabel,
   getFarmerProfile,
@@ -57,6 +59,8 @@ type SessionCoord = { latitude: number; longitude: number };
 export function FertilizerAdviceScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const ui = getQuickHelpCopy(languageId).fertilizerAdvice;
   const draft = route.params?.draft;
 
   const [cropId, setCropId] = useState(draft?.cropId ?? '');
@@ -68,7 +72,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
   );
   const [sessionAcres, setSessionAcres] = useState<number | null>(draft?.sessionAcres ?? null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [farmLine, setFarmLine] = useState('Your farm');
+  const [farmPlace, setFarmPlace] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,7 +83,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
       user?.placeName?.trim() ||
       [user?.city, user?.district, user?.state].filter(Boolean).join(', ') ||
       '';
-    setFarmLine(place ? `Farm • ${place}` : 'Your farm');
+    setFarmPlace(place);
     return place;
   }, []);
 
@@ -128,10 +132,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
   async function selectSavedLocation() {
     const place = await refreshSavedPlace();
     if (!place) {
-      Alert.alert(
-        'No farm location yet',
-        'Save your farm first, or choose Draw on map to mark your field for this advice only.',
-      );
+      Alert.alert(ui.noFarmTitle, ui.noFarmBody);
       return;
     }
     setAreaSource('saved');
@@ -151,7 +152,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
       return;
     }
     if (areaSource === 'map' && !sessionCoordinate) {
-      Alert.alert('Map location needed', 'Draw your field on the map, then tap OK.');
+      Alert.alert(ui.mapNeededTitle, ui.mapNeededBody);
       return;
     }
 
@@ -170,7 +171,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
 
       const label = result.placeLabel
         ? areaSource === 'map'
-          ? `${result.placeLabel} (this advice only)`
+          ? `${result.placeLabel} ${ui.adviceOnly}`
           : result.placeLabel
         : areaLabel;
 
@@ -187,10 +188,9 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
         plantCount,
       });
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Could not get fertilizer advice. Try again.';
+      const message = err instanceof Error ? err.message : ui.errorFallback;
       setError(message);
-      Alert.alert('Fertilizer advice', message);
+      Alert.alert(ui.alertTitle, message);
     } finally {
       setSubmitting(false);
     }
@@ -206,27 +206,29 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
           showsVerticalScrollIndicator={false}
         >
           <QuickHelpPageHeader
-            title="Fertilizer Advice"
-            subtitle="Get crop and area-based nutrient guidance."
+            title={ui.title}
+            subtitle={ui.subtitle}
             icon={<Ionicons name="leaf-outline" size={22} color={colors.primary} />}
             onBack={() => navigation.goBack()}
           />
 
           <View style={styles.form}>
-            <Text style={styles.context}>{farmLine}</Text>
+            <Text style={styles.context}>
+              {farmPlace ? `${ui.farmPrefix} ${farmPlace}` : ui.yourFarm}
+            </Text>
 
             <View style={styles.questionBlock}>
               <Text style={styles.number}>1</Text>
               <View style={styles.questionBody}>
-                <Text style={styles.label}>Which crop are you growing?</Text>
+                <Text style={styles.label}>{ui.cropQuestion}</Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Select crop"
+                  accessibilityLabel={ui.selectCropA11y}
                   onPress={() => setPickerOpen(true)}
                   style={styles.selector}
                 >
                   <Text style={[styles.selectorText, !cropId && styles.placeholder]}>
-                    {cropId ? getCropName(cropId) : 'Select a crop'}
+                    {cropId ? getCropName(cropId) : ui.selectCrop}
                   </Text>
                   <Ionicons name="chevron-down" size={18} color={colors.primary} />
                 </Pressable>
@@ -236,25 +238,25 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
             <View style={styles.questionBlock}>
               <Text style={styles.number}>2</Text>
               <View style={styles.questionBody}>
-                <Text style={styles.label}>How many plants are you growing?</Text>
+                <Text style={styles.label}>{ui.plantsQuestion}</Text>
                 <TextInput
                   value={plantsText}
                   onChangeText={(text) => setPlantsText(text.replace(/[^\d]/g, ''))}
                   keyboardType="number-pad"
-                  placeholder="e.g. 500"
+                  placeholder={ui.plantsPlaceholder}
                   placeholderTextColor={colors.textMuted}
-                  accessibilityLabel="Enter number of plants"
+                  accessibilityLabel={ui.plantsA11y}
                   style={styles.plantsInput}
                 />
-                <Text style={styles.helper}>Enter the total number of plants in the field.</Text>
+                <Text style={styles.helper}>{ui.plantsHelper}</Text>
               </View>
             </View>
 
             <View style={styles.questionLast}>
               <Text style={styles.number}>3</Text>
               <View style={styles.questionBody}>
-                <Text style={styles.label}>Which area are you looking for?</Text>
-                <View accessibilityLabel="Choose farm area">
+                <Text style={styles.label}>{ui.areaQuestion}</Text>
+                <View accessibilityLabel={ui.chooseAreaA11y}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ selected: areaSource === 'saved' }}
@@ -275,11 +277,9 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
                           areaSource === 'saved' && styles.optionTitleSelected,
                         ]}
                       >
-                        Use my current location
+                        {ui.useSavedTitle}
                       </Text>
-                      <Text style={styles.optionSub}>
-                        Use the farm location already saved on your profile
-                      </Text>
+                      <Text style={styles.optionSub}>{ui.useSavedSub}</Text>
                     </View>
                   </Pressable>
 
@@ -301,19 +301,19 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
                           areaSource === 'map' && styles.optionTitleSelected,
                         ]}
                       >
-                        Draw on map
+                        {ui.drawMapTitle}
                       </Text>
-                      <Text style={styles.optionSub}>
-                        One-time field for this advice — does not change your saved farm
-                      </Text>
+                      <Text style={styles.optionSub}>{ui.drawMapSub}</Text>
                     </View>
                   </Pressable>
                 </View>
 
                 {areaLabel ? (
-                  <Text style={styles.selectedArea}>Selected area: {areaLabel}</Text>
+                  <Text style={styles.selectedArea}>
+                    {ui.selectedArea} {areaLabel}
+                  </Text>
                 ) : (
-                  <Text style={styles.helper}>Choose how you want to set the farm area.</Text>
+                  <Text style={styles.helper}>{ui.chooseAreaHelper}</Text>
                 )}
               </View>
             </View>
@@ -322,8 +322,8 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
 
             <View style={styles.submitWrap}>
               <PrimaryButton
-                label={submitting ? 'Getting advice…' : 'Get Fertilizer Advice'}
-                accessibilityLabel="Get fertilizer advice"
+                label={submitting ? ui.submitting : ui.submit}
+                accessibilityLabel={ui.submitA11y}
                 disabled={!formValid}
                 onPress={() => {
                   void submit();
@@ -332,7 +332,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
               {submitting ? (
                 <View style={styles.loadingRow}>
                   <ActivityIndicator color={colors.primary} />
-                  <Text style={styles.loadingText}>Running fertilizer model…</Text>
+                  <Text style={styles.loadingText}>{ui.loading}</Text>
                 </View>
               ) : null}
             </View>

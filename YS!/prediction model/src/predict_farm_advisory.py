@@ -123,6 +123,7 @@ CROP_ALIASES = {
     "oilseed": "Oil seeds",
     "oil seeds": "Oil seeds",
     "sugarcane": "Sugarcane",
+    "sugarccane": "Sugarcane",  # legacy typo in older crop_profile rows
     "barley": "Barley",
     "millets": "Millets",
     "millet": "Millets",
@@ -268,10 +269,21 @@ def _gap_level(gap: float) -> str:
     return "low"
 
 
+def _safe_round(value, digits: int = 2):
+    try:
+        if value is None or (isinstance(value, float) and np.isnan(value)):
+            return None
+        return round(float(value), digits)
+    except (TypeError, ValueError):
+        return None
+
+
 def build_quick_help(report: dict) -> dict:
     """Shape advisory output for Fertilizer Advice Quick Help UI."""
     fert = report.get("fertilizer") or {}
     gaps = report.get("nutrient_gaps") or {}
+    soil = report.get("soil") or {}
+    crop_req = report.get("crop_requirements") or {}
     place = (report.get("inputs") or {}).get("location") or {}
     crop = str((report.get("inputs") or {}).get("crop") or "Crop")
     grade = str(fert.get("name") or "Balanced NPK").strip()
@@ -282,16 +294,46 @@ def build_quick_help(report: dict) -> dict:
         part for part in [place.get("town"), place.get("district"), place.get("state")] if part
     )
 
-    def nutrient(code: str, name: str, gap_key: str) -> dict:
+    def nutrient(
+        code: str,
+        name: str,
+        gap_key: str,
+        available_key: str,
+        required_key: str,
+        dose_key: str,
+        dose_label: str,
+    ) -> dict:
         gap = gaps.get(gap_key)
+        available = soil.get(available_key)
+        required = crop_req.get(required_key)
+        recommended = fert.get(dose_key)
         level = _gap_level(gap if gap is not None else 0)
         need = "higher" if level == "high" else "moderate" if level == "moderate" else "lower"
-        gap_text = f" Model nutrient gap: {float(gap):.1f}." if gap is not None else ""
+        parts = [f"{name} need looks {need} for this field."]
+        if available is not None:
+            parts.append(f"Local soil available ≈ {float(available):.1f} kg/ha.")
+        if required is not None:
+            parts.append(f"Crop profile need ≈ {float(required):.1f} kg/ha.")
+        if gap is not None:
+            gap_v = float(gap)
+            if gap_v > 0:
+                parts.append(f"Shortfall vs soil ≈ {gap_v:.1f} kg/ha.")
+            elif gap_v < 0:
+                parts.append(f"Soil surplus vs crop need ≈ {abs(gap_v):.1f} kg/ha.")
+            else:
+                parts.append("Soil roughly matches crop nutrient need.")
+        if recommended is not None:
+            parts.append(f"Model {dose_label} dose ≈ {float(recommended):.1f} kg/ha.")
         return {
             "code": code,
             "name": name,
             "level": level,
-            "explanation": f"{name} need looks {need} for this field.{gap_text}",
+            "unit": "kg/ha",
+            "availableKgHa": _safe_round(available),
+            "requiredKgHa": _safe_round(required),
+            "gapKgHa": _safe_round(gap),
+            "recommendedKgHa": _safe_round(recommended),
+            "explanation": " ".join(parts),
         }
 
     dose_parts = []
@@ -330,9 +372,33 @@ def build_quick_help(report: dict) -> dict:
             f"Suitability {suit}."
         ),
         "nutrients": [
-            nutrient("N", "Nitrogen", "n"),
-            nutrient("P", "Phosphorus", "p"),
-            nutrient("K", "Potassium", "k"),
+            nutrient(
+                "N",
+                "Nitrogen",
+                "n",
+                "available_n_kg_ha",
+                "n_kg_ha",
+                "n_kg_ha",
+                "N",
+            ),
+            nutrient(
+                "P",
+                "Phosphorus",
+                "p",
+                "available_p_kg_ha",
+                "p_kg_ha",
+                "p2o5_kg_ha",
+                "P₂O₅",
+            ),
+            nutrient(
+                "K",
+                "Potassium",
+                "k",
+                "available_k_kg_ha",
+                "k_kg_ha",
+                "k2o_kg_ha",
+                "K₂O",
+            ),
         ],
         "fertilizer": {
             "name": grade if " " in grade else f"Complex fertilizer {grade}",
@@ -506,6 +572,18 @@ def evaluate_crop(
             "icar_n_kg_ha": float(crop_row["ICAR_Standard_N_Dose_kg_per_ha"]),
             "icar_p2o5_kg_ha": float(crop_row["ICAR_Standard_P2O5_Dose_kg_per_ha"]),
             "icar_k2o_kg_ha": float(crop_row["ICAR_Standard_K2O_Dose_kg_per_ha"]),
+        },
+        "soil": {
+            "available_n_kg_ha": _safe_round(merged.get("CurrentSoil_Available_N_kg_per_ha")),
+            "available_p_kg_ha": _safe_round(merged.get("CurrentSoil_Available_P_kg_per_ha")),
+            "available_k_kg_ha": _safe_round(merged.get("CurrentSoil_Available_K_kg_per_ha")),
+            "ph": _safe_round(merged.get("CurrentSoil_pH")),
+            "salinity_status": merged.get("CurrentSoil_Salinity_Status"),
+        },
+        "crop_requirements": {
+            "n_kg_ha": _safe_round(merged.get("Required_Nitrogen")),
+            "p_kg_ha": _safe_round(merged.get("Required_Phosphorus")),
+            "k_kg_ha": _safe_round(merged.get("Required_Potassium")),
         },
         "nutrient_gaps": {
             "n": round(float(merged["Derived_N_Gap_required_minus_soiltest"]), 2),

@@ -20,7 +20,7 @@ sys.path.insert(0, str(SRC_DIR))
 from config import LLM_BASE_URL, LLM_MODEL, TOP_K  # noqa: E402
 from ingest import ingest  # noqa: E402
 from query import query_rag  # noqa: E402
-from vectordb import get_documents  # noqa: E402
+from vectordb import get_documents, query_collection  # noqa: E402
 
 app = FastAPI(title="Farm RAG", version="1.0.0")
 app.add_middleware(
@@ -43,6 +43,11 @@ class SchemesBody(BaseModel):
     caste: str | None = None
     top_k: int = Field(default=80, ge=1, le=200)
     generate_answer: bool = False
+
+
+class SchemeSearchBody(BaseModel):
+    question: str
+    top_k: int = Field(default=24, ge=1, le=60)
 
 
 def _norm(value: str | None) -> str:
@@ -75,6 +80,48 @@ def _brief(value: Any, limit: int = 220) -> str:
 def _is_national(scheme_state: str) -> bool:
     scheme = _norm(scheme_state)
     return not scheme or scheme in {"all", "national", "india", "all india", "central", "nan"}
+
+
+def _scheme_card(doc_id: Any, meta: dict[str, Any], text: str) -> dict[str, Any]:
+    """Build a farmer-facing scheme card from a vector-store document."""
+    url = str(meta.get("source") or "").strip()
+    display_name, full_name = _friendly_name(meta, text)
+    scheme_state = str(meta.get("state") or "all")
+    slug = str(meta.get("slug") or doc_id).strip().lower() or str(doc_id)
+    return {
+        "id": doc_id,
+        "name": display_name,
+        "fullName": full_name,
+        "url": url if url.startswith("http") else "",
+        "text": _brief(meta.get("summary") or text or "", 320),
+        "summary": _brief(meta.get("summary"), 320),
+        "benefit": _brief(meta.get("benefit"), 180),
+        "eligibility": _brief(meta.get("eligibility"), 220),
+        "details": _brief(meta.get("details"), 2500),
+        "benefitsFull": _brief(meta.get("benefits_full"), 1800),
+        "eligibilityFull": _brief(meta.get("eligibility_full"), 1800),
+        "exclusions": _brief(meta.get("exclusions"), 1200),
+        "application": _brief(meta.get("application"), 1200),
+        "level": _brief(meta.get("level"), 80),
+        "schemeType": _brief(meta.get("scheme_type"), 120),
+        "tags": _brief(meta.get("tags"), 240),
+        "type": "scheme",
+        "scope": "national" if _is_national(scheme_state) else "state",
+        "state": scheme_state,
+        "caste": str(meta.get("caste") or "all"),
+        "_slug": slug,
+        "_chunk": int(meta.get("chunk") or 0),
+        "_popularity": _popularity(full_name, slug, str(meta.get("tags") or "")),
+    }
+
+
+def _finalize_scheme_cards(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    for item in cards:
+        item.pop("_slug", None)
+        item.pop("_chunk", None)
+        item.pop("_popularity", None)
+        item.pop("_score", None)
+    return cards
 
 
 # Popular farm schemes farmers recognize by short names.
@@ -215,33 +262,7 @@ def schemes_for_farmer(
         if existing is not None and int(existing.get("_chunk") or 0) <= chunk:
             continue
         text = docs[i] if i < len(docs) else ""
-        url = str(meta.get("source") or "").strip()
-        display_name, full_name = _friendly_name(meta, text)
-        scheme_state = str(meta.get("state") or "all")
-        by_slug[slug] = {
-            "id": doc_id,
-            "name": display_name,
-            "fullName": full_name,
-            "url": url if url.startswith("http") else "",
-            "text": _brief(meta.get("summary") or text or "", 320),
-            "summary": _brief(meta.get("summary"), 320),
-            "benefit": _brief(meta.get("benefit"), 180),
-            "eligibility": _brief(meta.get("eligibility"), 220),
-            "details": _brief(meta.get("details"), 2500),
-            "benefitsFull": _brief(meta.get("benefits_full"), 1800),
-            "eligibilityFull": _brief(meta.get("eligibility_full"), 1800),
-            "exclusions": _brief(meta.get("exclusions"), 1200),
-            "application": _brief(meta.get("application"), 1200),
-            "level": _brief(meta.get("level"), 80),
-            "schemeType": _brief(meta.get("scheme_type"), 120),
-            "tags": _brief(meta.get("tags"), 240),
-            "type": "scheme",
-            "scope": "national" if _is_national(scheme_state) else "state",
-            "state": scheme_state,
-            "caste": str(meta.get("caste") or "all"),
-            "_chunk": chunk,
-            "_popularity": _popularity(full_name, slug, str(meta.get("tags") or "")),
-        }
+        by_slug[slug] = _scheme_card(doc_id, meta, text)
 
     eligible = list(by_slug.values())
 
@@ -253,9 +274,7 @@ def schemes_for_farmer(
             str(item.get("name") or "").lower(),
         )
     )
-    for item in eligible:
-        item.pop("_chunk", None)
-        item.pop("_popularity", None)
+    _finalize_scheme_cards(eligible)
 
     # Keep both national and state schemes in the returned top list.
     limit = max(1, int(top_k or 60))
@@ -274,6 +293,91 @@ def schemes_for_farmer(
         "schemes": eligible,
         "sources": eligible,
     }
+
+
+def search_schemes(question: str, top_k: int = 24) -> dict[str, Any]:
+    """Search the full schemes catalogue (not limited to farmer-eligible top list)."""
+    q = (question or "").strip()
+    limit = max(1, min(int(top_k or 24), 60))
+    if not q:
+        return {"question": "", "schemes": []}
+
+    by_slug: dict[str, dict[str, Any]] = {}
+
+    # 1) Semantic retrieve across scheme chunks.
+    try:
+        raw = query_collection(q, top_k=min(max(limit * 4, 24), 80), where={"type": "scheme"})
+    except Exception:
+        raw = {}
+    docs = (raw.get("documents") or [[]])[0] or []
+    metas = (raw.get("metadatas") or [[]])[0] or []
+    dists = (raw.get("distances") or [[]])[0] or []
+    ids = (raw.get("ids") or [[]])[0] or []
+    for i, doc_id in enumerate(ids):
+        meta = metas[i] if i < len(metas) else {}
+        if str(meta.get("type") or "") != "scheme":
+            continue
+        text = docs[i] if i < len(docs) else ""
+        card = _scheme_card(doc_id, meta, text)
+        slug = str(card.get("_slug") or "")
+        distance = dists[i] if i < len(dists) and isinstance(dists[i], (int, float)) else 1.0
+        # Lower distance = better; convert to a positive score.
+        card["_score"] = max(0.0, 2.0 - float(distance)) + (int(card.get("_popularity") or 0) / 200.0)
+        existing = by_slug.get(slug)
+        if existing is None or float(card.get("_score") or 0) > float(existing.get("_score") or 0):
+            by_slug[slug] = card
+
+    # 2) Keyword / name boost so short queries like "PM-KISAN" still hit.
+    needle_parts = [p for p in re.split(r"\s+", _norm(q)) if p]
+    try:
+        catalogue = get_documents(where={"type": "scheme"})
+    except Exception:
+        catalogue = {"ids": [], "documents": [], "metadatas": []}
+    cat_ids = catalogue.get("ids") or []
+    cat_docs = catalogue.get("documents") or []
+    cat_metas = catalogue.get("metadatas") or []
+    for i, doc_id in enumerate(cat_ids):
+        meta = cat_metas[i] if i < len(cat_metas) else {}
+        if str(meta.get("type") or "") != "scheme":
+            continue
+        # First chunk only — richest metadata, avoids scanning every split.
+        if int(meta.get("chunk") or 0) > 0:
+            continue
+        text = cat_docs[i] if i < len(cat_docs) else ""
+        hay = _norm(
+            " ".join(
+                [
+                    str(meta.get("scheme_name") or ""),
+                    str(meta.get("slug") or ""),
+                    str(meta.get("tags") or ""),
+                    str(meta.get("summary") or ""),
+                    str(meta.get("benefit") or ""),
+                    str(text or "")[:500],
+                ]
+            )
+        )
+        if not needle_parts or not all(part in hay for part in needle_parts):
+            continue
+        card = _scheme_card(doc_id, meta, text)
+        slug = str(card.get("_slug") or "")
+        # Exact-ish name matches rank above pure vector hits.
+        name_hit = all(part in _norm(str(card.get("name") or "")) for part in needle_parts)
+        card["_score"] = 3.5 if name_hit else 2.4
+        card["_score"] += int(card.get("_popularity") or 0) / 200.0
+        existing = by_slug.get(slug)
+        if existing is None or float(card.get("_score") or 0) > float(existing.get("_score") or 0):
+            by_slug[slug] = card
+
+    ranked = sorted(
+        by_slug.values(),
+        key=lambda item: (
+            -float(item.get("_score") or 0),
+            0 if item.get("scope") == "national" else 1,
+            str(item.get("name") or "").lower(),
+        ),
+    )[:limit]
+    schemes = _finalize_scheme_cards(ranked)
+    return {"question": q, "schemes": schemes}
 
 
 # Back-compat alias
@@ -313,3 +417,9 @@ def schemes_endpoint(body: SchemesBody):
     if not state:
         return {"state": "", "caste": "", "question": "", "schemes": [], "sources": []}
     return schemes_for_farmer(state, caste=body.caste, top_k=body.top_k)
+
+
+@app.post("/schemes/search")
+def schemes_search_endpoint(body: SchemeSearchBody):
+    """Search any scheme in the catalogue by name / topic (full DB, not only eligible tops)."""
+    return search_schemes(body.question, top_k=body.top_k)

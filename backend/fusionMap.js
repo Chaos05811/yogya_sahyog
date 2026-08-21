@@ -39,10 +39,13 @@ function hasBudget(fusion) {
 /** True only after budget handshake (or legacy specialist data + budget). */
 function canCreatePlan(fusion, intents) {
   const list = Array.isArray(intents) ? intents : [];
-  if (fusion?.greeting || fusion?.off_topic || fusion?.awaiting_budget) {
+  if (fusion?.greeting || fusion?.off_topic || fusion?.awaiting_budget || fusion?.awaiting_crop) {
     return false;
   }
   if (list.includes('greeting') || list.includes('irrelevant')) {
+    return false;
+  }
+  if (fusion?.dialogue === 'awaiting_crop' || fusion?.intent?.dialogue === 'awaiting_crop') {
     return false;
   }
   if (fusion?.can_create_plan === true || fusion?.plan_ready === true) {

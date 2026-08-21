@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
 import {
   Linking,
   Modal,
@@ -10,7 +11,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { SchemeRecord } from '../../services/schemes';
+import { useLanguageId } from '../../hooks/useLiveCopy';
+import { getQuickHelpCopy } from '../../i18n/quickHelp';
+import { translateSchemeBatch, type SchemeRecord } from '../../services/schemes';
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
@@ -20,6 +23,7 @@ type SchemeDetailModalProps = {
   scheme: SchemeRecord | null;
   visible: boolean;
   onClose: () => void;
+  onSchemeTranslated?: (scheme: SchemeRecord) => void;
 };
 
 function Section({
@@ -42,39 +46,66 @@ function Section({
   );
 }
 
-export function SchemeDetailModal({ scheme, visible, onClose }: SchemeDetailModalProps) {
+export function SchemeDetailModal({
+  scheme,
+  visible,
+  onClose,
+  onSchemeTranslated,
+}: SchemeDetailModalProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const languageId = useLanguageId() ?? 'en';
+  const ui = getQuickHelpCopy(languageId).schemeDetail;
+  const [display, setDisplay] = useState<SchemeRecord | null>(scheme);
 
-  if (!scheme) {
+  useEffect(() => {
+    setDisplay(scheme);
+  }, [scheme?.id, visible]);
+
+  useEffect(() => {
+    if (!visible || !scheme || !languageId || languageId === 'en') {
+      return;
+    }
+    let alive = true;
+    void translateSchemeBatch([scheme], languageId, 'full').then((translated) => {
+      if (!alive || !translated[0]) {
+        return;
+      }
+      setDisplay(translated[0]);
+      onSchemeTranslated?.(translated[0]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [visible, scheme?.id, languageId]);
+
+  if (!scheme || !display) {
     return null;
   }
 
   const locationLabel =
-    !scheme.state || scheme.state === 'all' ? 'All India' : scheme.state;
+    !display.state || display.state === 'all' ? ui.allIndia : display.state;
   const casteLabel =
-    !scheme.caste || scheme.caste === 'all'
-      ? 'All eligible farmers'
-      : scheme.caste.toUpperCase();
+    !display.caste || display.caste === 'all' ? ui.allFarmers : display.caste.toUpperCase();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <Pressable style={styles.dismiss} onPress={onClose} accessibilityLabel="Close scheme details" />
+        <Pressable style={styles.dismiss} onPress={onClose} accessibilityLabel={ui.close} />
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
           <View style={styles.handle} />
           <View style={styles.top}>
             <View style={styles.topCopy}>
-              <Text style={styles.eyebrow}>Scheme details</Text>
-              <Text style={styles.title}>{scheme.name}</Text>
-              {scheme.fullName && scheme.fullName !== scheme.name ? (
-                <Text style={styles.fullName}>{scheme.fullName}</Text>
+              <Text style={styles.eyebrow}>{ui.eyebrow}</Text>
+              <Text style={styles.title}>{display.name}</Text>
+              {display.fullName && display.fullName !== display.name ? (
+                <Text style={styles.fullName}>{display.fullName}</Text>
               ) : null}
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={ui.close}
               onPress={onClose}
               style={styles.close}
             >
@@ -94,40 +125,41 @@ export function SchemeDetailModal({ scheme, visible, onClose }: SchemeDetailModa
               <View style={styles.metaChip}>
                 <Text style={styles.metaChipText}>{casteLabel}</Text>
               </View>
-              {scheme.level ? (
+              {display.level ? (
                 <View style={styles.metaChip}>
-                  <Text style={styles.metaChipText}>{scheme.level}</Text>
+                  <Text style={styles.metaChipText}>{display.level}</Text>
                 </View>
               ) : null}
             </View>
 
-            <Section title="What it offers" body={scheme.benefit || scheme.summary} styles={styles} />
+            <Section title={ui.offers} body={display.benefit || display.summary} styles={styles} />
             <Section
-              title="Who can apply"
-              body={scheme.eligibilityFull || scheme.eligibility}
+              title={ui.who}
+              body={display.eligibilityFull || display.eligibility}
               styles={styles}
             />
-            <Section title="About this scheme" body={scheme.details || scheme.summary} styles={styles} />
-            <Section title="Benefits" body={scheme.benefitsFull || scheme.benefit} styles={styles} />
-            <Section title="Exclusions" body={scheme.exclusions} styles={styles} />
-            <Section title="How to apply" body={scheme.application} styles={styles} />
+            <Section title={ui.about} body={display.details || display.summary} styles={styles} />
+            <Section
+              title={ui.benefits}
+              body={display.benefitsFull || display.benefit}
+              styles={styles}
+            />
+            <Section title={ui.exclusions} body={display.exclusions} styles={styles} />
+            <Section title={ui.apply} body={display.application} styles={styles} />
 
-            <Text style={styles.note}>
-              Always verify the latest eligibility rules and support amount on the official page
-              before applying.
-            </Text>
+            <Text style={styles.note}>{ui.note}</Text>
           </ScrollView>
 
-          {scheme.url ? (
+          {display.url ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Open official page"
+              accessibilityLabel={ui.openOfficial}
               onPress={() => {
-                void Linking.openURL(scheme.url);
+                void Linking.openURL(display.url);
               }}
               style={styles.cta}
             >
-              <Text style={styles.ctaText}>Open official page</Text>
+              <Text style={styles.ctaText}>{ui.openOfficial}</Text>
               <Ionicons name="open-outline" size={18} color={colors.onPrimary} />
             </Pressable>
           ) : null}

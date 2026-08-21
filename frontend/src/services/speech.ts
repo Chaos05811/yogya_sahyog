@@ -67,6 +67,7 @@ export async function translateTexts(
   if (!texts.length || lang === 'en') {
     return texts.map(String);
   }
+  console.log(`[translate] POST /speech/translate lang=${lang} strings=${texts.length}`);
   const data = await postJson<{ texts?: string[] }>('/speech/translate', {
     texts,
     languageId: lang,

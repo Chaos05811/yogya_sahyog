@@ -34,6 +34,7 @@ HUMANIZER_SYSTEM = (
     "Guide the farmer forward with one clear next question when it helps. "
     "If they want a crop plan and budget is still missing, ask for their available budget "
     "in rupees before describing a full plan. "
+    "If budget is known but no crop is named yet, ask which crop they want to harvest. "
     "Use short paragraphs. You may use a few simple bullets only for doses or field actions. "
     "Highlight important numbers, crop names, doses, and warnings with **double asterisks** "
     "(example: apply **40 kg/ha urea**). Use plain text for everything else. "
@@ -77,11 +78,11 @@ def _is_greeting(fusion: dict[str, Any]) -> bool:
 
 
 def _is_dialogue_canned(fusion: dict[str, Any]) -> bool:
-    """Budget ask / plan-ready turns use canned replies (no humanizer)."""
-    if fusion.get("awaiting_budget") or fusion.get("plan_ready"):
+    """Budget ask / crop ask / plan-ready turns use canned replies (no humanizer)."""
+    if fusion.get("awaiting_budget") or fusion.get("awaiting_crop") or fusion.get("plan_ready"):
         return True
     dialogue = str(fusion.get("dialogue") or (fusion.get("intent") or {}).get("dialogue") or "")
-    return dialogue in {"awaiting_budget", "plan_ready"}
+    return dialogue in {"awaiting_budget", "awaiting_crop", "plan_ready"}
 
 
 def _specialists_ran(fusion: dict[str, Any]) -> bool:
@@ -459,7 +460,8 @@ def build_humanize_prompt(
         "Wrap important numbers, crop names, doses, and warnings in **like this**.\n"
         "If useful notes are unrelated to the question, skip them.\n"
         "If they seem ready for a crop plan but budget is missing, ask for budget in rupees.\n"
-        "If budget is present and they want a plan, tell them they can tap Create crop plan.\n"
+        "If budget is present but crop is missing, ask which crop they want to harvest.\n"
+        "If budget and crop are present and they want a plan, tell them they can tap Create crop plan.\n"
         "Close with one short friendly next question — but do NOT use a heading "
         "called 'Next steps', 'Key facts', or numbered 1) 2) 3) 4).\n"
         "Do not paste raw scheme application steps."
@@ -702,6 +704,11 @@ def ensure_farmer_answer(
                 "Before we build your crop plan, I need your available budget. "
                 "How much money can you spend on this season’s crop (in rupees)?"
             )
+        if fusion.get("awaiting_crop") or str(fusion.get("dialogue") or "") == "awaiting_crop":
+            return (
+                "I have your budget. Which crop do you want to harvest this season? "
+                "For example: wheat, rice, cotton, or mustard."
+            )
         return (
             "Thanks — I have your budget. "
             "Tap **Create crop plan** below when you are ready."
@@ -764,6 +771,8 @@ def process_fusion(
         model = "greeting_canned"
         if fusion.get("awaiting_budget") or str(fusion.get("dialogue") or "") == "awaiting_budget":
             model = "budget_ask"
+        elif fusion.get("awaiting_crop") or str(fusion.get("dialogue") or "") == "awaiting_crop":
+            model = "crop_ask"
         elif fusion.get("plan_ready") or str(fusion.get("dialogue") or "") == "plan_ready":
             model = "plan_ready"
         return {

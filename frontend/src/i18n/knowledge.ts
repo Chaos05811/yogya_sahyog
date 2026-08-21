@@ -7,6 +7,29 @@ export type KnowledgeItem = {
 export type KnowledgeCopy = {
   title: string;
   lede: string;
+  searchPlaceholder: string;
+  searchA11y: string;
+  clearSearch: string;
+  localSection: string;
+  librarySection: string;
+  resultsSection: string;
+  searching: string;
+  noLocal: string;
+  noResults: string;
+  searchFailed: string;
+  tipLabel: string;
+  sourceLabel: string;
+  openDetail: string;
+  detailTitle: string;
+  detailSubtitle: string;
+  detailLoading: string;
+  detailFailed: string;
+  contextLabel: string;
+  answerLabel: string;
+  sourcesLabel: string;
+  noAnswer: string;
+  noSources: string;
+  retry: string;
   items: KnowledgeItem[];
 };
 
@@ -14,6 +37,29 @@ const KNOWLEDGE: Record<string, KnowledgeCopy> = {
   en: {
     title: 'Farm knowledge',
     lede: 'Simple book knowledge you can use in the field.',
+    searchPlaceholder: 'Search soil, seed, water, pests…',
+    searchA11y: 'Search farm knowledge',
+    clearSearch: 'Clear search',
+    localSection: 'From this guide',
+    librarySection: 'Guide',
+    resultsSection: 'From knowledge base',
+    searching: 'Searching knowledge…',
+    noLocal: 'No matching tips in this guide.',
+    noResults: 'No knowledge base matches yet. Try different words.',
+    searchFailed: 'Could not reach the knowledge base. Showing local tips only.',
+    tipLabel: 'Tip',
+    sourceLabel: 'Source',
+    openDetail: 'Open full guide',
+    detailTitle: 'Knowledge',
+    detailSubtitle: 'From the farm knowledge base',
+    detailLoading: 'Fetching from knowledge base…',
+    detailFailed: 'Could not load knowledge for this topic.',
+    contextLabel: 'About this topic',
+    answerLabel: 'Guidance',
+    sourcesLabel: 'From knowledge base',
+    noAnswer: 'No written summary yet — see passages below.',
+    noSources: 'No matching passages in the knowledge base.',
+    retry: 'Try again',
     items: [
       {
         id: 'soil',
@@ -50,6 +96,29 @@ const KNOWLEDGE: Record<string, KnowledgeCopy> = {
   hi: {
     title: 'खेती ज्ञान',
     lede: 'किताबी बातें जो खेत में काम आएँ।',
+    searchPlaceholder: 'मिट्टी, बीज, पानी, कीट खोजें…',
+    searchA11y: 'खेती ज्ञान खोजें',
+    clearSearch: 'खोज साफ़ करें',
+    localSection: 'इस गाइड से',
+    librarySection: 'गाइड',
+    resultsSection: 'ज्ञान आधार से',
+    searching: 'ज्ञान खोज रहा है…',
+    noLocal: 'इस गाइड में कोई मिलान नहीं।',
+    noResults: 'ज्ञान आधार में अभी मिलान नहीं। दूसरे शब्द आज़माएँ।',
+    searchFailed: 'ज्ञान आधार नहीं मिला। केवल स्थानीय सुझाव दिखा रहे हैं।',
+    tipLabel: 'सुझाव',
+    sourceLabel: 'स्रोत',
+    openDetail: 'पूरी जानकारी खोलें',
+    detailTitle: 'ज्ञान',
+    detailSubtitle: 'खेती ज्ञान आधार से',
+    detailLoading: 'ज्ञान आधार से ला रहे हैं…',
+    detailFailed: 'इस विषय की जानकारी नहीं मिल सकी।',
+    contextLabel: 'इस विषय के बारे में',
+    answerLabel: 'मार्गदर्शन',
+    sourcesLabel: 'ज्ञान आधार से',
+    noAnswer: 'सारांश अभी नहीं — नीचे अंश देखें।',
+    noSources: 'ज्ञान आधार में कोई मिलान नहीं मिला।',
+    retry: 'फिर कोशिश करें',
     items: [
       {
         id: 'soil',
@@ -86,6 +155,29 @@ const KNOWLEDGE: Record<string, KnowledgeCopy> = {
   gu: {
     title: 'ખેતી જ્ઞાન',
     lede: 'ચોપડીની વાતો જે ખેતરમાં કામ આવે.',
+    searchPlaceholder: 'માટી, બીજ, પાણી, જીવાત શોધો…',
+    searchA11y: 'ખેતી જ્ઞાન શોધો',
+    clearSearch: 'શોધ સાફ કરો',
+    localSection: 'આ માર્ગદર્શિકામાંથી',
+    librarySection: 'માર્ગદર્શિકા',
+    resultsSection: 'જ્ઞાન આધારમાંથી',
+    searching: 'જ્ઞાન શોધી રહ્યા છીએ…',
+    noLocal: 'આ માર્ગદર્શિકામાં કોઈ મેળ નથી.',
+    noResults: 'જ્ઞાન આધારમાં હજુ મેળ નથી. અલગ શબ્દો અજમાવો.',
+    searchFailed: 'જ્ઞાન આધાર સુધી પહોંચી શક્યા નહીં. ફક્ત સ્થાનિક સૂચનો બતાવી રહ્યા છીએ.',
+    tipLabel: 'સૂચન',
+    sourceLabel: 'સ્ત્રોત',
+    openDetail: 'સંપૂર્ણ માર્ગદર્શિકા ખોલો',
+    detailTitle: 'જ્ઞાન',
+    detailSubtitle: 'ખેતી જ્ઞાન આધારમાંથી',
+    detailLoading: 'જ્ઞાન આધારમાંથી લાવી રહ્યા છીએ…',
+    detailFailed: 'આ વિષયની માહિતી મળી નહીં.',
+    contextLabel: 'આ વિષય વિશે',
+    answerLabel: 'માર્ગદર્શન',
+    sourcesLabel: 'જ્ઞાન આધારમાંથી',
+    noAnswer: 'સારાંશ હજુ નથી — નીચે ફકરા જુઓ.',
+    noSources: 'જ્ઞાન આધારમાં કોઈ મેળ નથી.',
+    retry: 'ફરી પ્રયાસ કરો',
     items: [
       {
         id: 'soil',

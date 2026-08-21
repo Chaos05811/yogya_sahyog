@@ -1,7 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useFocusEffect } from '@react-navigation/native';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,7 +8,10 @@ import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeade
 import { AskAIFab } from '../components/AskAIFab';
 import { SchemeDetailModal } from '../components/schemes/SchemeDetailModal';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
-import { fetchSchemes, type SchemeRecord } from '../services/schemes';
+import { useLanguageId } from '../hooks/useLiveCopy';
+import { useProgressiveSchemeTranslate } from '../hooks/useProgressiveSchemeTranslate';
+import { getQuickHelpCopy } from '../i18n/quickHelp';
+import type { SchemeRecord } from '../services/schemes';
 import type { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
@@ -19,56 +21,39 @@ import { formatIndianCurrency } from '../utils/financialEstimate';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'GovernmentSchemes'>;
 
-function isNational(item: SchemeRecord): boolean {
-  if (item.scope === 'national') {
-    return true;
-  }
-  const state = (item.state || '').trim().toLowerCase();
-  return !state || state === 'all' || state === 'india' || state === 'national' || state === 'central';
-}
-
 export function GovernmentSchemesScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const params = route.params;
-  const [stateName, setStateName] = useState('');
-  const [casteName, setCasteName] = useState('');
-  const [schemes, setSchemes] = useState<SchemeRecord[]>([]);
-  const [status, setStatus] = useState('Loading eligible schemes…');
+  const languageId = useLanguageId() ?? 'en';
+  const ui = getQuickHelpCopy(languageId).schemes;
+  const {
+    stateName,
+    casteName,
+    national,
+    stateSchemes,
+    status,
+    errorMessage,
+    translateProgress,
+    mergeTranslatedScheme,
+    isNational,
+  } = useProgressiveSchemeTranslate();
   const [selected, setSelected] = useState<SchemeRecord | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      setSchemes([]);
-      setStatus('Loading eligible schemes…');
-      fetchSchemes({ refresh: true })
-        .then((result) => {
-          if (!active) {
-            return;
-          }
-          setStateName(result.state);
-          setCasteName(result.caste || '');
-          setSchemes(result.schemes);
-          setStatus(
-            result.schemes.length ? '' : 'No eligible schemes found for your location.',
-          );
-        })
-        .catch((error) => {
-          if (!active) {
-            return;
-          }
-          setSchemes([]);
-          setStatus(error instanceof Error ? error.message : 'Could not load schemes.');
-        });
-      return () => {
-        active = false;
-      };
-    }, []),
-  );
+  const statusText =
+    status === 'loading'
+      ? ui.loading
+      : status === 'empty'
+        ? ui.empty
+        : status === 'error'
+          ? errorMessage || ui.loadFailed
+          : '';
 
-  const national = useMemo(() => schemes.filter(isNational), [schemes]);
-  const stateSchemes = useMemo(() => schemes.filter((item) => !isNational(item)), [schemes]);
+  const progressNote = translateProgress
+    ? translateProgress.done === 0
+      ? ui.translating
+      : `${ui.translatedProgress} ${translateProgress.done} ${ui.of} ${translateProgress.total} ${ui.schemesWord}`
+    : '';
 
   const renderCard = (item: SchemeRecord) => (
     <Pressable
@@ -78,7 +63,7 @@ export function GovernmentSchemesScreen({ navigation, route }: Props) {
       onPress={() => setSelected(item)}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <Text style={styles.tag}>{isNational(item) ? 'All India' : item.state || 'State'}</Text>
+      <Text style={styles.tag}>{isNational(item) ? ui.allIndia : item.state || ui.stateTag}</Text>
       <Text style={styles.cardTitle}>{item.name}</Text>
       {item.fullName && item.fullName !== item.name ? (
         <Text style={styles.fullName} numberOfLines={2}>
@@ -86,15 +71,15 @@ export function GovernmentSchemesScreen({ navigation, route }: Props) {
         </Text>
       ) : null}
       <Text style={styles.benefit} numberOfLines={2}>
-        Support: {item.benefit || 'See full details for the amount'}
+        {ui.support}: {item.benefit || ui.supportFallback}
       </Text>
       <Text style={styles.cardBody} numberOfLines={3}>
-        {item.summary || item.text || 'Government farm support scheme.'}
+        {item.summary || item.text || ui.bodyFallback}
       </Text>
       <Text style={styles.who} numberOfLines={2}>
-        Who can apply: {item.eligibility || 'Check full details'}
+        {ui.who}: {item.eligibility || ui.whoFallback}
       </Text>
-      <Text style={styles.tapHint}>Tap for full details</Text>
+      <Text style={styles.tapHint}>{ui.tapHint}</Text>
     </Pressable>
   );
 
@@ -102,45 +87,50 @@ export function GovernmentSchemesScreen({ navigation, route }: Props) {
     <View style={styles.screen}>
       <SafeAreaView style={styles.safe} edges={['top']}>
         <QuickHelpPageHeader
-          title="Government Schemes"
-          subtitle="Top eligible schemes for your farm."
+          title={ui.title}
+          subtitle={ui.subtitle}
           icon={<Ionicons name="ribbon-outline" size={22} color={colors.primary} />}
           onBack={() => navigation.goBack()}
         />
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           <Text style={styles.lede}>
-            Top schemes for your farm — All India first, then your state
-            {casteName ? ` (${casteName.toUpperCase()})` : ''}. Tap a card for full details.
+            {ui.lede}
+            {casteName ? ` (${casteName.toUpperCase()})` : ''}
           </Text>
           {params?.source === 'financial-support' ? (
             <Text style={styles.context}>
-              From financial estimate
+              {ui.fromEstimate}
               {params.cropName ? `: ${params.cropName}` : ''}
               {params.estimatedCost != null
-                ? ` • estimated ${formatIndianCurrency(params.estimatedCost)}`
+                ? ` • ${formatIndianCurrency(params.estimatedCost)}`
                 : ''}
-              {params.budget != null ? ` • budget ${formatIndianCurrency(params.budget)}` : ''}
+              {params.budget != null ? ` • ${formatIndianCurrency(params.budget)}` : ''}
               {params.placeName ? ` • ${params.placeName}` : ''}.
             </Text>
           ) : null}
           {stateName ? (
             <Text style={styles.context}>
-              State: {stateName}
-              {casteName ? ` • Caste: ${casteName.toUpperCase()}` : ' • Caste not specified'}
+              {ui.stateLabel}: {stateName}
+              {casteName
+                ? ` • ${ui.casteLabel}: ${casteName.toUpperCase()}`
+                : ` • ${ui.casteMissing}`}
             </Text>
           ) : null}
-          {status ? <Text style={styles.context}>{status}</Text> : null}
+          {statusText ? <Text style={styles.context}>{statusText}</Text> : null}
+          {progressNote ? <Text style={styles.translateNote}>{progressNote}</Text> : null}
 
           {national.length ? (
             <>
-              <Text style={styles.section}>All India schemes</Text>
+              <Text style={styles.section}>{ui.nationalSection}</Text>
               {national.map(renderCard)}
             </>
           ) : null}
 
           {stateSchemes.length ? (
             <>
-              <Text style={styles.section}>{stateName || 'State'} schemes</Text>
+              <Text style={styles.section}>
+                {stateName || ui.stateTag} {ui.stateSection}
+              </Text>
               {stateSchemes.map(renderCard)}
             </>
           ) : null}
@@ -151,6 +141,10 @@ export function GovernmentSchemesScreen({ navigation, route }: Props) {
         visible={Boolean(selected)}
         scheme={selected}
         onClose={() => setSelected(null)}
+        onSchemeTranslated={(next) => {
+          setSelected(next);
+          mergeTranslatedScheme(next);
+        }}
       />
       <AskAIFab />
     </View>
@@ -182,6 +176,13 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 14,
       lineHeight: 21,
       color: colors.textMuted,
+    },
+    translateNote: {
+      marginTop: spacing.sm,
+      fontFamily: fonts.medium,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.primary,
     },
     section: {
       marginTop: spacing.lg,

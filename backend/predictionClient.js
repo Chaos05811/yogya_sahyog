@@ -119,18 +119,97 @@ function gapLevel(gap) {
   return 'low';
 }
 
-function nutrientExplanation(code, level, gap) {
+function nutrientExplanation(code, level, gap, soilStats) {
   const need = level === 'high' ? 'higher' : level === 'moderate' ? 'moderate' : 'lower';
-  const gapText = Number.isFinite(Number(gap))
-    ? ` Model nutrient gap: ${Number(gap).toFixed(1)}.`
-    : '';
-  if (code === 'N') {
-    return `Nitrogen need looks ${need} for this field.${gapText}`;
+  const name = code === 'N' ? 'Nitrogen' : code === 'P' ? 'Phosphorus' : 'Potassium';
+  const parts = [`${name} need looks ${need} for this field.`];
+  if (soilStats?.available != null && Number.isFinite(Number(soilStats.available))) {
+    parts.push(`Local soil available ≈ ${Number(soilStats.available).toFixed(1)} kg/ha.`);
   }
-  if (code === 'P') {
-    return `Phosphorus need looks ${need} for this field.${gapText}`;
+  if (soilStats?.required != null && Number.isFinite(Number(soilStats.required))) {
+    parts.push(`Crop profile need ≈ ${Number(soilStats.required).toFixed(1)} kg/ha.`);
   }
-  return `Potassium need looks ${need} for this field.${gapText}`;
+  if (Number.isFinite(Number(gap))) {
+    const gapV = Number(gap);
+    if (gapV > 0) {
+      parts.push(`Shortfall vs soil ≈ ${gapV.toFixed(1)} kg/ha.`);
+    } else if (gapV < 0) {
+      parts.push(`Soil surplus vs crop need ≈ ${Math.abs(gapV).toFixed(1)} kg/ha.`);
+    } else {
+      parts.push('Soil roughly matches crop nutrient need.');
+    }
+  }
+  if (soilStats?.recommended != null && Number.isFinite(Number(soilStats.recommended))) {
+    const doseLabel = code === 'N' ? 'N' : code === 'P' ? 'P₂O₅' : 'K₂O';
+    parts.push(`Model ${doseLabel} dose ≈ ${Number(soilStats.recommended).toFixed(1)} kg/ha.`);
+  }
+  return parts.join(' ');
+}
+
+function buildNutrient(code, name, level, gap, soilStats) {
+  return {
+    code,
+    name,
+    level,
+    unit: 'kg/ha',
+    availableKgHa:
+      soilStats?.available != null && Number.isFinite(Number(soilStats.available))
+        ? Number(Number(soilStats.available).toFixed(2))
+        : null,
+    requiredKgHa:
+      soilStats?.required != null && Number.isFinite(Number(soilStats.required))
+        ? Number(Number(soilStats.required).toFixed(2))
+        : null,
+    gapKgHa: Number.isFinite(Number(gap)) ? Number(Number(gap).toFixed(2)) : null,
+    recommendedKgHa:
+      soilStats?.recommended != null && Number.isFinite(Number(soilStats.recommended))
+        ? Number(Number(soilStats.recommended).toFixed(2))
+        : null,
+    explanation: nutrientExplanation(code, level, gap, soilStats),
+  };
+}
+
+function enrichNutrientsFromSoil(nutrients, advisory) {
+  if (!Array.isArray(nutrients) || !nutrients.length) {
+    return nutrients;
+  }
+  const soil = advisory?.soil || {};
+  const cropReq = advisory?.crop_requirements || {};
+  const fert = advisory?.fertilizer || {};
+  const gaps = advisory?.nutrient_gaps || {};
+  const byCode = {
+    N: {
+      available: soil.available_n_kg_ha,
+      required: cropReq.n_kg_ha,
+      recommended: fert.n_kg_ha,
+      gap: gaps.n,
+    },
+    P: {
+      available: soil.available_p_kg_ha,
+      required: cropReq.p_kg_ha,
+      recommended: fert.p2o5_kg_ha,
+      gap: gaps.p,
+    },
+    K: {
+      available: soil.available_k_kg_ha,
+      required: cropReq.k_kg_ha,
+      recommended: fert.k2o_kg_ha,
+      gap: gaps.k,
+    },
+  };
+
+  return nutrients.map((item) => {
+    const stats = byCode[item.code];
+    if (!stats) {
+      return item;
+    }
+    const alreadyRich =
+      item.availableKgHa != null || item.requiredKgHa != null || item.recommendedKgHa != null;
+    if (alreadyRich) {
+      return item;
+    }
+    return buildNutrient(item.code, item.name, item.level || gapLevel(stats.gap), stats.gap, stats);
+  });
 }
 
 function mapAdvisoryToRecommendation(advisory, { cropId, cropName, plantCount }) {
@@ -141,16 +220,20 @@ function mapAdvisoryToRecommendation(advisory, { cropId, cropName, plantCount })
       cropName: cropName || advisory.inputs?.crop || cropId,
       growthStage: qh.growthStage || 'vegetative',
       summary: qh.summary,
-      nutrients: qh.nutrients,
+      nutrients: enrichNutrientsFromSoil(qh.nutrients, advisory),
       fertilizer: qh.fertilizer,
       timeline: qh.timeline || [],
       precautions: qh.precautions || [],
       placeLabel: qh.placeLabel,
       plantCount: plantCount || null,
       locationSource: advisory.locationSource || null,
+      soil: advisory.soil || null,
+      cropRequirements: advisory.crop_requirements || null,
       raw: {
         fertilizer: advisory.fertilizer,
         nutrient_gaps: advisory.nutrient_gaps,
+        soil: advisory.soil,
+        crop_requirements: advisory.crop_requirements,
         warnings: advisory.warnings,
         suitability: advisory.suitability,
       },
@@ -159,6 +242,8 @@ function mapAdvisoryToRecommendation(advisory, { cropId, cropName, plantCount })
 
   const fert = advisory?.fertilizer || {};
   const gaps = advisory?.nutrient_gaps || {};
+  const soil = advisory?.soil || {};
+  const cropReq = advisory?.crop_requirements || {};
   const crop = cropName || advisory?.inputs?.crop || cropId || 'Crop';
   const grade = String(fert.name || 'Balanced NPK').trim();
   const nKg = Number(fert.n_kg_ha);
@@ -208,24 +293,21 @@ function mapAdvisoryToRecommendation(advisory, { cropId, cropName, plantCount })
       advisory?.suitability?.category || 'unknown'
     }.`,
     nutrients: [
-      {
-        code: 'N',
-        name: 'Nitrogen',
-        level: nLevel,
-        explanation: nutrientExplanation('N', nLevel, gaps.n),
-      },
-      {
-        code: 'P',
-        name: 'Phosphorus',
-        level: pLevel,
-        explanation: nutrientExplanation('P', pLevel, gaps.p),
-      },
-      {
-        code: 'K',
-        name: 'Potassium',
-        level: kLevel,
-        explanation: nutrientExplanation('K', kLevel, gaps.k),
-      },
+      buildNutrient('N', 'Nitrogen', nLevel, gaps.n, {
+        available: soil.available_n_kg_ha,
+        required: cropReq.n_kg_ha,
+        recommended: fert.n_kg_ha,
+      }),
+      buildNutrient('P', 'Phosphorus', pLevel, gaps.p, {
+        available: soil.available_p_kg_ha,
+        required: cropReq.p_kg_ha,
+        recommended: fert.p2o5_kg_ha,
+      }),
+      buildNutrient('K', 'Potassium', kLevel, gaps.k, {
+        available: soil.available_k_kg_ha,
+        required: cropReq.k_kg_ha,
+        recommended: fert.k2o_kg_ha,
+      }),
     ],
     fertilizer: {
       name: grade.includes(' ') ? grade : `Complex fertilizer ${grade}`,
@@ -265,9 +347,13 @@ function mapAdvisoryToRecommendation(advisory, { cropId, cropName, plantCount })
     placeLabel: placeLabel || undefined,
     plantCount: plantCount || null,
     locationSource: advisory.locationSource || null,
+    soil: advisory.soil || null,
+    cropRequirements: advisory.crop_requirements || null,
     raw: {
       fertilizer: advisory.fertilizer,
       nutrient_gaps: advisory.nutrient_gaps,
+      soil: advisory.soil,
+      crop_requirements: advisory.crop_requirements,
       warnings: advisory.warnings,
       suitability: advisory.suitability,
     },

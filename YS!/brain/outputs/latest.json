@@ -1,7 +1,7 @@
 {
-  "fusion_id": "e455daa25458",
-  "generated_at": "2026-08-21T08:49:10.991146+00:00",
-  "question": "मेरा बजट है ₹100000।",
+  "fusion_id": "8ec06b9df296",
+  "generated_at": "2026-08-21T12:45:51.737982+00:00",
+  "question": "प्लान बना।",
   "intent": {
     "intents": [
       "planning"
@@ -19,9 +19,13 @@
       "state": "Gujarat",
       "district": "Gandhinagar",
       "town": "Raysan",
-      "budget": 100000.0
+      "crop": "Wheat",
+      "temp": 29.899999618530273,
+      "humidity": 72.19841766357422,
+      "rain": 1.0,
+      "budget": 1000.0
     },
-    "reason": "Budget provided with farming context, triggering planning intent",
+    "reason": "User requested a plan, crop (wheat) was mentioned in recent chat, budget is known, and farm fields data is available.",
     "via": "llm",
     "plan_ready": true,
     "can_create_plan": true
@@ -30,13 +34,14 @@
     "state": "Gujarat",
     "district": "Gandhinagar",
     "town": "Raysan",
+    "crop": "Wheat",
     "acres": 0.0,
-    "temp": 30.899999618530273,
-    "humidity": 66.76177215576172,
-    "rain": 2.8,
+    "temp": 29.899999618530273,
+    "humidity": 72.19841766357422,
+    "rain": 1.0,
     "season": "Kharif",
     "year": 2026,
-    "budget": 100000.0
+    "budget": 1000.0
   },
   "models_called": [
     "intent"
@@ -45,10 +50,10 @@
   "plan_ready": true,
   "can_create_plan": true,
   "dialogue": "plan_ready",
-  "canned_reply": "Got it — budget about ₹100,000. Thanks — I have your budget. I can now build a practical crop plan for your farm from this chat. Tap **Create crop plan** below, or tell me if you want to change the crop or budget first. Location used: Raysan, Gandhinagar, Gujarat.",
+  "canned_reply": "Got it — budget about ₹1,000. Thanks — I have your budget. I can now build a practical crop plan for your farm from this chat. Tap **Create crop plan** below, or tell me if you want to change the crop or budget first. Location used: Raysan, Gandhinagar, Gujarat. Crop: Wheat.",
   "notes": [
-    "planning: budget received; unlock create-plan"
+    "planning: budget and crop ready; unlock create-plan"
   ],
   "missing": [],
-  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\yogya_sahyog\\YS!\\brain\\outputs\\20260821T084910Z_e455daa25458.json"
+  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260821T124551Z_8ec06b9df296.json"
 }

@@ -1,6 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
+import { goToKnowledgeDetail } from '../../navigation';
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
@@ -16,10 +24,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   irrigation: 'water-outline',
   weeding: 'cut-outline',
   pesticides: 'bug-outline',
-  labour: 'people-outline',
-  machinery: 'cog-outline',
   harvesting: 'basket-outline',
-  'post-harvest': 'cube-outline',
   transport: 'car-outline',
   'total-cost': 'calculator-outline',
   'expected-yield': 'stats-chart-outline',
@@ -63,6 +68,37 @@ function hasUploaded(
   return Boolean(uploadedStages[milestoneId]);
 }
 
+function openStepKnowledge(item: PlanMilestone) {
+  if (item.summary) {
+    goToKnowledgeDetail({
+      topic: item.title,
+      title: item.title,
+      summary: [item.detail, item.value].filter(Boolean).join('\n'),
+      classification: 'Plan summary',
+    });
+    return;
+  }
+  const statsLine = (item.numericalStats || [])
+    .slice(0, 6)
+    .map((s) => `${s.label}: ${s.value}${s.unit ? ` ${s.unit}` : ''}`)
+    .join('; ');
+  const summary = [
+    item.paragraph,
+    item.basis,
+    item.stats,
+    statsLine ? `Numbers — ${statsLine}` : '',
+    item.budgetEstimate ? `Estimated budget: ${item.budgetEstimate}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  goToKnowledgeDetail({
+    topic: `${item.title} ${item.classification || ''} farm practice`.trim(),
+    title: item.title,
+    summary: summary || item.detail,
+    classification: item.classification,
+  });
+}
+
 export function PlanMilestoneFlow({
   milestones,
   photoUris,
@@ -82,6 +118,7 @@ export function PlanMilestoneFlow({
         const last = index === milestones.length - 1;
         const next = milestones[index + 1];
         const lineColor = connectorColor(item.status, next?.status, colors);
+        const isDone = item.status === 'done';
         const showPhoto =
           PLAN_PHOTO_STAGES.has(item.id) &&
           (item.status === 'done' || item.status === 'current') &&
@@ -90,8 +127,14 @@ export function PlanMilestoneFlow({
         const uploaded = hasUploaded(item.id, uploadedStages);
         const uploading = uploadingStageId === item.id;
         const showDoneToggle = Boolean(canMarkDone && onToggleDone && !item.summary);
-        const isDone = item.status === 'done';
         const toggling = togglingStageId === item.id;
+        const preview =
+          item.classification ||
+          item.budgetEstimate ||
+          item.basis ||
+          item.detail ||
+          item.stats ||
+          (item.summary ? item.value : undefined);
 
         return (
           <View key={item.id} style={styles.row}>
@@ -118,22 +161,45 @@ export function PlanMilestoneFlow({
               {last ? null : <View style={[styles.connector, { backgroundColor: lineColor }]} />}
             </View>
             <View style={[styles.card, item.summary && styles.summaryCard, last && styles.lastCard]}>
-              <View style={styles.cardHead}>
-                <Text style={[styles.title, item.summary && styles.summaryTitle]}>{item.title}</Text>
-                {item.status === 'current' ? (
-                  <Text style={styles.nowPill}>Now</Text>
-                ) : isDone && !item.summary ? (
-                  <Text style={styles.donePill}>Done</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open knowledge for ${item.title}`}
+                onPress={() => openStepKnowledge(item)}
+                style={({ pressed }) => [pressed && styles.cardPressed]}
+              >
+                <View style={styles.cardHead}>
+                  <Text
+                    style={[styles.title, item.summary && styles.summaryTitle]}
+                    numberOfLines={1}
+                  >
+                    {item.title}
+                  </Text>
+                  {item.status === 'current' ? (
+                    <Text style={styles.nowPill}>Now</Text>
+                  ) : isDone && !item.summary ? (
+                    <Text style={styles.donePill}>Done</Text>
+                  ) : null}
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </View>
+                {item.classification && !item.summary ? (
+                  <Text style={styles.classLine} numberOfLines={1}>
+                    {item.classification}
+                  </Text>
                 ) : null}
-              </View>
-              {item.value && (item.status !== 'upcoming' || item.summary) ? (
-                <Text style={styles.value}>{item.value}</Text>
-              ) : null}
-              {item.detail && (item.status !== 'upcoming' || item.summary) ? (
-                <Text style={styles.detail} numberOfLines={3}>
-                  {item.detail}
-                </Text>
-              ) : null}
+                {item.numericalStats && item.numericalStats.length > 0 && !item.summary ? (
+                  <Text style={styles.previewLine} numberOfLines={1}>
+                    {item.numericalStats
+                      .slice(0, 3)
+                      .map((s) => `${s.label} ${s.value}${s.unit ? ` ${s.unit}` : ''}`)
+                      .join(' · ')}
+                  </Text>
+                ) : preview ? (
+                  <Text style={styles.previewLine} numberOfLines={2}>
+                    {preview}
+                  </Text>
+                ) : null}
+                <Text style={styles.tapHint}>Tap for full knowledge guide</Text>
+              </Pressable>
 
               {showDoneToggle ? (
                 <Pressable
@@ -278,6 +344,9 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 14,
       paddingVertical: 12,
     },
+    cardPressed: {
+      opacity: 0.92,
+    },
     lastCard: {
       marginBottom: 8,
     },
@@ -324,19 +393,24 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 8,
       paddingVertical: 3,
     },
-    value: {
+    classLine: {
       marginTop: 4,
       fontFamily: fonts.semibold,
-      fontSize: 16,
-      lineHeight: 22,
+      fontSize: 12,
       color: colors.primary,
     },
-    detail: {
-      marginTop: 4,
+    previewLine: {
+      marginTop: 6,
       fontFamily: fonts.body,
       fontSize: 13,
       lineHeight: 18,
       color: colors.textMuted,
+    },
+    tapHint: {
+      marginTop: 6,
+      fontFamily: fonts.semibold,
+      fontSize: 11,
+      color: colors.primary,
     },
     doneBtn: {
       marginTop: 10,

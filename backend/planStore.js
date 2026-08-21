@@ -27,67 +27,102 @@ async function createPlan({
   warnings,
   stage_progress: stageProgress,
 }) {
-  const seq = await nextSeq(uuid, 'plan_seq');
-  const pid = padId('p', seq);
-  const img = {};
-  if (pendingKey) {
-    const dest = await moveToPlan(uuid, pid, pendingKey);
-    img['1'] = dest;
-  }
-  const item = {
-    pid,
-    convoid: convoid || '',
-    crop: crop || '',
-    budget: budget || '',
-    stage: stage || (status === 'completed' ? 'completed' : 'draft'),
-    status: status === 'completed' ? 'completed' : 'ongoing',
-    title: title || (crop ? `${crop} plan` : 'Crop plan'),
-    description: description || '',
-    season: season || '',
-    acres: acres ?? '',
-    img,
-    createdat: nowIso(),
-    uuid,
-  };
-  if (location) {
-    item.location = location;
-  }
-  if (weather) {
-    item.weather = weather;
-  }
-  if (advisory) {
-    item.advisory = advisory;
-  }
-  if (bestCrop) {
-    item.best_crop = bestCrop;
-  }
-  if (budgetEstimate) {
-    item.budget_estimate = budgetEstimate;
-  }
-  if (cnnHealth) {
-    item.cnn_health = cnnHealth;
-  }
-  if (Array.isArray(warnings) && warnings.length) {
-    item.warnings = warnings;
-  }
-  if (stageProgress) {
-    item.stage_progress = stageProgress;
-  }
-  try {
-    await doc.send(
-      new PutCommand({
-        TableName: PLAN_TABLE,
-        Item: item,
-        ConditionExpression: 'attribute_not_exists(pid)',
-      }),
+  const shortUuid = uuid ? `${uuid.slice(0, 8)}…` : '(empty)';
+  console.log(
+    `[plans] createPlan start uuid=${shortUuid} convoid=${convoid || '(none)'} crop=${crop || '(none)'} pendingKey=${pendingKey ? 'yes' : 'no'}`,
+  );
+
+  const user = await getUser(uuid);
+  if (!user) {
+    console.error(
+      `[plans] createPlan abort: farmer row missing uuid=${uuid} table lookup returned null`,
     );
-    await appendYogyaList(uuid, 'plan', pid);
-    devLog('dynamodb', `createPlan ${pid}`);
-    return item;
-  } catch (error) {
-    devError('dynamodb', 'createPlan failed', error);
-    throw mapAwsError(error, 'Could not create plan.');
+    const missing = new Error('Farmer profile was not found. Please sign up again.');
+    missing.status = 404;
+    throw missing;
   }
+  console.log(
+    `[plans] createPlan farmer ok uuid=${shortUuid} plan_seq=${user.plan_seq ?? '(unset)'} plan_list=${Array.isArray(user.plan) ? user.plan.length : 0}`,
+  );
+
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const seq = await nextSeq(uuid, 'plan_seq');
+    const pid = padId('p', seq);
+    console.log(`[plans] createPlan attempt=${attempt + 1}/3 seq=${seq} pid=${pid}`);
+    const img = {};
+    if (pendingKey) {
+      const dest = await moveToPlan(uuid, pid, pendingKey);
+      img['1'] = dest;
+      console.log(`[plans] createPlan moved pending image -> ${dest}`);
+    }
+    const item = {
+      pid,
+      convoid: convoid || '',
+      crop: crop || '',
+      budget: budget || '',
+      stage: stage || (status === 'completed' ? 'completed' : 'draft'),
+      status: status === 'completed' ? 'completed' : 'ongoing',
+      title: title || (crop ? `${crop} plan` : 'Crop plan'),
+      description: description || '',
+      season: season || '',
+      acres: acres ?? '',
+      img,
+      createdat: nowIso(),
+      uuid,
+    };
+    if (location) {
+      item.location = location;
+    }
+    if (weather) {
+      item.weather = weather;
+    }
+    if (advisory) {
+      item.advisory = advisory;
+    }
+    if (bestCrop) {
+      item.best_crop = bestCrop;
+    }
+    if (budgetEstimate) {
+      item.budget_estimate = budgetEstimate;
+    }
+    if (cnnHealth) {
+      item.cnn_health = cnnHealth;
+    }
+    if (Array.isArray(warnings) && warnings.length) {
+      item.warnings = warnings;
+    }
+    if (stageProgress) {
+      item.stage_progress = stageProgress;
+    }
+    try {
+      await doc.send(
+        new PutCommand({
+          TableName: PLAN_TABLE,
+          Item: item,
+          ConditionExpression: 'attribute_not_exists(pid)',
+        }),
+      );
+      await appendYogyaList(uuid, 'plan', pid);
+      console.log(`[plans] createPlan ok pid=${pid} title=${item.title}`);
+      return item;
+    } catch (error) {
+      lastError = error;
+      if (error.name === 'ConditionalCheckFailedException' && attempt < 2) {
+        console.warn(
+          `[plans] createPlan pid collision pid=${pid} (attribute_not_exists failed) — retrying`,
+        );
+        continue;
+      }
+      console.error(
+        `[plans] createPlan put failed attempt=${attempt + 1} pid=${pid} name=${error.name || error.Code || '?'} msg=${error.message || error}`,
+      );
+      devError('dynamodb', 'createPlan failed', error);
+      throw mapAwsError(error, 'Could not create plan.');
+    }
+  }
+  console.error(`[plans] createPlan exhausted retries uuid=${uuid}`);
+  throw mapAwsError(lastError, 'Could not create plan.');
 }
 
 async function getPlan(pid) {

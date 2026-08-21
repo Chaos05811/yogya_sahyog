@@ -3,9 +3,11 @@ import Constants from 'expo-constants';
 import {
   getCurrentUser,
   getCurrentUserUuid,
+  saveCurrentUserLocation,
   saveCurrentUserPlace,
   saveCurrentUserUuid,
   updateCurrentUser,
+  type StoredUser,
 } from './userStore';
 import type { Coord, SavedLandSelection } from '../types';
 
@@ -166,8 +168,50 @@ export async function createFarmerProfile(input: {
       phone_no: input.phone_no,
     }),
   });
-  await saveCurrentUserUuid(profile.uuid);
+  await applyFarmerProfileLocally(profile);
   return profile;
+}
+
+/** Mirror backend farm fields into local session used for post-login routing. */
+export async function applyFarmerProfileLocally(
+  profile: FarmerProfile,
+): Promise<StoredUser | null> {
+  await saveCurrentUserUuid(profile.uuid);
+  await saveCurrentUserPlace({
+    city: profile.city,
+    district: profile.district,
+    state: profile.state,
+  });
+
+  const coord = farmCoordinateFromProfile(profile);
+  if (coord) {
+    const current = await getCurrentUser();
+    const existing = current?.location;
+    const placeComplete = Boolean(
+      profile.city?.trim() && profile.district?.trim() && profile.state?.trim(),
+    );
+    await saveCurrentUserLocation(
+      {
+        savedAt: existing?.savedAt || new Date().toISOString(),
+        deviceLocation: coord,
+        lands: existing?.lands ?? null,
+        totalAreaAcres: existing?.totalAreaAcres ?? (typeof profile.area === 'number' ? profile.area : null),
+        totalAreaHectares: existing?.totalAreaHectares ?? null,
+        hasLandArea: existing?.hasLandArea ?? false,
+      },
+      { completed: placeComplete },
+    );
+  }
+
+  return getCurrentUser();
+}
+
+export async function refreshLocalFarmerProfile(): Promise<StoredUser | null> {
+  const profile = await getFarmerProfile();
+  if (!profile) {
+    return getCurrentUser();
+  }
+  return applyFarmerProfileLocally(profile);
 }
 
 export async function updateFarmerLocation(

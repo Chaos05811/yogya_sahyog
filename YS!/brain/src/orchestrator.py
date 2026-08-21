@@ -12,11 +12,13 @@ from config import OUTPUTS_DIR
 from filter import filter_fusion
 from intent import (
     BUDGET_ASK_REPLY,
+    CROP_ASK_REPLY,
     GREETING_REPLY,
     IRRELEVANT_REPLY,
     PLAN_READY_REPLY,
     detect_intent,
     is_awaiting_budget,
+    is_awaiting_crop,
     is_greeting,
     is_irrelevant,
     is_plan_ready,
@@ -224,8 +226,41 @@ def fuse(
             wants=[],
         )
 
+    if is_awaiting_crop(intent):
+        notes.append("planning: budget known; ask which crop to harvest")
+        place = _place_line(inputs)
+        ask = CROP_ASK_REPLY
+        budget = inputs.get("budget")
+        bits = [ask]
+        if budget is not None:
+            try:
+                bits.insert(0, f"Got it — budget about ₹{int(float(budget)):,}.")
+            except (TypeError, ValueError):
+                bits.insert(0, f"Got it — budget about ₹{budget}.")
+        if place:
+            bits.append(f"Farm on file: {place}.")
+        ask = " ".join(bits)
+        return _save_fusion(
+            {
+                "fusion_id": uuid4().hex[:12],
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "question": question,
+                "intent": intent,
+                "inputs": inputs,
+                "models_called": models_called,
+                "errors": errors,
+                "missing": missing,
+                "notes": notes,
+                "awaiting_crop": True,
+                "dialogue": "awaiting_crop",
+                "can_create_plan": False,
+                "canned_reply": ask,
+            },
+            wants=[],
+        )
+
     if is_plan_ready(intent):
-        notes.append("planning: budget received; unlock create-plan")
+        notes.append("planning: budget and crop ready; unlock create-plan")
         budget = inputs.get("budget")
         reply = PLAN_READY_REPLY
         if budget is not None:

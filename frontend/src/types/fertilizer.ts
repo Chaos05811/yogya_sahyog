@@ -16,6 +16,15 @@ export type NutrientNeed = {
   name: string;
   level: NutrientNeedLevel;
   explanation: string;
+  /** Hyper-local soil available nutrient (kg/ha). */
+  availableKgHa?: number | null;
+  /** Crop profile required nutrient (kg/ha). */
+  requiredKgHa?: number | null;
+  /** required − available (positive = shortfall). */
+  gapKgHa?: number | null;
+  /** Model recommended fertilizer nutrient dose (kg/ha). */
+  recommendedKgHa?: number | null;
+  unit?: string;
 };
 
 export type TimelineStep = {
@@ -52,6 +61,14 @@ export type FertilizerRecommendation = {
   fertilizer: RecommendedFertilizer;
   timeline: TimelineStep[];
   precautions: string[];
+  placeLabel?: string;
+  soil?: {
+    available_n_kg_ha?: number | null;
+    available_p_kg_ha?: number | null;
+    available_k_kg_ha?: number | null;
+    ph?: number | null;
+    salinity_status?: string | null;
+  } | null;
 };
 
 export type FertilizerAdviceDraft = {

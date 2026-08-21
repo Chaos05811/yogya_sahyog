@@ -15,6 +15,25 @@ export function goToAskAI(params?: {
   }
 }
 
+export function goToKnowledgeDetail(params: {
+  topic: string;
+  title?: string;
+  summary?: string;
+  classification?: string;
+}) {
+  if (!params.topic?.trim() && !params.title?.trim()) {
+    return;
+  }
+  if (navigationRef.isReady()) {
+    navigationRef.navigate('KnowledgeDetail', {
+      topic: (params.topic || params.title || '').trim(),
+      title: params.title?.trim() || undefined,
+      summary: params.summary?.trim() || undefined,
+      classification: params.classification?.trim() || undefined,
+    });
+  }
+}
+
 export function resetToMain() {
   if (!navigationRef.isReady()) {
     return;

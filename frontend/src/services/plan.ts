@@ -276,6 +276,9 @@ export async function updatePlanStepDone(input: {
       | 'current'
       | 'upcoming',
     detail: step.detail,
+    basis: step.basis,
+    stats: step.stats,
+    budget_estimate: step.budgetEstimate,
     value: step.value,
   }));
 
@@ -308,6 +311,99 @@ export async function updatePlanStepDone(input: {
     {
       method: 'PATCH',
       body: JSON.stringify(body),
+    },
+  );
+  return asFarmPlan(data.plan);
+}
+
+function formatSpendDetail(item?: string, quantity?: string): string | undefined {
+  const bits = [item?.trim(), quantity?.trim()].filter(Boolean);
+  return bits.length ? bits.join(' · ') : undefined;
+}
+
+function formatSpendValue(spent?: number, fallback?: string): string | undefined {
+  if (typeof spent === 'number' && Number.isFinite(spent) && spent >= 0) {
+    return `₹${Math.round(spent).toLocaleString('en-IN')}`;
+  }
+  return fallback;
+}
+
+/** Save how much was spent and on what for one plan step. */
+export async function updatePlanStepSpend(input: {
+  plan: FarmPlan;
+  stepId: string;
+  spent?: number | null;
+  item?: string | null;
+  quantity?: string | null;
+}): Promise<FarmPlan> {
+  const uuid = await getCurrentUserUuid();
+  if (!uuid) {
+    throw new Error('NO_USER');
+  }
+
+  const { getPlanWorkSteps } = await import('../data/mockPlanJourney');
+  const workSteps = getPlanWorkSteps(input.plan);
+  const index = workSteps.findIndex((step) => step.id === input.stepId);
+  if (index < 0) {
+    throw new Error('That plan step was not found.');
+  }
+
+  const spentRaw = input.spent;
+  const spent =
+    spentRaw == null || spentRaw === ('' as unknown)
+      ? undefined
+      : Number(spentRaw);
+  const spentValue =
+    typeof spent === 'number' && Number.isFinite(spent) && spent >= 0 ? spent : undefined;
+  const item = (input.item || '').trim() || undefined;
+  const quantity = (input.quantity || '').trim() || undefined;
+
+  const milestones = workSteps.map((step, i) => {
+    if (i !== index) {
+      return {
+        id: step.id,
+        title: step.title,
+        status: step.status,
+        detail: step.detail,
+        value: step.value,
+        spent: step.spent,
+        item: step.item,
+        quantity: step.quantity,
+      };
+    }
+    const detail = formatSpendDetail(item, quantity) || step.detail;
+    const value = formatSpendValue(spentValue, step.value);
+    return {
+      id: step.id,
+      title: step.title,
+      status: step.status,
+      detail,
+      value,
+      spent: spentValue,
+      item,
+      quantity,
+    };
+  });
+
+  const titles = workSteps.map((step) => step.title);
+  const doneCount = Number(input.plan.stageProgress?.done_count) || 0;
+  const stage_progress = {
+    ...(input.plan.stageProgress || {}),
+    done_count: doneCount,
+    current_step: input.plan.stageProgress?.current_step,
+    steps: titles,
+    milestones,
+    photo_stages:
+      input.plan.stageProgress?.photo_stages ||
+      input.plan.photoStages ||
+      ['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides'],
+  };
+
+  const data = await requestJson<{ plan: ServerPlan }>(
+    `/plans/${encodeURIComponent(input.plan.id)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ uuid, stage_progress }),
     },
   );
   return asFarmPlan(data.plan);

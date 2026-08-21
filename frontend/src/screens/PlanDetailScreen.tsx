@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,14 +16,16 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PhotoSourceSheet, type PhotoCaptureCopy } from '../components/PhotoCapture';
 import { AskAIFab } from '../components/AskAIFab';
 import { KeyboardAvoidScreen } from '../components/KeyboardAvoidScreen';
-import {
-  PLAN_PHOTO_STAGES,
-  PlanMilestoneFlow,
-} from '../components/plans/PlanMilestoneFlow';
+import { PLAN_PHOTO_STAGES, PlanMilestoneFlow } from '../components/plans/PlanMilestoneFlow';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { getHomeCopy } from '../i18n/home';
 import { getPlanJourney, getPlanWorkSteps, guessCropName } from '../data/mockPlanJourney';
-import { addPlanStagePhoto, deletePlan, getPlanById, updatePlanStepDone } from '../services/plan';
+import {
+  addPlanStagePhoto,
+  deletePlan,
+  getPlanById,
+  updatePlanStepDone,
+} from '../services/plan';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
 import { getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
@@ -41,8 +42,6 @@ export function PlanDetailScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const [plan, setPlan] = useState<FarmPlan | null>(null);
-  const [changeNote, setChangeNote] = useState('');
-  const [savedNote, setSavedNote] = useState('');
   const [languageId, setLanguageId] = useState('en');
   const [sourceOpen, setSourceOpen] = useState(false);
   const [uploadStageId, setUploadStageId] = useState<string | null>(null);
@@ -100,15 +99,6 @@ export function PlanDetailScreen({ navigation, route }: Props) {
     }
     return staged;
   }, [plan?.photos]);
-
-  function saveChange() {
-    const next = changeNote.trim();
-    if (!next) {
-      return;
-    }
-    setSavedNote(next);
-    setChangeNote('');
-  }
 
   function openUpload(stageId: string) {
     setUploadStageId(stageId);
@@ -267,6 +257,10 @@ export function PlanDetailScreen({ navigation, route }: Props) {
                 </View>
 
                 <Text style={styles.sectionTitle}>Season flow</Text>
+                {plan.description ? (
+                  <Text style={styles.planDescription}>{plan.description}</Text>
+                ) : null}
+
                 <PlanMilestoneFlow
                   milestones={milestones}
                   photoUris={localPhotoUris}
@@ -277,34 +271,6 @@ export function PlanDetailScreen({ navigation, route }: Props) {
                   togglingStageId={togglingStageId}
                   onToggleDone={toggleStepDone}
                 />
-
-                {savedNote ? (
-                  <View style={styles.savedBox}>
-                    <Text style={styles.savedLabel}>Requested change</Text>
-                    <Text style={styles.savedBody}>{savedNote}</Text>
-                  </View>
-                ) : null}
-
-                <View style={styles.capsule}>
-                  <TextInput
-                    accessibilityLabel="Write required changes"
-                    placeholder="Write required changes"
-                    placeholderTextColor={colors.textMuted}
-                    value={changeNote}
-                    onChangeText={setChangeNote}
-                    style={styles.capsuleInput}
-                    returnKeyType="done"
-                    onSubmitEditing={saveChange}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Save required change"
-                    onPress={saveChange}
-                    style={styles.capsuleSend}
-                  >
-                    <Ionicons name="arrow-up" size={18} color={colors.onPrimary} />
-                  </Pressable>
-                </View>
 
                 <Pressable
                   accessibilityRole="button"
@@ -460,57 +426,14 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 20,
       lineHeight: 26,
       color: colors.text,
-      marginBottom: 16,
+      marginBottom: 8,
     },
-    savedBox: {
-      marginTop: 8,
-      marginBottom: 12,
-      backgroundColor: colors.paleSage,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-    },
-    savedLabel: {
-      fontFamily: fonts.semibold,
-      fontSize: 12,
-      color: colors.primary,
-      marginBottom: 4,
-    },
-    savedBody: {
+    planDescription: {
       fontFamily: fonts.body,
       fontSize: 14,
       lineHeight: 20,
-      color: colors.text,
-    },
-    capsule: {
-      marginTop: 12,
-      minHeight: 52,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingLeft: 18,
-      paddingRight: 6,
-      paddingVertical: 6,
-    },
-    capsuleInput: {
-      flex: 1,
-      minWidth: 0,
-      fontFamily: fonts.body,
-      fontSize: 14,
-      color: colors.text,
-      paddingVertical: 8,
-    },
-    capsuleSend: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
+      color: colors.textMuted,
+      marginBottom: 16,
     },
     deletePlanRow: {
       marginTop: 20,

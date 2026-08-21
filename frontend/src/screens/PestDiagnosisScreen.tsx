@@ -11,6 +11,8 @@ import { BotanicalFieldLens } from '../components/pest/BotanicalFieldLens';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
+import { useLanguageId } from '../hooks/useLiveCopy';
+import { getQuickHelpCopy } from '../i18n/quickHelp';
 import { diagnosePestFromImage } from '../services/pest';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
 import type { ThemeColors } from '../theme/colors';
@@ -23,6 +25,8 @@ type Props = NativeStackScreenProps<HomeStackParamList, 'PestControl'>;
 export function PestDiagnosisScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const ui = getQuickHelpCopy(languageId).pest;
 
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -45,10 +49,7 @@ export function PestDiagnosisScreen({ navigation, route }: Props) {
       return;
     }
     if (result.reason === 'denied') {
-      Alert.alert(
-        source === 'camera' ? 'Camera needed' : 'Gallery needed',
-        'Allow access so you can add one crop photograph.',
-      );
+      Alert.alert(source === 'camera' ? ui.cameraNeeded : ui.galleryNeeded, ui.allowAccess);
     }
   }
 
@@ -69,10 +70,7 @@ export function PestDiagnosisScreen({ navigation, route }: Props) {
         source: 'cnn',
       });
     } catch (error) {
-      Alert.alert(
-        'Scan failed',
-        error instanceof Error ? error.message : 'Could not diagnose this photo. Try again.',
-      );
+      Alert.alert(ui.scanFailed, error instanceof Error ? error.message : ui.diagnoseFailed);
     } finally {
       setAssessing(false);
       assessingLock.current = false;
@@ -89,8 +87,8 @@ export function PestDiagnosisScreen({ navigation, route }: Props) {
           showsVerticalScrollIndicator={false}
         >
           <QuickHelpPageHeader
-            title="Pest Diagnosis"
-            subtitle="Upload a leaf photo for a disease reading and treatment advice."
+            title={ui.title}
+            subtitle={ui.subtitle}
             icon={<Ionicons name="scan-outline" size={22} color={colors.primary} />}
             onBack={() => navigation.goBack()}
           />
@@ -107,25 +105,33 @@ export function PestDiagnosisScreen({ navigation, route }: Props) {
               }}
               onReplace={() => setSourceOpen(true)}
               onRemove={() => setImageUri(null)}
+              labels={{
+                kicker: ui.kicker,
+                headline: ui.headline,
+                support: ui.support,
+                preparing: ui.lensPreparing,
+                photoReady: ui.photoReady,
+                replace: ui.replace,
+                remove: ui.remove,
+                takePicture: ui.takePicture,
+                uploadPhoto: ui.uploadPhoto,
+                caption: ui.caption,
+              }}
             />
 
             {imageUri ? (
               <>
-                <Text style={styles.checkLead}>
-                  Make sure the affected leaf area is clear and well lit.
-                </Text>
-                <Text style={styles.check}>✓ Subject is clearly visible</Text>
-                <Text style={styles.check}>✓ Image is ready for scanning</Text>
+                <Text style={styles.checkLead}>{ui.checkLead}</Text>
+                <Text style={styles.check}>{ui.checkVisible}</Text>
+                <Text style={styles.check}>{ui.checkReady}</Text>
 
                 {assessing ? (
-                  <Text style={styles.preparing}>
-                    Scanning leaf health and preparing your report…
-                  </Text>
+                  <Text style={styles.preparing}>{ui.preparing}</Text>
                 ) : (
                   <View style={styles.submit}>
                     <PrimaryButton
-                      label="Scan plant"
-                      accessibilityLabel="Scan plant for disease"
+                      label={ui.scan}
+                      accessibilityLabel={ui.scan}
                       onPress={() => {
                         void scanPlant();
                       }}
@@ -141,14 +147,14 @@ export function PestDiagnosisScreen({ navigation, route }: Props) {
       <PhotoSourceSheet
         visible={sourceOpen}
         copy={{
-          camera: 'Camera',
-          gallery: 'Gallery',
-          cancel: 'Cancel',
-          photoSourceTitle: 'Replace crop photo',
-          photoSourceLede: 'Take a new picture or pick one from gallery.',
-          retake: 'Retake',
-          ok: 'OK',
-          back: 'Back',
+          camera: ui.camera,
+          gallery: ui.gallery,
+          cancel: ui.cancel,
+          photoSourceTitle: ui.photoSourceTitle,
+          photoSourceLede: ui.photoSourceLede,
+          retake: ui.retake,
+          ok: ui.ok,
+          back: ui.back,
         }}
         onClose={() => setSourceOpen(false)}
         onPick={(source) => {

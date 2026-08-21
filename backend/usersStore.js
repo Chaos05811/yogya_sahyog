@@ -39,11 +39,20 @@ async function getUser(uuid) {
     );
     const user = shapeUser(result.Item);
     if (user) {
-      devLog('dynamodb', `getUser uuid=${uuid}`);
+      const planSeq = user.plan_seq ?? '(unset)';
+      const convoSeq = user.convo_seq ?? '(unset)';
+      devLog(
+        'dynamodb',
+        `getUser ok uuid=${uuid.slice(0, 8)}… plan_seq=${planSeq} convo_seq=${convoSeq}`,
+      );
+    } else {
+      console.error(
+        `[dynamodb] getUser miss table=${TABLE} uuid=${uuid} — no Item for this key`,
+      );
     }
     return user;
   } catch (error) {
-    devError('dynamodb', 'getUser failed', error);
+    devError('dynamodb', `getUser failed uuid=${uuid}`, error);
     throw mapAwsError(error, 'Could not load farmer profile.');
   }
 }

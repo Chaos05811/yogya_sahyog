@@ -1,7 +1,10 @@
 /**
  * Google Cloud Speech / Translate helpers (API key stays on the server).
+ * Uses GOOGLE_API_KEY for Translate, TTS, and STT.
  */
-const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY || '';
+function getGoogleApiKey() {
+  return String(process.env.GOOGLE_API_KEY || '').trim();
+}
 
 const LANG = {
   en: { translate: 'en', speech: 'en-IN', tts: 'en-IN' },
@@ -15,8 +18,10 @@ function langPack(languageId) {
 }
 
 function assertKey() {
-  if (!GOOGLE_API_KEY) {
-    const error = new Error('Google API key is not configured on the server.');
+  if (!getGoogleApiKey()) {
+    const error = new Error(
+      'GOOGLE_API_KEY is not configured on the server (required for translate, TTS, STT).',
+    );
     error.status = 503;
     throw error;
   }
@@ -24,7 +29,8 @@ function assertKey() {
 
 async function googleJson(url, body) {
   assertKey();
-  const response = await fetch(`${url}?key=${encodeURIComponent(GOOGLE_API_KEY)}`, {
+  const key = getGoogleApiKey();
+  const response = await fetch(`${url}?key=${encodeURIComponent(key)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body),

@@ -16,6 +16,7 @@ ALWAYS = (
     "off_topic",
     "greeting",
     "awaiting_budget",
+    "awaiting_crop",
     "plan_ready",
     "can_create_plan",
     "dialogue",

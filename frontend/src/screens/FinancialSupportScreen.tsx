@@ -21,6 +21,8 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { getCropProfile } from '../data/mockCropCosts';
+import { useLanguageId } from '../hooks/useLiveCopy';
+import { getQuickHelpCopy } from '../i18n/quickHelp';
 import { fetchFinancialEstimate } from '../services/financial';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
@@ -40,6 +42,8 @@ const BUDGET_EXAMPLES = [25000, 50000, 100000];
 export function FinancialSupportScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const ui = getQuickHelpCopy(languageId).financialSupport;
   const draft = route.params?.draft;
   const scrollViewRef = useRef<ScrollView>(null);
   const budgetSectionRef = useRef<View>(null);
@@ -122,11 +126,13 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
         draft: { cropId: crop.cropId, areaText, unit, budgetDigits },
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not estimate cultivation cost.');
+      setError(err instanceof Error ? err.message : ui.errorFallback);
     } finally {
       setSubmitting(false);
     }
   }
+
+  const unitLabel = unit === 'acre' ? ui.acre : ui.hectare;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -141,26 +147,23 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
           scrollEventThrottle={16}
         >
           <QuickHelpPageHeader
-            title="Financial Support"
-            subtitle="Estimate your cultivation cost and understand your budget."
+            title={ui.title}
+            subtitle={ui.subtitle}
             icon={<Ionicons name="wallet-outline" size={22} color={colors.primary} />}
             onBack={() => navigation.goBack()}
           />
 
           <View style={styles.form}>
-            <Text style={styles.step}>Step 1 of 2</Text>
-            <Text style={styles.intro}>
-              Answer three questions to understand whether your available budget is suitable for
-              your crop plan.
-            </Text>
+            <Text style={styles.step}>{ui.step}</Text>
+            <Text style={styles.intro}>{ui.intro}</Text>
 
             <View style={styles.questionBlock}>
               <Text style={styles.number}>1</Text>
               <View style={styles.questionBody}>
-                <Text style={styles.label}>Which crop do you want to grow?</Text>
+                <Text style={styles.label}>{ui.cropQuestion}</Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Select crop"
+                  accessibilityLabel={ui.selectCropA11y}
                   onPress={() => {
                     setPickerOpen(true);
                     setError(null);
@@ -168,7 +171,7 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
                   style={styles.selector}
                 >
                   <Text style={[styles.selectorText, !crop && styles.placeholder]}>
-                    {crop?.cropName ?? 'Select a crop'}
+                    {crop?.cropName ?? ui.selectCrop}
                   </Text>
                   <Ionicons name="chevron-down" size={18} color={colors.primary} />
                 </Pressable>
@@ -178,7 +181,7 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
             <View style={styles.questionBlock}>
               <Text style={styles.number}>2</Text>
               <View style={styles.questionBody}>
-                <Text style={styles.label}>How much land will you use?</Text>
+                <Text style={styles.label}>{ui.landQuestion}</Text>
                 <View style={styles.areaRow}>
                   <TextInput
                     value={areaText}
@@ -189,23 +192,23 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
                     keyboardType="decimal-pad"
                     placeholder="0.0"
                     placeholderTextColor={colors.textMuted}
-                    accessibilityLabel="Enter land area"
+                    accessibilityLabel={ui.landA11y}
                     style={styles.areaInput}
                   />
-                  <View accessibilityLabel="Select land unit" style={styles.unitToggle}>
+                  <View accessibilityLabel={ui.unitA11y} style={styles.unitToggle}>
                     {(['acre', 'hectare'] as const).map((option) => {
                       const selected = unit === option;
                       return (
                         <Pressable
                           key={option}
                           accessibilityRole="button"
-                          accessibilityLabel={option === 'acre' ? 'Acre' : 'Hectare'}
+                          accessibilityLabel={option === 'acre' ? ui.acre : ui.hectare}
                           accessibilityState={{ selected }}
                           onPress={() => setUnit(option)}
                           style={[styles.unitChip, selected && styles.unitChipSelected]}
                         >
                           <Text style={[styles.unitText, selected && styles.unitTextSelected]}>
-                            {option === 'acre' ? 'Acre' : 'Hectare'}
+                            {option === 'acre' ? ui.acre : ui.hectare}
                           </Text>
                         </Pressable>
                       );
@@ -213,7 +216,7 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
                   </View>
                 </View>
                 <Text style={styles.helper}>
-                  Unit: {unit === 'acre' ? 'Acre' : 'Hectare'}. Decimals such as 1.5 are allowed.
+                  {ui.unitHelperPrefix} {unitLabel}. {ui.unitHelperSuffix}
                 </Text>
               </View>
             </View>
@@ -221,16 +224,16 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
             <View ref={budgetSectionRef} collapsable={false} style={styles.questionThree}>
               <Text style={styles.number}>3</Text>
               <View style={styles.questionBody}>
-                <Text style={styles.label}>What is your available budget?</Text>
+                <Text style={styles.label}>{ui.budgetQuestion}</Text>
                 <View style={styles.budgetField}>
                   <Text style={styles.rupee}>₹</Text>
                   <TextInput
                     value={budgetDisplay}
                     onChangeText={onBudgetChange}
                     keyboardType="number-pad"
-                    placeholder="50,000"
+                    placeholder={ui.budgetPlaceholder}
                     placeholderTextColor={colors.textMuted}
-                    accessibilityLabel="Enter available budget"
+                    accessibilityLabel={ui.budgetA11y}
                     style={styles.budgetInput}
                     onFocus={scrollBudgetSectionIntoView}
                   />
@@ -253,8 +256,8 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
 
             <View style={styles.estimateButton}>
               <PrimaryButton
-                label={submitting ? 'Estimating…' : 'Estimate cultivation cost'}
-                accessibilityLabel="Estimate cultivation cost"
+                label={submitting ? ui.submitting : ui.submit}
+                accessibilityLabel={ui.submitA11y}
                 disabled={!formValid}
                 onPress={() => {
                   void submit();

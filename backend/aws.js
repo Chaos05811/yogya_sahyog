@@ -39,7 +39,7 @@ function mapAwsError(error, fallback) {
     return new Error('DynamoDB table was not found. Create convo, plan, and messages tables.');
   }
   if (name === 'ConditionalCheckFailedException') {
-    return new Error('Farmer profile was not found. Please sign up again.');
+    return new Error(fallback || 'Update was rejected. Please try again.');
   }
   if (name === 'UnrecognizedClientException' || name === 'InvalidSignatureException') {
     return new Error('AWS credentials are invalid. Check backend/.env.');

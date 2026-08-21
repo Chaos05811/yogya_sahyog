@@ -144,8 +144,131 @@ async function savedSchemesForFarmer(uuid, { refresh = false } = {}) {
   return refreshFarmerSchemes(uuid);
 }
 
+async function queryKnowledge(question, { topK = 8, generateAnswer = false, detail = false } = {}) {
+  const q = String(question || '').trim();
+  if (!q) {
+    return { question: '', answer: null, results: [] };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const limit = detail ? 10 : Math.min(Math.max(Number(topK) || 8, 1), 20);
+  const bodyMax = detail ? 1800 : 900;
+  try {
+    const { response, json } = await ragPost(
+      '/query',
+      {
+        question: q,
+        top_k: Math.min(Math.max(Number(topK) || limit, 1), detail ? 10 : 20),
+        generate_answer: false,
+      },
+      controller.signal,
+    );
+    if (!response.ok) {
+      const detailMsg = json.detail || json.error || `YS RAG failed (${response.status})`;
+      throw new Error(typeof detailMsg === 'string' ? detailMsg : JSON.stringify(detailMsg));
+    }
+    const sources = Array.isArray(json.sources) ? json.sources : [];
+    const results = sources
+      .map((hit, index) => {
+        const meta = hit?.metadata && typeof hit.metadata === 'object' ? hit.metadata : {};
+        const text = String(hit?.text || '').trim();
+        if (!text) {
+          return null;
+        }
+        const type = String(meta.type || 'knowledge').trim() || 'knowledge';
+        const rawSource = String(meta.source || meta.title || '').trim();
+        const looksLikeFile =
+          /[\\/]/.test(rawSource) ||
+          /\.(?:pdf|csv|txt|md|json|docx?|xlsx?|html?)$/i.test(rawSource) ||
+          /^(?:data|rag|vectordb|chroma)\b/i.test(rawSource);
+        const friendlyByType = {
+          scheme: 'Scheme guidance',
+          crop_profile: 'Crop profile',
+          schema: 'Field reference',
+          knowledge: `Farm tip ${index + 1}`,
+        };
+        const title =
+          looksLikeFile || !rawSource
+            ? friendlyByType[type] || `Farm tip ${index + 1}`
+            : rawSource.slice(0, 120);
+        // Never send filesystem paths to the client.
+        return {
+          id: String(hit?.id || `rag-${index}`),
+          title,
+          body: text.length > bodyMax ? `${text.slice(0, bodyMax).trim()}…` : text,
+          type,
+          // omit raw source path on purpose
+          distance: typeof hit?.distance === 'number' ? hit.distance : undefined,
+        };
+      })
+      .filter(Boolean);
+    const answer = typeof json.answer === 'string' && json.answer.trim() ? json.answer.trim() : null;
+    devLog(
+      'rag',
+      `knowledge q="${q.slice(0, 48)}" hits=${results.length} answer=${answer ? 'yes' : 'no'}`,
+    );
+    return { question: json.question || q, answer, results, model: json.model || null };
+  } catch (error) {
+    const cause = error?.cause?.code || error?.cause?.message || error?.message;
+    if (error?.name === 'AbortError') {
+      throw new Error(`YS RAG knowledge search timed out after ${TIMEOUT_MS / 1000}s.`);
+    }
+    if (error?.message === 'fetch failed' || error?.cause?.code === 'ECONNREFUSED') {
+      throw new Error(
+        `Could not reach RAG at ${YS_RAG_URL}. Start the fusion stack from YS! (python -m main --only rag). (${cause})`,
+      );
+    }
+    throw error instanceof Error ? error : new Error(String(error));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function searchSchemes(question, { topK = 24 } = {}) {
+  const q = String(question || '').trim();
+  if (!q) {
+    return { question: '', schemes: [] };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const { response, json } = await ragPost(
+      '/schemes/search',
+      {
+        question: q,
+        top_k: Math.min(Math.max(Number(topK) || 24, 1), 60),
+      },
+      controller.signal,
+    );
+    if (!response.ok) {
+      const detail = json.detail || json.error || `YS RAG failed (${response.status})`;
+      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    }
+    const schemes = (Array.isArray(json.schemes) ? json.schemes : []).filter(
+      (item) => item && item.type === 'scheme' && (item.name || item.text),
+    );
+    devLog('rag', `schemes search q="${q.slice(0, 48)}" count=${schemes.length}`);
+    return { question: json.question || q, schemes };
+  } catch (error) {
+    const cause = error?.cause?.code || error?.cause?.message || error?.message;
+    if (error?.name === 'AbortError') {
+      throw new Error(`YS RAG schemes search timed out after ${TIMEOUT_MS / 1000}s.`);
+    }
+    if (error?.message === 'fetch failed' || error?.cause?.code === 'ECONNREFUSED') {
+      throw new Error(
+        `Could not reach RAG at ${YS_RAG_URL}. Start the fusion stack from YS! (python -m main --only rag). (${cause})`,
+      );
+    }
+    throw error instanceof Error ? error : new Error(String(error));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 module.exports = {
   querySchemes,
+  searchSchemes,
+  queryKnowledge,
   refreshFarmerSchemes,
   savedSchemesForFarmer,
   YS_RAG_URL,

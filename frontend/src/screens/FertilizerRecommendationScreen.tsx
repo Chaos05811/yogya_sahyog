@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +10,8 @@ import { OrganicOptionsSheet } from '../components/fertilizer/OrganicOptionsShee
 import { AskAIFab } from '../components/AskAIFab';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
+import { liveTranslateList, useLanguageId } from '../hooks/useLiveCopy';
+import { getQuickHelpCopy } from '../i18n/quickHelp';
 import { goToAskAI } from '../navigation';
 import { addPlan, getCurrentPlan, saveCurrentPlan } from '../services/plan';
 import type { ThemeColors } from '../theme/colors';
@@ -20,9 +22,19 @@ import { formatPlantCount, nutrientLevelLabel } from '../utils/fertilizerRecomme
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'FertilizerRecommendation'>;
 
+function formatKgHa(value: number | null | undefined): string | null {
+  if (value == null || !Number.isFinite(Number(value))) {
+    return null;
+  }
+  const n = Number(value);
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
 export function FertilizerRecommendationScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const ui = getQuickHelpCopy(languageId).fertilizerResult;
   const { width } = useWindowDimensions();
   const padH = width < 360 ? 16 : 20;
   const { draft, recommendation, plantCount } = route.params;
@@ -35,6 +47,49 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
     P: colors.saffron,
     K: '#3D7A6A',
   } as const;
+
+  const [fertilizerDose, setFertilizerDose] = useState(fertilizer.dose);
+  const [fertilizerNote, setFertilizerNote] = useState(fertilizer.note);
+  const [precautions, setPrecautions] = useState(recommendation.precautions);
+
+  useEffect(() => {
+    let alive = true;
+    const englishDose = fertilizer.dose;
+    const englishNote = fertilizer.note;
+    const englishPrecautions = recommendation.precautions;
+    setFertilizerDose(englishDose);
+    setFertilizerNote(englishNote);
+    setPrecautions(englishPrecautions);
+
+    const texts = [englishDose, englishNote, ...englishPrecautions];
+    void liveTranslateList(texts).then((translated) => {
+      if (!alive || translated.length < 2) {
+        return;
+      }
+      setFertilizerDose(translated[0] || englishDose);
+      setFertilizerNote(translated[1] || englishNote);
+      setPrecautions(
+        translated
+          .slice(2)
+          .map((item, index) => item || englishPrecautions[index] || ''),
+      );
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [languageId, fertilizer.dose, fertilizer.note, recommendation.precautions.join('\0')]);
+
+  function levelDisplay(level: (typeof recommendation.nutrients)[number]['level']): string {
+    const english = nutrientLevelLabel(level).replace(' need', '');
+    if (english === 'High') {
+      return ui.levelHigh;
+    }
+    if (english === 'Moderate') {
+      return ui.levelModerate;
+    }
+    return ui.levelLow;
+  }
 
   async function addToPlan() {
     const note = `Preliminary nutrient plan for ${recommendation.cropName} (${formatPlantCount(plantCount)}): ${fertilizer.name} (${fertilizer.grade}). ${recommendation.summary}`;
@@ -54,7 +109,7 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
       });
     }
     setSaved(true);
-    Alert.alert('Saved', 'Nutrient plan saved locally for this demonstration.');
+    Alert.alert(ui.savedAlertTitle, ui.savedNote);
   }
 
   return (
@@ -64,7 +119,7 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <QuickHelpPageHeader
-          title="Your Nutrient Plan"
+          title={ui.title}
           subtitle={`${recommendation.cropName} • ${formatPlantCount(plantCount)}`}
           icon={<Ionicons name="flask-outline" size={22} color={colors.primary} />}
           onBack={() => navigation.goBack()}
@@ -72,35 +127,106 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
 
         <View style={[styles.body, { paddingHorizontal: padH }]}>
           <View style={styles.statusPill}>
-            <Text style={styles.statusText}>Model-based guidance</Text>
+            <Text style={styles.statusText}>{ui.statusPill}</Text>
           </View>
 
           {draft.areaLabel ? (
             <Text style={styles.areaHint}>
               {draft.areaSource === 'map'
-                ? `Using one-time map location · ${draft.areaLabel}`
-                : `Using saved farm · ${draft.areaLabel}`}
+                ? `${ui.areaMap} ${draft.areaLabel}`
+                : `${ui.areaSaved} ${draft.areaLabel}`}
             </Text>
           ) : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Crop nutrient needs</Text>
-            <View style={styles.npkRow}>
-              {recommendation.nutrients.map((nutrient) => (
-                <View
-                  key={nutrient.code}
-                  accessibilityLabel={`${nutrient.name} need: ${nutrientLevelLabel(nutrient.level).replace(' need', '')}`}
-                  style={styles.npkItem}
-                >
-                  <View style={[styles.npkBadge, { backgroundColor: nutrientColors[nutrient.code] }]}>
-                    <Text style={styles.npkCode}>{nutrient.code}</Text>
+            <Text style={styles.sectionTitle}>{ui.nutrientsTitle}</Text>
+            <Text style={styles.sectionSupport}>{ui.nutrientsSupport}</Text>
+            <View style={styles.nutrientList}>
+              {recommendation.nutrients.map((nutrient) => {
+                const available = formatKgHa(nutrient.availableKgHa);
+                const required = formatKgHa(nutrient.requiredKgHa);
+                const recommended = formatKgHa(nutrient.recommendedKgHa);
+                const gapValue =
+                  nutrient.gapKgHa != null && Number.isFinite(Number(nutrient.gapKgHa))
+                    ? Number(nutrient.gapKgHa)
+                    : null;
+                const gapAbs = gapValue != null ? formatKgHa(Math.abs(gapValue)) : null;
+                const gapTone =
+                  gapValue == null
+                    ? ui.balanced
+                    : gapValue > 0.5
+                      ? ui.shortfall
+                      : gapValue < -0.5
+                        ? ui.surplus
+                        : ui.balanced;
+                const hasSoilStats = Boolean(available || required || recommended || gapAbs);
+
+                return (
+                  <View key={nutrient.code} style={styles.nutrientCard}>
+                    <View style={styles.nutrientHead}>
+                      <View
+                        style={[
+                          styles.npkBadge,
+                          { backgroundColor: nutrientColors[nutrient.code] },
+                        ]}
+                      >
+                        <Text style={styles.npkCode}>{nutrient.code}</Text>
+                      </View>
+                      <View style={styles.nutrientHeadCopy}>
+                        <Text style={styles.npkName}>{nutrient.name}</Text>
+                        <Text style={styles.npkLevel}>
+                          {ui.needLabel}: {levelDisplay(nutrient.level)}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {hasSoilStats ? (
+                      <View style={styles.statBlock}>
+                        {available ? (
+                          <View style={styles.statRow}>
+                            <Text style={styles.statLabel}>{ui.soilAvailable}</Text>
+                            <Text style={styles.statValue}>
+                              {available} {ui.unitKgHa}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {required ? (
+                          <View style={styles.statRow}>
+                            <Text style={styles.statLabel}>{ui.cropNeed}</Text>
+                            <Text style={styles.statValue}>
+                              {required} {ui.unitKgHa}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {gapAbs ? (
+                          <View style={styles.statRow}>
+                            <Text style={styles.statLabel}>{ui.difference}</Text>
+                            <Text
+                              style={[
+                                styles.statValue,
+                                gapTone === ui.shortfall && styles.statShortfall,
+                                gapTone === ui.surplus && styles.statSurplus,
+                              ]}
+                            >
+                              {gapAbs} {ui.unitKgHa} ({gapTone})
+                            </Text>
+                          </View>
+                        ) : null}
+                        {recommended ? (
+                          <View style={styles.statRow}>
+                            <Text style={styles.statLabel}>{ui.modelDose}</Text>
+                            <Text style={styles.statValueStrong}>
+                              {recommended} {ui.unitKgHa}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    ) : (
+                      <Text style={styles.npkLevel}>{levelDisplay(nutrient.level)}</Text>
+                    )}
                   </View>
-                  <Text style={styles.npkName}>{nutrient.name}</Text>
-                  <Text style={styles.npkLevel}>
-                    {nutrientLevelLabel(nutrient.level).replace(' need', '')}
-                  </Text>
-                </View>
-              ))}
+                );
+              })}
             </View>
             <Pressable
               accessibilityRole="button"
@@ -108,7 +234,7 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
               onPress={() => setWhyOpen((open) => !open)}
               style={styles.whyRow}
             >
-              <Text style={styles.whyText}>Why these nutrients?</Text>
+              <Text style={styles.whyText}>{ui.whyNutrients}</Text>
               <Ionicons
                 name={whyOpen ? 'chevron-up' : 'chevron-down'}
                 size={14}
@@ -117,30 +243,39 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
             </Pressable>
             {whyOpen ? (
               <View style={styles.whyBody}>
-                <Text style={styles.whyLine}>Nitrogen supports leaf and stem growth.</Text>
-                <Text style={styles.whyLine}>Phosphorus supports roots and flowering.</Text>
-                <Text style={styles.whyLine}>Potassium supports crop strength.</Text>
+                {recommendation.nutrients.map((nutrient) => (
+                  <Text key={`why-${nutrient.code}`} style={styles.whyLine}>
+                    {nutrient.explanation ||
+                      (nutrient.code === 'N'
+                        ? ui.whyN
+                        : nutrient.code === 'P'
+                          ? ui.whyP
+                          : ui.whyK)}
+                  </Text>
+                ))}
               </View>
             ) : null}
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recommended fertilizer</Text>
+            <Text style={styles.sectionTitle}>{ui.fertilizerTitle}</Text>
             <View style={styles.fertilizerCard}>
               <View style={styles.fertilizerIcon}>
                 <Ionicons name="beaker-outline" size={22} color={colors.primary} />
               </View>
               <View style={styles.fertilizerCopy}>
                 <Text style={styles.fertilizerName}>{fertilizer.name}</Text>
-                <Text style={styles.fertilizerGrade}>Grade: {fertilizer.grade}</Text>
-                <Text style={styles.fertilizerDose}>{fertilizer.dose}</Text>
-                <Text style={styles.fertilizerNote}>{fertilizer.note}</Text>
+                <Text style={styles.fertilizerGrade}>
+                  {ui.grade} {fertilizer.grade}
+                </Text>
+                <Text style={styles.fertilizerDose}>{fertilizerDose}</Text>
+                <Text style={styles.fertilizerNote}>{fertilizerNote}</Text>
               </View>
             </View>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>When to apply</Text>
+            <Text style={styles.sectionTitle}>{ui.whenTitle}</Text>
             {recommendation.timeline?.length ? (
               <ApplicationTimeline steps={recommendation.timeline} />
             ) : (
@@ -149,10 +284,10 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>What to do now</Text>
-            <Text style={styles.sectionSupport}>Precautionary measures before and after applying fertilizer.</Text>
+            <Text style={styles.sectionTitle}>{ui.whatNowTitle}</Text>
+            <Text style={styles.sectionSupport}>{ui.whatNowSupport}</Text>
             <View style={styles.precautionList}>
-              {recommendation.precautions.map((item, index) => (
+              {precautions.map((item, index) => (
                 <View key={`${index}-${item.slice(0, 24)}`} style={styles.precautionRow}>
                   <View style={styles.precautionBullet}>
                     <Text style={styles.precautionIndex}>{index + 1}</Text>
@@ -165,7 +300,7 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="View organic fertilizer options"
+            accessibilityLabel={ui.organicA11y}
             onPress={() => setOrganicOpen(true)}
             style={styles.organicRow}
           >
@@ -174,10 +309,10 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
             </View>
             <View style={styles.organicCopy}>
               <Text style={styles.organicTitle} numberOfLines={1}>
-                Prefer organic options?
+                {ui.organicTitle}
               </Text>
               <Text style={styles.organicSub} numberOfLines={2}>
-                Manure, compost and biofertilizer
+                {ui.organicSub}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.primary} style={styles.organicChevron} />
@@ -185,16 +320,13 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
 
           <View style={styles.safetyNotice}>
             <Ionicons name="information-circle-outline" size={18} color="#6B5420" />
-            <Text style={styles.safetyText}>
-              Confirm the final fertilizer and quantity using a soil test or local agricultural
-              guidance.
-            </Text>
+            <Text style={styles.safetyText}>{ui.safety}</Text>
           </View>
 
           <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add nutrient plan to crop plan"
+              accessibilityLabel={ui.addToPlanA11y}
               disabled={saved}
               onPress={() => {
                 void addToPlan();
@@ -202,25 +334,21 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
               style={[styles.primaryBtn, saved && styles.primaryDisabled]}
             >
               <Text style={[styles.primaryLabel, saved && styles.primaryDisabledLabel]}>
-                Add to My Crop Plan
+                {ui.addToPlan}
               </Text>
             </Pressable>
-            {saved ? (
-              <Text style={styles.savedNote}>
-                Nutrient plan saved locally for this demonstration.
-              </Text>
-            ) : null}
+            {saved ? <Text style={styles.savedNote}>{ui.savedNote}</Text> : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Adjust crop details"
+              accessibilityLabel={ui.adjustA11y}
               onPress={() => navigation.navigate('FertilizerAdvice', { draft })}
               style={styles.outlined}
             >
-              <Text style={styles.outlinedText}>Adjust crop details</Text>
+              <Text style={styles.outlinedText}>{ui.adjust}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Ask Yogya Sahyog about fertilizer advice"
+              accessibilityLabel={ui.askAiA11y}
               onPress={() =>
                 goToAskAI({
                   intent: 'chat',
@@ -229,7 +357,7 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
               }
               style={styles.textAction}
             >
-              <Text style={styles.textActionLabel}>Ask Yogya Sahyog</Text>
+              <Text style={styles.textActionLabel}>{ui.askAi}</Text>
             </Pressable>
           </View>
         </View>
@@ -294,42 +422,87 @@ const makeStyles = (colors: ThemeColors) =>
       lineHeight: 20,
       color: colors.textMuted,
     },
-    npkRow: {
-      flexDirection: 'row',
-      gap: 8,
+    nutrientList: {
+      gap: 12,
     },
-    npkItem: {
+    nutrientCard: {
+      backgroundColor: colors.paleSage,
+      borderRadius: 16,
+      padding: 14,
+    },
+    nutrientHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    nutrientHeadCopy: {
       flex: 1,
       minWidth: 0,
-      alignItems: 'center',
     },
     npkBadge: {
-      width: 50,
-      height: 50,
-      borderRadius: 13,
+      width: 44,
+      height: 44,
+      borderRadius: 12,
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: 8,
+      flexShrink: 0,
     },
     npkCode: {
       fontFamily: fonts.bold,
-      fontSize: 19,
+      fontSize: 18,
       color: colors.onPrimary,
     },
     npkName: {
-      fontFamily: fonts.medium,
-      fontSize: 14,
-      lineHeight: 18,
+      fontFamily: fonts.semibold,
+      fontSize: 16,
+      lineHeight: 22,
       color: colors.text,
-      textAlign: 'center',
     },
     npkLevel: {
-      marginTop: 3,
-      fontFamily: fonts.semibold,
+      marginTop: 2,
+      fontFamily: fonts.medium,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.textMuted,
+    },
+    statBlock: {
+      marginTop: 12,
+      gap: 6,
+    },
+    statRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      gap: 12,
+    },
+    statLabel: {
+      flexShrink: 0,
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.textMuted,
+    },
+    statValue: {
+      flex: 1,
+      textAlign: 'right',
+      fontFamily: fonts.medium,
       fontSize: 13,
       lineHeight: 18,
       color: colors.text,
-      textAlign: 'center',
+    },
+    statValueStrong: {
+      flex: 1,
+      textAlign: 'right',
+      fontFamily: fonts.semibold,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.primary,
+    },
+    statShortfall: {
+      color: colors.saffron,
+    },
+    statSurplus: {
+      color: '#3D7A6A',
     },
     whyRow: {
       marginTop: 18,
@@ -352,7 +525,7 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 14,
       lineHeight: 20,
       color: colors.text,
-      marginBottom: 4,
+      marginBottom: 8,
     },
     fertilizerCard: {
       flexDirection: 'row',

@@ -16,11 +16,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { navigationRef } from './src/navigation';
 import { MainTabNavigator } from './src/navigation/MainTabNavigator';
 import { AskAIScreen } from './src/screens/AskAIScreen';
+import { KnowledgeDetailScreen } from './src/screens/KnowledgeDetailScreen';
 import { ForgotPasswordScreen } from './src/screens/ForgotPasswordScreen';
 import { LanguageSelectScreen } from './src/screens/LanguageSelectScreen';
 import { LocationSelectScreen } from './src/screens/LocationSelectScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
+import { createFarmerProfile, refreshLocalFarmerProfile } from './src/services/farmerProfile';
 import { getSessionUser } from './src/services/firebaseAuth';
 import { hasFinishedLocationSetup } from './src/services/userStore';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
@@ -35,8 +37,9 @@ function AppShell() {
 
   useEffect(() => {
     let active = true;
-    getSessionUser()
-      .then((user) => {
+    (async () => {
+      try {
+        let user = await getSessionUser();
         if (!active) {
           return;
         }
@@ -44,14 +47,29 @@ function AppShell() {
           setInitialRoute('LanguageSelect');
           return;
         }
-        const next = hasFinishedLocationSetup(user) ? 'Main' : 'Location';
-        setInitialRoute(next);
-      })
-      .catch(() => {
+        try {
+          if (user.uuid) {
+            user = (await refreshLocalFarmerProfile()) ?? user;
+          } else if (user.mobile) {
+            await createFarmerProfile({
+              name: user.name || 'Farmer',
+              phone_no: user.mobile,
+            });
+            user = (await refreshLocalFarmerProfile()) ?? user;
+          }
+        } catch {
+          // Keep local session; route from whatever location fields we already have.
+        }
+        if (!active) {
+          return;
+        }
+        setInitialRoute(hasFinishedLocationSetup(user) ? 'Main' : 'Location');
+      } catch {
         if (active) {
           setInitialRoute('LanguageSelect');
         }
-      });
+      }
+    })();
     return () => {
       active = false;
     };
@@ -93,6 +111,7 @@ function AppShell() {
           <Stack.Screen name="Location" component={LocationSelectScreen} />
           <Stack.Screen name="Main" component={MainTabNavigator} />
           <Stack.Screen name="AskAI" component={AskAIScreen} />
+          <Stack.Screen name="KnowledgeDetail" component={KnowledgeDetailScreen} />
         </Stack.Navigator>
       </NavigationContainer>
       <StatusBar style={isDark ? 'light' : 'dark'} />

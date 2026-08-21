@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-21T08:19:16.065233+00:00",
+  "generated_at": "2026-08-21T15:26:31.599866+00:00",
   "inputs": {
     "location": {
       "state": "Gujarat",
@@ -7,50 +7,63 @@
       "town": "Raysan",
       "matched_level": "district"
     },
-    "crop": "Sugarccane",
+    "crop": "Wheat",
     "season": "Kharif",
     "year": 2026,
-    "acres": 0.0,
+    "acres": 1.0,
     "weather": {
-      "temperature_c": 30.149999618530273,
-      "humidity_percent": 70.10990142822266,
-      "rainfall_mm": 2.8
+      "temperature_c": 28.299999237060547,
+      "humidity_percent": 79.6745834350586,
+      "rainfall_mm": 1.0
     }
   },
   "suitability": {
-    "score": 53.16,
-    "category": "Medium",
-    "rule_score": 51.83,
+    "score": 32.36,
+    "category": "Low",
+    "rule_score": 29.46,
     "reasons": [
+      "temp_hot",
       "rainfall_short",
       "ph_alkaline"
     ]
   },
   "fertilizer": {
     "name": "14-35-14",
-    "n_kg_ha": 256.76,
-    "p2o5_kg_ha": 79.42,
-    "k2o_kg_ha": 113.57,
-    "icar_n_kg_ha": 250.0,
-    "icar_p2o5_kg_ha": 115.0,
-    "icar_k2o_kg_ha": 115.0
+    "n_kg_ha": 137.47,
+    "p2o5_kg_ha": 62.35,
+    "k2o_kg_ha": 43.89,
+    "icar_n_kg_ha": 120.0,
+    "icar_p2o5_kg_ha": 60.0,
+    "icar_k2o_kg_ha": 40.0
+  },
+  "soil": {
+    "available_n_kg_ha": 159.08,
+    "available_p_kg_ha": 13.34,
+    "available_k_kg_ha": 149.59,
+    "ph": 7.4,
+    "salinity_status": "Normal (Non-Saline)"
+  },
+  "crop_requirements": {
+    "n_kg_ha": 77.24,
+    "p_kg_ha": 34.96,
+    "k_kg_ha": 44.63
   },
   "nutrient_gaps": {
-    "n": -69.03,
-    "p": 26.5,
-    "k": -81.4
+    "n": -81.85,
+    "p": 21.63,
+    "k": -104.96
   },
   "budget": {
-    "inr_per_acre": 90876.09,
-    "inr_total": 0.0
+    "inr_per_acre": 32397.49,
+    "inr_total": 32397.49
   },
-  "yield_q_per_acre": 195.689,
+  "yield_q_per_acre": 13.776,
   "price": {
-    "market_inr_per_quintal": 357.15,
-    "msp_inr_per_quintal": 315.0
+    "market_inr_per_quintal": 2415.69,
+    "msp_inr_per_quintal": 2125.0
   },
-  "profit_inr_per_acre": -20984.72,
-  "profit_inr_total": -0.0,
+  "profit_inr_per_acre": 881.15,
+  "profit_inr_total": 881.15,
   "groundwater": {
     "depth_m_bgl": 17.695,
     "extraction": "Semi-Critical",
@@ -58,37 +71,54 @@
   },
   "cnn_health": null,
   "warnings": [
-    "rainfall_below_crop_need"
+    "low_crop_suitability",
+    "rainfall_below_crop_need",
+    "heat_stress_risk"
   ],
   "quick_help": {
     "growthStage": "vegetative",
     "placeLabel": "Raysan, Gandhinagar, Gujarat",
-    "summary": "Sugarccane in Raysan, Gandhinagar, Gujarat: model recommends 14-35-14. Suitability Medium.",
+    "summary": "Wheat in Raysan, Gandhinagar, Gujarat: model recommends 14-35-14. Suitability Low.",
     "nutrients": [
       {
         "code": "N",
         "name": "Nitrogen",
         "level": "low",
-        "explanation": "Nitrogen need looks lower for this field. Model nutrient gap: -69.0."
+        "unit": "kg/ha",
+        "availableKgHa": 159.08,
+        "requiredKgHa": 77.24,
+        "gapKgHa": -81.85,
+        "recommendedKgHa": 137.47,
+        "explanation": "Nitrogen need looks lower for this field. Local soil available \u2248 159.1 kg/ha. Crop profile need \u2248 77.2 kg/ha. Soil surplus vs crop need \u2248 81.8 kg/ha. Model N dose \u2248 137.5 kg/ha."
       },
       {
         "code": "P",
         "name": "Phosphorus",
         "level": "moderate",
-        "explanation": "Phosphorus need looks moderate for this field. Model nutrient gap: 26.5."
+        "unit": "kg/ha",
+        "availableKgHa": 13.34,
+        "requiredKgHa": 34.96,
+        "gapKgHa": 21.63,
+        "recommendedKgHa": 62.35,
+        "explanation": "Phosphorus need looks moderate for this field. Local soil available \u2248 13.3 kg/ha. Crop profile need \u2248 35.0 kg/ha. Shortfall vs soil \u2248 21.6 kg/ha. Model P\u2082O\u2085 dose \u2248 62.4 kg/ha."
       },
       {
         "code": "K",
         "name": "Potassium",
         "level": "low",
-        "explanation": "Potassium need looks lower for this field. Model nutrient gap: -81.4."
+        "unit": "kg/ha",
+        "availableKgHa": 149.59,
+        "requiredKgHa": 44.63,
+        "gapKgHa": -104.96,
+        "recommendedKgHa": 43.89,
+        "explanation": "Potassium need looks lower for this field. Local soil available \u2248 149.6 kg/ha. Crop profile need \u2248 44.6 kg/ha. Soil surplus vs crop need \u2248 105.0 kg/ha. Model K\u2082O dose \u2248 43.9 kg/ha."
       }
     ],
     "fertilizer": {
       "name": "Complex fertilizer 14-35-14",
       "grade": "14-35-14",
-      "dose": "N 256.8 kg/ha \u00b7 P\u2082O\u2085 79.4 kg/ha \u00b7 K\u2082O 113.6 kg/ha (model dose)",
-      "note": "ICAR reference \u2248 N 250.0 / P\u2082O\u2085 115.0 / K\u2082O 115.0 kg/ha."
+      "dose": "N 137.5 kg/ha \u00b7 P\u2082O\u2085 62.4 kg/ha \u00b7 K\u2082O 43.9 kg/ha (model dose)",
+      "note": "ICAR reference \u2248 N 120.0 / P\u2082O\u2085 60.0 / K\u2082O 40.0 kg/ha."
     },
     "timeline": [
       {
@@ -102,7 +132,7 @@
         "id": "topdress",
         "timing": "In 20\u201330 days",
         "title": "Top-dress nitrogen if growth is pale",
-        "description": "Split remaining nitrogen toward the model N dose (~257 kg/ha).",
+        "description": "Split remaining nitrogen toward the model N dose (~137 kg/ha).",
         "state": "upcoming"
       },
       {
@@ -114,12 +144,14 @@
       }
     ],
     "precautions": [
-      "Do not place urea or strong fertilizer directly on sugarccane seed or young roots.",
+      "Do not place urea or strong fertilizer directly on wheat seed or young roots.",
       "Irrigate lightly after broadcasting fertilizer so nutrients reach the root zone.",
       "Wear gloves and wash hands after handling fertilizer bags.",
       "Avoid applying fertilizer just before heavy rain that may wash nutrients away.",
       "Confirm final bag quantity with a soil test or local agriculture officer before buying bulk stock.",
-      "Rainfall looks short of crop need \u2014 irrigate lightly after applying fertilizer so nutrients reach the root zone."
+      "This crop may be a poor fit for the selected area \u2014 confirm with a local agriculture officer before buying fertilizer in bulk.",
+      "Rainfall looks short of crop need \u2014 irrigate lightly after applying fertilizer so nutrients reach the root zone.",
+      "Heat stress risk \u2014 apply fertilizer in cooler hours and irrigate soon after broadcasting."
     ]
   }
 }
