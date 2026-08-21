@@ -158,7 +158,8 @@ async function addPlanImage(uuid, pid, pendingKey, stage) {
       new UpdateCommand({
         TableName: PLAN_TABLE,
         Key: { pid },
-        UpdateExpression: 'SET img = :img',
+        UpdateExpression: 'SET #img = :img',
+        ExpressionAttributeNames: { '#img': 'img' },
         ExpressionAttributeValues: { ':img': img },
       }),
     );
@@ -211,8 +212,12 @@ async function updatePlan(uuid, pid, patch = {}) {
     error.status = 404;
     throw error;
   }
-  const names = [];
+  const setParts = [];
   const values = {};
+  const nameMap = {};
+  // Always alias attribute names — DynamoDB reserves words like `status`, `name`, `size`, `year`.
+  // Nested fields inside document values (e.g. stage_progress.milestones[].status) are NOT
+  // parsed as UpdateExpression tokens when the whole attribute is replaced as one value.
   const allowed = {
     title: 'title',
     description: 'description',
@@ -226,25 +231,32 @@ async function updatePlan(uuid, pid, patch = {}) {
   };
   Object.entries(allowed).forEach(([key, attr]) => {
     if (patch[key] !== undefined) {
-      names.push(`${attr} = :${attr}`);
-      values[`:${attr}`] = patch[key];
+      // Unique placeholder per attr avoids collisions if keys ever overlap.
+      const nameKey = `#p_${attr.replace(/[^a-z0-9_]/gi, '_')}`;
+      const valueKey = `:p_${attr.replace(/[^a-z0-9_]/gi, '_')}`;
+      nameMap[nameKey] = attr;
+      values[valueKey] = patch[key];
+      setParts.push(`${nameKey} = ${valueKey}`);
     }
   });
-  if (!names.length) {
+  if (!setParts.length) {
     return plan;
   }
   try {
-    await doc.send(
-      new UpdateCommand({
-        TableName: PLAN_TABLE,
-        Key: { pid },
-        UpdateExpression: `SET ${names.join(', ')}`,
-        ExpressionAttributeValues: values,
-      }),
-    );
+    const params = {
+      TableName: PLAN_TABLE,
+      Key: { pid },
+      UpdateExpression: `SET ${setParts.join(', ')}`,
+      ExpressionAttributeNames: nameMap,
+      ExpressionAttributeValues: values,
+    };
+    await doc.send(new UpdateCommand(params));
     const merged = { ...plan };
-    Object.keys(values).forEach((k) => {
-      merged[k.slice(1)] = values[k];
+    Object.entries(nameMap).forEach(([nameKey, attr]) => {
+      const valueKey = nameKey.replace(/^#/, ':');
+      if (values[valueKey] !== undefined) {
+        merged[attr] = values[valueKey];
+      }
     });
     return merged;
   } catch (error) {

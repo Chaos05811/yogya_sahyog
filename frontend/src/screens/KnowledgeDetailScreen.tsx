@@ -13,13 +13,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AskAIFab } from '../components/AskAIFab';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
+import { liveTranslateList, useLanguageId } from '../hooks/useLiveCopy';
 import { getKnowledgeCopy } from '../i18n/knowledge';
 import {
   fetchKnowledgeDetail,
   type KnowledgeDetailResult,
-  type KnowledgeSearchHit,
 } from '../services/knowledge';
-import { getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
@@ -29,6 +28,7 @@ import {
   friendlyKnowledgeTitle,
   RichKnowledgeText,
   sanitizeKnowledgeText,
+  stripMarkdownMarkers,
 } from '../utils/knowledgeDisplay';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'KnowledgeDetail'>;
@@ -47,17 +47,31 @@ function typeBadge(type: string | undefined, fallback: string): string {
   return fallback;
 }
 
+type TranslatedHit = {
+  id: string;
+  type?: string;
+  title: string;
+  body: string;
+};
+
 export function KnowledgeDetailScreen({ navigation, route }: Props) {
   const { topic, title, summary, classification } = route.params;
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  const [languageId, setLanguageId] = useState('en');
+  const languageId = useLanguageId() ?? 'en';
   const copy = getKnowledgeCopy(languageId);
-  const heading = sanitizeKnowledgeText(title?.trim() || topic.trim() || copy.detailTitle);
+  const heading = stripMarkdownMarkers(title?.trim() || topic.trim() || copy.detailTitle);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<KnowledgeDetailResult | null>(null);
+  const [translatedAnswer, setTranslatedAnswer] = useState('');
+  const [translatedContext, setTranslatedContext] = useState('');
+  const [translatedHits, setTranslatedHits] = useState<TranslatedHit[]>([]);
+  const [translatedHeading, setTranslatedHeading] = useState(heading);
+  const [translatedClassification, setTranslatedClassification] = useState(
+    classification || '',
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -78,30 +92,75 @@ export function KnowledgeDetailScreen({ navigation, route }: Props) {
   }, [topic, heading, classification, summary, copy.detailFailed]);
 
   useEffect(() => {
-    let active = true;
-    getLanguageId().then((id) => {
-      if (active) {
-        setLanguageId(id);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
     void load();
   }, [load]);
 
-  const contextText = sanitizeKnowledgeText(summary || '');
+  // Live-translate route context + RAG answer/passages (same pattern as pest/fertilizer).
+  useEffect(() => {
+    let alive = true;
+    const rawContext = sanitizeKnowledgeText(summary || '');
+    const rawAnswer = detail?.answer ? sanitizeKnowledgeText(detail.answer) : '';
+    const rawHits = (detail?.results || [])
+      .map((hit, index) => ({
+        id: hit.id,
+        type: hit.type,
+        title: stripMarkdownMarkers(friendlyKnowledgeTitle(hit, index)),
+        body: hit.body || '',
+      }))
+      .filter((hit) => Boolean(sanitizeKnowledgeText(hit.body)));
+
+    setTranslatedHeading(heading);
+    setTranslatedClassification(classification || '');
+    setTranslatedContext(rawContext);
+    setTranslatedAnswer(rawAnswer);
+    setTranslatedHits(rawHits);
+
+    if (languageId === 'en') {
+      return () => {
+        alive = false;
+      };
+    }
+
+    const texts: string[] = [
+      heading,
+      classification || '',
+      rawContext,
+      rawAnswer,
+      ...rawHits.flatMap((hit) => [hit.title, hit.body]),
+    ];
+
+    void liveTranslateList(texts).then((translated) => {
+      if (!alive || translated.length < 4) {
+        return;
+      }
+      setTranslatedHeading(translated[0] || heading);
+      setTranslatedClassification(translated[1] || classification || '');
+      setTranslatedContext(translated[2] || rawContext);
+      setTranslatedAnswer(translated[3] || rawAnswer);
+      const hitStart = 4;
+      setTranslatedHits(
+        rawHits.map((hit, index) => ({
+          ...hit,
+          title: translated[hitStart + index * 2] || hit.title,
+          body: translated[hitStart + index * 2 + 1] || hit.body,
+        })),
+      );
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [languageId, heading, classification, summary, detail]);
+
+  const contextText = translatedContext;
 
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <QuickHelpPageHeader
-            title={heading}
-            subtitle={classification || copy.detailSubtitle}
+            title={translatedHeading}
+            subtitle={translatedClassification || copy.detailSubtitle}
             onBack={() => navigation.goBack()}
             icon={<Ionicons name="book-outline" size={22} color={colors.primary} />}
           />
@@ -136,36 +195,34 @@ export function KnowledgeDetailScreen({ navigation, route }: Props) {
 
           {!loading && !error && detail ? (
             <>
-              {detail.answer ? (
+              {translatedAnswer ? (
                 <>
                   <Text style={styles.sectionLabel}>{copy.answerLabel}</Text>
                   <View style={styles.answerCard}>
-                    <RichKnowledgeText text={detail.answer} style={styles.answerBody} />
+                    <RichKnowledgeText text={translatedAnswer} style={styles.answerBody} />
                   </View>
                 </>
               ) : null}
 
               <Text
-                style={[styles.sectionLabel, detail.answer ? styles.sectionSpacer : undefined]}
+                style={[styles.sectionLabel, translatedAnswer ? styles.sectionSpacer : undefined]}
               >
                 {copy.sourcesLabel}
-                {detail.results.length ? ` (${detail.results.length})` : ''}
+                {translatedHits.length ? ` (${translatedHits.length})` : ''}
               </Text>
-              {detail.results.length === 0 ? (
+              {translatedHits.length === 0 ? (
                 <Text style={styles.empty}>{copy.noSources}</Text>
               ) : (
-                detail.results.map((hit: KnowledgeSearchHit, index: number) => {
-                  const tipTitle = friendlyKnowledgeTitle(hit, index);
-                  const tipBody = sanitizeKnowledgeText(hit.body);
-                  if (!tipBody) {
+                translatedHits.map((hit: TranslatedHit, index: number) => {
+                  if (!sanitizeKnowledgeText(hit.body)) {
                     return null;
                   }
                   return (
                     <View key={hit.id} style={styles.sourceCard}>
                       <Text style={styles.badge}>{typeBadge(hit.type, copy.tipLabel)}</Text>
                       <Text style={styles.index}>{String(index + 1).padStart(2, '0')}</Text>
-                      <Text style={styles.sourceTitle}>{tipTitle}</Text>
-                      <RichKnowledgeText text={tipBody} style={styles.sourceBody} />
+                      <Text style={styles.sourceTitle}>{hit.title}</Text>
+                      <RichKnowledgeText text={hit.body} style={styles.sourceBody} />
                     </View>
                   );
                 })

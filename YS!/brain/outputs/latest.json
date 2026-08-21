@@ -1,59 +1,111 @@
 {
-  "fusion_id": "8ec06b9df296",
-  "generated_at": "2026-08-21T12:45:51.737982+00:00",
-  "question": "प्लान बना।",
+  "fusion_id": "150abd5984ea",
+  "generated_at": "2026-08-21T18:29:11.728283+00:00",
+  "question": "આ ફોટો જોઈને મારા પાકની તબિયત કહો.",
   "intent": {
     "intents": [
-      "planning"
+      "disease"
     ],
     "wants": [
-      "planning",
-      "budget"
+      "disease"
     ],
-    "needs_cnn": false,
-    "needs_prediction": false,
-    "needs_rag": false,
-    "prediction_mode": "none",
-    "dialogue": "plan_ready",
+    "needs_cnn": true,
+    "needs_prediction": true,
+    "needs_rag": true,
+    "prediction_mode": "advisory",
+    "dialogue": "farming",
     "extracted": {
       "state": "Gujarat",
       "district": "Gandhinagar",
       "town": "Raysan",
-      "crop": "Wheat",
-      "temp": 29.899999618530273,
-      "humidity": 72.19841766357422,
-      "rain": 1.0,
-      "budget": 1000.0
+      "temp": 27.05,
+      "humidity": 81.69,
+      "rain": 1.0
     },
-    "reason": "User requested a plan, crop (wheat) was mentioned in recent chat, budget is known, and farm fields data is available.",
+    "reason": "Leaf image attached and asking about crop health triggers disease intent",
     "via": "llm",
-    "plan_ready": true,
-    "can_create_plan": true
+    "can_create_plan": false
   },
   "inputs": {
     "state": "Gujarat",
     "district": "Gandhinagar",
     "town": "Raysan",
-    "crop": "Wheat",
     "acres": 0.0,
-    "temp": 29.899999618530273,
-    "humidity": 72.19841766357422,
+    "temp": 27.049999237060547,
+    "humidity": 81.69355010986328,
     "rain": 1.0,
     "season": "Kharif",
     "year": 2026,
-    "budget": 1000.0
+    "crop": "Sugarcane"
   },
   "models_called": [
-    "intent"
+    "intent",
+    "cnn",
+    "prediction.best_crop",
+    "prediction.advisory",
+    "rag"
   ],
   "errors": [],
-  "plan_ready": true,
-  "can_create_plan": true,
-  "dialogue": "plan_ready",
-  "canned_reply": "Got it — budget about ₹1,000. Thanks — I have your budget. I can now build a practical crop plan for your farm from this chat. Tap **Create crop plan** below, or tell me if you want to change the crop or budget first. Location used: Raysan, Gandhinagar, Gujarat. Crop: Wheat.",
   "notes": [
-    "planning: budget and crop ready; unlock create-plan"
+    "No crop was given; used the top ranked crop from the prediction model."
   ],
   "missing": [],
-  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260821T124551Z_8ec06b9df296.json"
+  "advisory": {
+    "generated_at": "2026-08-21T18:29:11.461994+00:00",
+    "inputs": {
+      "location": {
+        "state": "Gujarat",
+        "district": "Gandhinagar",
+        "town": "Raysan",
+        "matched_level": "district"
+      },
+      "crop": "Sugarcane",
+      "season": "Kharif",
+      "year": 2026,
+      "acres": 0.0,
+      "weather": {
+        "temperature_c": 27.049999237060547,
+        "humidity_percent": 81.69355010986328,
+        "rainfall_mm": 1.0
+      }
+    },
+    "cnn_health": {
+      "label": "Cotton_Curl_Virus",
+      "confidence": 0.8788465857505798,
+      "is_confident": true
+    },
+    "crop": "Sugarcane"
+  },
+  "cnn_health": {
+    "label": "Cotton_Curl_Virus",
+    "raw_predicted_class": "Cotton_Curl_Virus",
+    "confidence": 0.8788465857505798,
+    "is_confident": true,
+    "threshold": 0.6,
+    "class_probabilities": {
+      "Cotton_Bacterial_Blight": 0.00010010444384533912,
+      "Cotton_Curl_Virus": 0.8788465857505798,
+      "Cotton_Healthy_Leaf": 6.595980084966868e-05,
+      "Cotton_Herbicide_Growth_Damage": 3.7215804695733823e-06,
+      "Cotton_Leaf_Hopper_Jassids": 2.0712303012260236e-05,
+      "Cotton_Leaf_Redding": 0.031630173325538635,
+      "Cotton_Leaf_Variegation": 0.005998916923999786,
+      "Tomato___Bacterial_spot": 4.7942839955794625e-06,
+      "Tomato___Early_blight": 0.04759359359741211,
+      "Tomato___Late_blight": 0.00988729391247034,
+      "Tomato___Leaf_Mold": 0.0006886898772791028,
+      "Tomato___Septoria_leaf_spot": 5.940598566667177e-05,
+      "Tomato___Spider_mites Two-spotted_spider_mite": 8.317809219171579e-10,
+      "Tomato___Target_Spot": 1.0525121979299001e-05,
+      "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 7.383889169432223e-06,
+      "Tomato___Tomato_mosaic_virus": 1.7655583661735363e-09,
+      "Tomato___healthy": 3.49028283608277e-07,
+      "Wheat_BlackPoint": 0.0003829947963822633,
+      "Wheat_FusariumFootRot": 1.6198093362618238e-05,
+      "Wheat_HealthyLeaf": 0.0242721289396286,
+      "Wheat_LeafBlight": 3.5133260098518804e-05,
+      "Wheat_WheatBlast": 0.00037532506394200027
+    }
+  },
+  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260821T182911Z_150abd5984ea.json"
 }

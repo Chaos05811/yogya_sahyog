@@ -8,6 +8,13 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { AskAIFab } from '../components/AskAIFab';
+import { useLanguageId } from '../hooks/useLiveCopy';
+import {
+  getPlansCopy,
+  translateCropName,
+  translateSeasonLabel,
+  type PlansCopy,
+} from '../i18n/plans';
 import { goToAskAI } from '../navigation';
 import { getAllPlans } from '../services/plan';
 import {
@@ -65,10 +72,14 @@ function planTone(plan: FarmPlan): PlanTone {
 
 function PlanRow({
   plan,
+  copy,
+  languageId,
   onPress,
   onToggleWorking,
 }: {
   plan: FarmPlan;
+  copy: PlansCopy;
+  languageId: string;
   onPress: () => void;
   onToggleWorking: (next: boolean) => void;
 }) {
@@ -76,8 +87,18 @@ function PlanRow({
   const styles = useThemedStyles(makeStyles);
   const tone = planTone(plan);
   const label =
-    tone === 'working' ? 'Working' : tone === 'upcoming' ? 'Upcoming' : 'Completed';
+    tone === 'working'
+      ? copy.pillWorking
+      : tone === 'upcoming'
+        ? copy.pillUpcoming
+        : copy.pillCompleted;
   const working = Boolean(plan.isCurrentlyWorking);
+  const cropLabel = translateCropName(plan.cropName || plan.title, languageId) || plan.title;
+  const seasonLabel = plan.season
+    ? translateSeasonLabel(plan.season, languageId)
+    : tone === 'working'
+      ? copy.seasonFallbackWorking
+      : copy.seasonFallback;
 
   return (
     <Pressable
@@ -107,12 +128,12 @@ function PlanRow({
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </View>
-      <Text style={styles.cardTitle}>{plan.cropName || plan.title}</Text>
+      <Text style={styles.cardTitle}>{cropLabel}</Text>
       <Text style={styles.cardMeta} numberOfLines={1}>
-        {plan.season ?? (tone === 'working' ? 'From sowing to harvest' : 'Season plan')}
+        {seasonLabel}
       </Text>
       {tone === 'working' ? (
-        <View style={styles.progressTrack} accessibilityLabel="Currently working crop progress">
+        <View style={styles.progressTrack} accessibilityLabel={copy.progressA11y}>
           <View style={styles.progressFill} />
         </View>
       ) : null}
@@ -123,7 +144,7 @@ function PlanRow({
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: working }}
-        accessibilityLabel="Currently working plan"
+        accessibilityLabel={copy.currentlyWorkingPlan}
         onPress={() => {
           onToggleWorking(!working);
         }}
@@ -136,7 +157,7 @@ function PlanRow({
           color={working ? colors.primary : colors.textMuted}
         />
         <Text style={[styles.checkLabel, working && styles.checkLabelOn]}>
-          Currently working plan
+          {copy.currentlyWorkingPlan}
         </Text>
       </Pressable>
     </Pressable>
@@ -146,11 +167,15 @@ function PlanRow({
 function PlanSection({
   title,
   plans,
+  copy,
+  languageId,
   onOpen,
   onToggleWorking,
 }: {
   title: string;
   plans: FarmPlan[];
+  copy: PlansCopy;
+  languageId: string;
   onOpen: (planId: string) => void;
   onToggleWorking: (planId: string, next: boolean) => void;
 }) {
@@ -165,6 +190,8 @@ function PlanSection({
         <PlanRow
           key={plan.id}
           plan={plan}
+          copy={copy}
+          languageId={languageId}
           onPress={() => onOpen(plan.id)}
           onToggleWorking={(next) => onToggleWorking(plan.id, next)}
         />
@@ -178,6 +205,8 @@ export function PlansScreen({ navigation }: Props) {
   const colors = useColors();
   const { isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const copy = getPlansCopy(languageId);
   const [plans, setPlans] = useState<FarmPlan[] | null>(null);
 
   const reload = useCallback(async () => {
@@ -242,22 +271,22 @@ export function PlansScreen({ navigation }: Props) {
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={copy.back}
             onPress={() => navigation.goBack()}
             style={styles.backBtn}
           >
             <Ionicons name="chevron-back" size={22} color={colors.primary} />
           </Pressable>
           <View style={styles.headerCopy} pointerEvents="none">
-            <Text style={styles.headerTitle}>My Crop Plans</Text>
-            <Text style={styles.headerSubtitle}>Track your crops from sowing to harvest.</Text>
+            <Text style={styles.headerTitle}>{copy.headerTitle}</Text>
+            <Text style={styles.headerSubtitle}>{copy.headerSubtitle}</Text>
           </View>
           {empty || plans === null ? (
             <View style={styles.headerSide} />
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Create a new plan"
+              accessibilityLabel={copy.createPlanA11y}
               onPress={() => goToAskAI({ intent: 'createPlan' })}
               style={styles.backBtn}
             >
@@ -279,49 +308,53 @@ export function PlansScreen({ navigation }: Props) {
               <View style={[styles.emptyArt, isDark && styles.emptyArtDark]}>
                 <SeedSproutMark color={colors.primary} />
               </View>
-              <Text style={styles.emptyTitle}>No crop plans yet</Text>
-              <Text style={styles.emptyBody}>
-                Start a plan to follow your crop from sowing through harvest.
-              </Text>
+              <Text style={styles.emptyTitle}>{copy.emptyTitle}</Text>
+              <Text style={styles.emptyBody}>{copy.emptyBody}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Create Your First Plan"
+                accessibilityLabel={copy.createFirstPlan}
                 onPress={() => goToAskAI({ intent: 'createPlan' })}
                 style={styles.primaryBtn}
               >
-                <Text style={styles.primaryLabel}>Create Your First Plan</Text>
+                <Text style={styles.primaryLabel}>{copy.createFirstPlan}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Ask Yogya which crop to grow"
+                accessibilityLabel={copy.askCropLabel}
                 onPress={() =>
                   goToAskAI({
                     intent: 'chat',
-                    prompt: 'Which crop should I grow next on my land?',
+                    prompt: copy.askCropPrompt,
                   })
                 }
                 style={styles.textAction}
               >
-                <Text style={styles.textActionLabel}>Ask Yogya which crop to grow</Text>
+                <Text style={styles.textActionLabel}>{copy.askCropLabel}</Text>
               </Pressable>
             </View>
           ) : null}
 
           <PlanSection
-            title="Currently working"
+            title={copy.sectionWorking}
             plans={working}
+            copy={copy}
+            languageId={languageId}
             onOpen={(planId) => navigation.navigate('PlanDetail', { planId })}
             onToggleWorking={toggleWorking}
           />
           <PlanSection
-            title="Upcoming"
+            title={copy.sectionUpcoming}
             plans={upcoming}
+            copy={copy}
+            languageId={languageId}
             onOpen={(planId) => navigation.navigate('PlanDetail', { planId })}
             onToggleWorking={toggleWorking}
           />
           <PlanSection
-            title="Completed"
+            title={copy.sectionCompleted}
             plans={completed}
+            copy={copy}
+            languageId={languageId}
             onOpen={(planId) => navigation.navigate('PlanDetail', { planId })}
             onToggleWorking={toggleWorking}
           />

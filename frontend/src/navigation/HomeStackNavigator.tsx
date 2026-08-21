@@ -12,6 +12,7 @@ import { GovernmentSchemesScreen } from '../screens/GovernmentSchemesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { PlanDetailScreen } from '../screens/PlanDetailScreen';
 import { PlansScreen } from '../screens/PlansScreen';
+import { ResultScreen } from '../screens/ResultScreen';
 import { PestDiagnosisScreen } from '../screens/PestDiagnosisScreen';
 import { PestDiagnosisResultScreen } from '../screens/PestDiagnosisResultScreen';
 import { SchemesScreen } from '../screens/SchemesScreen';
@@ -34,6 +35,7 @@ export function HomeStackNavigator() {
       <Stack.Screen name="Home" component={HomeScreen} />
       <Stack.Screen name="Plans" component={PlansScreen} />
       <Stack.Screen name="PlanDetail" component={PlanDetailScreen} />
+      <Stack.Screen name="Result" component={ResultScreen} />
       <Stack.Screen name="FinancialAdvisory" component={FinancialAdvisoryScreen} />
       <Stack.Screen name="FinancialSupport" component={FinancialSupportScreen} />
       <Stack.Screen name="FinancialEstimate" component={FinancialEstimateScreen} />

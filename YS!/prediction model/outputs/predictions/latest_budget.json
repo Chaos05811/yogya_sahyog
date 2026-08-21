@@ -1,31 +1,31 @@
 {
-  "cropId": "sugarcane",
-  "cropName": "Sugarcane",
-  "areaInput": 20.0,
+  "cropId": "cotton",
+  "cropName": "Cotton",
+  "areaInput": 9588.0,
   "unit": "acre",
-  "areaAcres": 20.0,
-  "budget": 1000000,
+  "areaAcres": 9588.0,
+  "budget": 84,
   "breakdown": {
-    "seeds": 259659,
-    "fertilizer": 292116,
-    "irrigation": 227202,
-    "labour": 584233,
-    "pestManagement": 146058,
-    "other": 113601
+    "seeds": 60077292,
+    "fertilizer": 114146855,
+    "irrigation": 72092750,
+    "labour": 222285980,
+    "pestManagement": 90115938,
+    "other": 42054104
   },
   "percentages": {
-    "seeds": 16.0,
-    "fertilizer": 18.0,
-    "irrigation": 14.0,
-    "labour": 36.0,
-    "pestManagement": 9.0,
+    "seeds": 10.0,
+    "fertilizer": 19.0,
+    "irrigation": 12.0,
+    "labour": 37.0,
+    "pestManagement": 15.0,
     "other": 7.0
   },
-  "total": 1622869,
-  "difference": -622869,
-  "coveragePercent": 61.6,
+  "total": 600772919,
+  "difference": -600772835,
+  "coveragePercent": 0.0,
   "status": "shortfall",
-  "sourceLabel": "Farm budget model (M4) \u00b7 Gandhinagar, Gujarat \u00b7 fertilizer 14-35-14 \u00b7 \u20b981,143/acre",
+  "sourceLabel": "Farm budget model (M4) \u00b7 Gandhinagar, Gujarat \u00b7 fertilizer 14-35-14 \u00b7 \u20b962,659/acre",
   "lastUpdated": "2026-08-21",
   "basis": {
     "model": "m4_budget",
@@ -36,7 +36,7 @@
       "m3_k",
       "m4_budget"
     ],
-    "matched_crop": "Sugarcane",
+    "matched_crop": "Cotton",
     "location": {
       "state": "Gujarat",
       "district": "Gandhinagar",
@@ -46,21 +46,21 @@
     "season": "Kharif",
     "year": 2026,
     "weather": {
-      "temperature_c": 28.299999237060547,
-      "humidity_percent": 79.6745834350586,
+      "temperature_c": 27.049999237060547,
+      "humidity_percent": 81.69355010986328,
       "rainfall_mm": 1.0
     },
-    "cost_inr_per_acre": 81143.46,
-    "cost_inr_total": 1622869,
-    "available_budget": 1000000,
-    "margin_inr": -622869,
-    "margin_percent": -38.4,
+    "cost_inr_per_acre": 62658.84,
+    "cost_inr_total": 600772919,
+    "available_budget": 84,
+    "margin_inr": -600772835,
+    "margin_percent": -100.0,
     "affordability": "shortfall",
     "fertilizer": {
       "name": "14-35-14",
-      "n_kg_ha": 256.76,
-      "p2o5_kg_ha": 79.37,
-      "k2o_kg_ha": 113.57
+      "n_kg_ha": 120.4,
+      "p2o5_kg_ha": 52.49,
+      "k2o_kg_ha": 55.11
     },
     "groundwater": {
       "depth_m_bgl": 17.695,

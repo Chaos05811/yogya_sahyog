@@ -28,6 +28,7 @@ import { fonts } from '../theme/typography';
 import { spacing } from '../theme/spacing';
 import {
   friendlyKnowledgeTitle,
+  stripMarkdownMarkers,
   sanitizeKnowledgeText,
 } from '../utils/knowledgeDisplay';
 
@@ -267,7 +268,7 @@ export function KnowledgeScreen() {
                       <Text style={styles.index}>{String(index + 1).padStart(2, '0')}</Text>
                       <Text style={styles.cardTitle}>{tipTitle}</Text>
                       <Text style={styles.body} numberOfLines={4}>
-                        {sanitizeKnowledgeText(tipBody).replace(/\*+/g, '')}
+                        {stripMarkdownMarkers(tipBody)}
                       </Text>
                       <Text style={styles.openHint}>{copy.openDetail}</Text>
                     </Pressable>

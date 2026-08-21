@@ -175,6 +175,7 @@ export type HomeStackParamList = {
   Home: undefined;
   Plans: undefined;
   PlanDetail: { planId: string };
+  Result: { planId: string };
   FinancialAdvisory: undefined;
   FinancialSupport: { draft?: FinancialSupportDraft } | undefined;
   FinancialEstimate: {
@@ -219,6 +220,7 @@ export type RootStackParamList = {
   Profile: undefined;
   Plans: undefined;
   PlanDetail: { planId: string };
+  Result: { planId: string };
   AskAI:
     | {
         intent?: 'createPlan' | 'chat' | 'diagnose';

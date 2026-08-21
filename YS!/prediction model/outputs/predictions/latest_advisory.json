@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-21T15:26:31.599866+00:00",
+  "generated_at": "2026-08-21T18:32:41.380595+00:00",
   "inputs": {
     "location": {
       "state": "Gujarat",
@@ -7,33 +7,32 @@
       "town": "Raysan",
       "matched_level": "district"
     },
-    "crop": "Wheat",
+    "crop": "Ground Nuts",
     "season": "Kharif",
     "year": 2026,
     "acres": 1.0,
     "weather": {
-      "temperature_c": 28.299999237060547,
-      "humidity_percent": 79.6745834350586,
+      "temperature_c": 27.049999237060547,
+      "humidity_percent": 81.69355010986328,
       "rainfall_mm": 1.0
     }
   },
   "suitability": {
-    "score": 32.36,
+    "score": 43.56,
     "category": "Low",
-    "rule_score": 29.46,
+    "rule_score": 41.63,
     "reasons": [
-      "temp_hot",
       "rainfall_short",
       "ph_alkaline"
     ]
   },
   "fertilizer": {
     "name": "14-35-14",
-    "n_kg_ha": 137.47,
-    "p2o5_kg_ha": 62.35,
-    "k2o_kg_ha": 43.89,
-    "icar_n_kg_ha": 120.0,
-    "icar_p2o5_kg_ha": 60.0,
+    "n_kg_ha": 41.8,
+    "p2o5_kg_ha": 43.34,
+    "k2o_kg_ha": 44.12,
+    "icar_n_kg_ha": 20.0,
+    "icar_p2o5_kg_ha": 40.0,
     "icar_k2o_kg_ha": 40.0
   },
   "soil": {
@@ -44,26 +43,26 @@
     "salinity_status": "Normal (Non-Saline)"
   },
   "crop_requirements": {
-    "n_kg_ha": 77.24,
-    "p_kg_ha": 34.96,
-    "k_kg_ha": 44.63
+    "n_kg_ha": 40.18,
+    "p_kg_ha": 42.1,
+    "k_kg_ha": 46.03
   },
   "nutrient_gaps": {
-    "n": -81.85,
-    "p": 21.63,
-    "k": -104.96
+    "n": -118.9,
+    "p": 28.76,
+    "k": -103.57
   },
   "budget": {
-    "inr_per_acre": 32397.49,
-    "inr_total": 32397.49
+    "inr_per_acre": 53057.56,
+    "inr_total": 53057.56
   },
-  "yield_q_per_acre": 13.776,
+  "yield_q_per_acre": 10.759,
   "price": {
-    "market_inr_per_quintal": 2415.69,
-    "msp_inr_per_quintal": 2125.0
+    "market_inr_per_quintal": 7049.14,
+    "msp_inr_per_quintal": 6377.0
   },
-  "profit_inr_per_acre": 881.15,
-  "profit_inr_total": 881.15,
+  "profit_inr_per_acre": 22782.11,
+  "profit_inr_total": 22782.11,
   "groundwater": {
     "depth_m_bgl": 17.695,
     "extraction": "Semi-Critical",
@@ -72,13 +71,12 @@
   "cnn_health": null,
   "warnings": [
     "low_crop_suitability",
-    "rainfall_below_crop_need",
-    "heat_stress_risk"
+    "rainfall_below_crop_need"
   ],
   "quick_help": {
     "growthStage": "vegetative",
     "placeLabel": "Raysan, Gandhinagar, Gujarat",
-    "summary": "Wheat in Raysan, Gandhinagar, Gujarat: model recommends 14-35-14. Suitability Low.",
+    "summary": "Ground Nuts in Raysan, Gandhinagar, Gujarat: model recommends 14-35-14. Suitability Low.",
     "nutrients": [
       {
         "code": "N",
@@ -86,10 +84,10 @@
         "level": "low",
         "unit": "kg/ha",
         "availableKgHa": 159.08,
-        "requiredKgHa": 77.24,
-        "gapKgHa": -81.85,
-        "recommendedKgHa": 137.47,
-        "explanation": "Nitrogen need looks lower for this field. Local soil available \u2248 159.1 kg/ha. Crop profile need \u2248 77.2 kg/ha. Soil surplus vs crop need \u2248 81.8 kg/ha. Model N dose \u2248 137.5 kg/ha."
+        "requiredKgHa": 40.18,
+        "gapKgHa": -118.9,
+        "recommendedKgHa": 41.8,
+        "explanation": "Nitrogen need looks lower for this field. Local soil available \u2248 159.1 kg/ha. Crop profile need \u2248 40.2 kg/ha. Soil surplus vs crop need \u2248 118.9 kg/ha. Model N dose \u2248 41.8 kg/ha."
       },
       {
         "code": "P",
@@ -97,10 +95,10 @@
         "level": "moderate",
         "unit": "kg/ha",
         "availableKgHa": 13.34,
-        "requiredKgHa": 34.96,
-        "gapKgHa": 21.63,
-        "recommendedKgHa": 62.35,
-        "explanation": "Phosphorus need looks moderate for this field. Local soil available \u2248 13.3 kg/ha. Crop profile need \u2248 35.0 kg/ha. Shortfall vs soil \u2248 21.6 kg/ha. Model P\u2082O\u2085 dose \u2248 62.4 kg/ha."
+        "requiredKgHa": 42.1,
+        "gapKgHa": 28.76,
+        "recommendedKgHa": 43.34,
+        "explanation": "Phosphorus need looks moderate for this field. Local soil available \u2248 13.3 kg/ha. Crop profile need \u2248 42.1 kg/ha. Shortfall vs soil \u2248 28.8 kg/ha. Model P\u2082O\u2085 dose \u2248 43.3 kg/ha."
       },
       {
         "code": "K",
@@ -108,17 +106,17 @@
         "level": "low",
         "unit": "kg/ha",
         "availableKgHa": 149.59,
-        "requiredKgHa": 44.63,
-        "gapKgHa": -104.96,
-        "recommendedKgHa": 43.89,
-        "explanation": "Potassium need looks lower for this field. Local soil available \u2248 149.6 kg/ha. Crop profile need \u2248 44.6 kg/ha. Soil surplus vs crop need \u2248 105.0 kg/ha. Model K\u2082O dose \u2248 43.9 kg/ha."
+        "requiredKgHa": 46.03,
+        "gapKgHa": -103.57,
+        "recommendedKgHa": 44.12,
+        "explanation": "Potassium need looks lower for this field. Local soil available \u2248 149.6 kg/ha. Crop profile need \u2248 46.0 kg/ha. Soil surplus vs crop need \u2248 103.6 kg/ha. Model K\u2082O dose \u2248 44.1 kg/ha."
       }
     ],
     "fertilizer": {
       "name": "Complex fertilizer 14-35-14",
       "grade": "14-35-14",
-      "dose": "N 137.5 kg/ha \u00b7 P\u2082O\u2085 62.4 kg/ha \u00b7 K\u2082O 43.9 kg/ha (model dose)",
-      "note": "ICAR reference \u2248 N 120.0 / P\u2082O\u2085 60.0 / K\u2082O 40.0 kg/ha."
+      "dose": "N 41.8 kg/ha \u00b7 P\u2082O\u2085 43.3 kg/ha \u00b7 K\u2082O 44.1 kg/ha (model dose)",
+      "note": "ICAR reference \u2248 N 20.0 / P\u2082O\u2085 40.0 / K\u2082O 40.0 kg/ha."
     },
     "timeline": [
       {
@@ -132,7 +130,7 @@
         "id": "topdress",
         "timing": "In 20\u201330 days",
         "title": "Top-dress nitrogen if growth is pale",
-        "description": "Split remaining nitrogen toward the model N dose (~137 kg/ha).",
+        "description": "Split remaining nitrogen toward the model N dose (~42 kg/ha).",
         "state": "upcoming"
       },
       {
@@ -144,14 +142,13 @@
       }
     ],
     "precautions": [
-      "Do not place urea or strong fertilizer directly on wheat seed or young roots.",
+      "Do not place urea or strong fertilizer directly on ground nuts seed or young roots.",
       "Irrigate lightly after broadcasting fertilizer so nutrients reach the root zone.",
       "Wear gloves and wash hands after handling fertilizer bags.",
       "Avoid applying fertilizer just before heavy rain that may wash nutrients away.",
       "Confirm final bag quantity with a soil test or local agriculture officer before buying bulk stock.",
       "This crop may be a poor fit for the selected area \u2014 confirm with a local agriculture officer before buying fertilizer in bulk.",
-      "Rainfall looks short of crop need \u2014 irrigate lightly after applying fertilizer so nutrients reach the root zone.",
-      "Heat stress risk \u2014 apply fertilizer in cooler hours and irrigate soon after broadcasting."
+      "Rainfall looks short of crop need \u2014 irrigate lightly after applying fertilizer so nutrients reach the root zone."
     ]
   }
 }

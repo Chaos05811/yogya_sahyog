@@ -3,6 +3,13 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
+import { useLanguageId } from '../../hooks/useLiveCopy';
+import {
+  getPlansCopy,
+  translateCropName,
+  translateSeasonLabel,
+  type PlansCopy,
+} from '../../i18n/plans';
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
@@ -13,14 +20,16 @@ import {
   sumBreakdown,
 } from '../../utils/financialEstimate';
 
-const STEP_LABELS: Record<keyof FarmPlanBudgetBreakdown, string> = {
-  seeds: 'Seeds',
-  fertilizer: 'Fertilizer',
-  irrigation: 'Irrigation',
-  labour: 'Labour',
-  pestManagement: 'Pest care',
-  other: 'Other',
-};
+function stepLabels(copy: PlansCopy): Record<keyof FarmPlanBudgetBreakdown, string> {
+  return {
+    seeds: copy.budgetSeeds,
+    fertilizer: copy.budgetFertilizer,
+    irrigation: copy.budgetIrrigation,
+    labour: copy.budgetLabour,
+    pestManagement: copy.budgetPestCare,
+    other: copy.budgetOther,
+  };
+}
 
 /** Map budget categories onto crop-journey progress order. */
 const PROGRESS_HINTS: Record<keyof FarmPlanBudgetBreakdown, string[]> = {
@@ -148,8 +157,13 @@ type WorkingPlanBudgetCardProps = {
 export function WorkingPlanBudgetCard({ plan, onPress }: WorkingPlanBudgetCardProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const copy = getPlansCopy(languageId);
+  const labels = useMemo(() => stepLabels(copy), [languageId]);
   const palette = chartColors(colors);
-  const cropName = plan.cropName?.trim() || plan.title;
+  const cropName =
+    translateCropName(plan.cropName?.trim() || plan.title, languageId) || plan.title;
+  const seasonLabel = plan.season ? translateSeasonLabel(plan.season, languageId) : '';
   const { breakdown, total } = useMemo(() => resolveBudget(plan), [plan]);
   const completedCount = useMemo(() => completedCategoryCount(plan), [plan]);
 
@@ -160,14 +174,14 @@ export function WorkingPlanBudgetCard({ plan, onPress }: WorkingPlanBudgetCardPr
       const upcoming = index >= completedCount;
       return {
         key,
-        label: STEP_LABELS[key],
+        label: labels[key],
         amount,
         percent: (amount / sum) * 100,
         upcoming,
         color: upcoming ? UPCOMING_COLOR : palette[key],
       };
     }).filter((slice) => slice.amount > 0);
-  }, [breakdown, completedCount, palette]);
+  }, [breakdown, completedCount, labels, palette]);
 
   const wedges = useMemo(() => {
     let angle = 0;
@@ -188,19 +202,19 @@ export function WorkingPlanBudgetCard({ plan, onPress }: WorkingPlanBudgetCardPr
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${cropName} currently working plan, total budget ${formatIndianCurrency(total)}`}
+      accessibilityLabel={`${cropName} ${copy.currentlyWorking}, ${copy.totalBudget} ${formatIndianCurrency(total)}`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.cardHeader}>
         <View style={styles.headerCopy}>
-          <Text style={styles.kicker}>Currently working</Text>
+          <Text style={styles.kicker}>{copy.currentlyWorking}</Text>
           <Text style={styles.cropName} numberOfLines={1}>
             {cropName}
           </Text>
-          {plan.season ? (
+          {seasonLabel ? (
             <Text style={styles.season} numberOfLines={1}>
-              {plan.season}
+              {seasonLabel}
             </Text>
           ) : null}
         </View>
@@ -227,19 +241,19 @@ export function WorkingPlanBudgetCard({ plan, onPress }: WorkingPlanBudgetCardPr
                 numberOfLines={1}
               >
                 {slice.label}
-                {slice.upcoming ? ' · upcoming' : ''}
+                {slice.upcoming ? ` · ${copy.upcomingSuffix}` : ''}
               </Text>
               <Text style={styles.legendAmount}>{formatIndianCurrency(slice.amount)}</Text>
             </View>
           ))}
           {upcomingCount > 0 ? (
-            <Text style={styles.upcomingNote}>Grey slices are upcoming steps</Text>
+            <Text style={styles.upcomingNote}>{copy.greySlicesNote}</Text>
           ) : null}
         </View>
       </View>
 
       <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Total budget</Text>
+        <Text style={styles.totalLabel}>{copy.totalBudget}</Text>
         <Text style={styles.totalValue}>{formatIndianCurrency(total)}</Text>
       </View>
     </Pressable>
@@ -253,16 +267,16 @@ type WorkingPlansHomeBlockProps = {
 
 export function WorkingPlansHomeBlock({ plans, onOpenPlan }: WorkingPlansHomeBlockProps) {
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const copy = getPlansCopy(languageId);
   if (plans.length === 0) {
     return null;
   }
 
   return (
     <View style={styles.block}>
-      <Text style={styles.blockTitle}>Your working plans</Text>
-      <Text style={styles.blockLede}>
-        Budget by step — colour for done, one grey for upcoming.
-      </Text>
+      <Text style={styles.blockTitle}>{copy.homeBlockTitle}</Text>
+      <Text style={styles.blockLede}>{copy.homeBlockLede}</Text>
       {plans.map((plan) => (
         <WorkingPlanBudgetCard
           key={plan.id}

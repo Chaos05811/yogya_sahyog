@@ -8,6 +8,12 @@ import {
   View,
 } from 'react-native';
 
+import { useLanguageId } from '../../hooks/useLiveCopy';
+import {
+  formatPlansTemplate,
+  getPlansCopy,
+  type PlansCopy,
+} from '../../i18n/plans';
 import { goToKnowledgeDetail } from '../../navigation';
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
@@ -68,13 +74,13 @@ function hasUploaded(
   return Boolean(uploadedStages[milestoneId]);
 }
 
-function openStepKnowledge(item: PlanMilestone) {
+function openStepKnowledge(item: PlanMilestone, copy: PlansCopy) {
   if (item.summary) {
     goToKnowledgeDetail({
       topic: item.title,
       title: item.title,
       summary: [item.detail, item.value].filter(Boolean).join('\n'),
-      classification: 'Plan summary',
+      classification: copy.planSummaryClass,
     });
     return;
   }
@@ -86,8 +92,8 @@ function openStepKnowledge(item: PlanMilestone) {
     item.paragraph,
     item.basis,
     item.stats,
-    statsLine ? `Numbers — ${statsLine}` : '',
-    item.budgetEstimate ? `Estimated budget: ${item.budgetEstimate}` : '',
+    statsLine ? `${copy.numbersPrefix} ${statsLine}` : '',
+    item.budgetEstimate ? `${copy.estimatedBudgetPrefix} ${item.budgetEstimate}` : '',
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -111,6 +117,8 @@ export function PlanMilestoneFlow({
 }: PlanMilestoneFlowProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const languageId = useLanguageId() ?? 'en';
+  const copy = getPlansCopy(languageId);
 
   return (
     <View style={styles.list}>
@@ -163,8 +171,10 @@ export function PlanMilestoneFlow({
             <View style={[styles.card, item.summary && styles.summaryCard, last && styles.lastCard]}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Open knowledge for ${item.title}`}
-                onPress={() => openStepKnowledge(item)}
+                accessibilityLabel={formatPlansTemplate(copy.openKnowledgeA11y, {
+                  title: item.title,
+                })}
+                onPress={() => openStepKnowledge(item, copy)}
                 style={({ pressed }) => [pressed && styles.cardPressed]}
               >
                 <View style={styles.cardHead}>
@@ -175,9 +185,9 @@ export function PlanMilestoneFlow({
                     {item.title}
                   </Text>
                   {item.status === 'current' ? (
-                    <Text style={styles.nowPill}>Now</Text>
+                    <Text style={styles.nowPill}>{copy.now}</Text>
                   ) : isDone && !item.summary ? (
-                    <Text style={styles.donePill}>Done</Text>
+                    <Text style={styles.donePill}>{copy.done}</Text>
                   ) : null}
                   <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
                 </View>
@@ -198,14 +208,16 @@ export function PlanMilestoneFlow({
                     {preview}
                   </Text>
                 ) : null}
-                <Text style={styles.tapHint}>Tap for full knowledge guide</Text>
+                <Text style={styles.tapHint}>{copy.tapKnowledgeGuide}</Text>
               </Pressable>
 
               {showDoneToggle ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={
-                    isDone ? `Mark ${item.title} as not done` : `Mark ${item.title} as done`
+                    isDone
+                      ? `${copy.markNotDone}: ${item.title}`
+                      : `${copy.markDone}: ${item.title}`
                   }
                   disabled={toggling}
                   onPress={() => onToggleDone?.(item.id, !isDone)}
@@ -226,7 +238,7 @@ export function PlanMilestoneFlow({
                     />
                   )}
                   <Text style={[styles.doneBtnText, isDone && styles.doneBtnTextActive]}>
-                    {toggling ? 'Saving…' : isDone ? 'Marked done' : 'Mark as done'}
+                    {toggling ? copy.saving : isDone ? copy.markedDone : copy.markDone}
                   </Text>
                 </Pressable>
               ) : null}
@@ -238,12 +250,12 @@ export function PlanMilestoneFlow({
                   ) : uploaded ? (
                     <View style={styles.uploadedBadge}>
                       <Ionicons name="image-outline" size={16} color={colors.primary} />
-                      <Text style={styles.uploadedText}>Photo saved</Text>
+                      <Text style={styles.uploadedText}>{copy.photoSaved}</Text>
                     </View>
                   ) : null}
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Upload photo for ${item.title}`}
+                    accessibilityLabel={`${copy.uploadPhoto}: ${item.title}`}
                     disabled={uploading || !onUploadPhoto}
                     onPress={() => onUploadPhoto?.(item.id)}
                     style={({ pressed }) => [
@@ -259,10 +271,10 @@ export function PlanMilestoneFlow({
                     )}
                     <Text style={styles.uploadText}>
                       {uploading
-                        ? 'Uploading…'
+                        ? copy.uploading
                         : previewUri || uploaded
-                          ? 'Replace photo'
-                          : 'Upload photo'}
+                          ? copy.replacePhoto
+                          : copy.uploadPhoto}
                     </Text>
                   </Pressable>
                 </View>
