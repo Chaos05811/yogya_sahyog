@@ -1,93 +1,93 @@
 {
-  "generated_at": "2026-08-20T16:27:02.181023+00:00",
+  "generated_at": "2026-08-21T08:19:16.065233+00:00",
   "inputs": {
     "location": {
       "state": "Gujarat",
-      "district": "Mehsana",
-      "town": "Ladol",
+      "district": "Gandhinagar",
+      "town": "Raysan",
       "matched_level": "district"
     },
     "crop": "Sugarccane",
     "season": "Kharif",
     "year": 2026,
-    "acres": 2238.5244608533026,
+    "acres": 0.0,
     "weather": {
-      "temperature_c": 27.950000762939453,
-      "humidity_percent": 75.65435791015625,
-      "rainfall_mm": 0.7
+      "temperature_c": 30.149999618530273,
+      "humidity_percent": 70.10990142822266,
+      "rainfall_mm": 2.8
     }
   },
   "suitability": {
-    "score": 62.99,
+    "score": 53.16,
     "category": "Medium",
-    "rule_score": 62.21,
+    "rule_score": 51.83,
     "reasons": [
-      "rainfall_short"
+      "rainfall_short",
+      "ph_alkaline"
     ]
   },
   "fertilizer": {
     "name": "14-35-14",
-    "n_kg_ha": 250.5,
-    "p2o5_kg_ha": 79.01,
-    "k2o_kg_ha": 109.1,
+    "n_kg_ha": 256.76,
+    "p2o5_kg_ha": 79.42,
+    "k2o_kg_ha": 113.57,
     "icar_n_kg_ha": 250.0,
     "icar_p2o5_kg_ha": 115.0,
     "icar_k2o_kg_ha": 115.0
   },
   "nutrient_gaps": {
-    "n": -115.73,
-    "p": 23.56,
-    "k": -106.27
+    "n": -69.03,
+    "p": 26.5,
+    "k": -81.4
   },
   "budget": {
-    "inr_per_acre": 72500.36,
-    "inr_total": 162293827.88
+    "inr_per_acre": 90876.09,
+    "inr_total": 0.0
   },
-  "yield_q_per_acre": 202.63,
+  "yield_q_per_acre": 195.689,
   "price": {
     "market_inr_per_quintal": 357.15,
     "msp_inr_per_quintal": 315.0
   },
-  "profit_inr_per_acre": -130.06,
-  "profit_inr_total": -291134.28,
+  "profit_inr_per_acre": -20984.72,
+  "profit_inr_total": -0.0,
   "groundwater": {
-    "depth_m_bgl": 35.040000000000006,
-    "extraction": "Over-Exploited",
+    "depth_m_bgl": 17.695,
+    "extraction": "Semi-Critical",
     "quality": "Fresh"
   },
   "cnn_health": null,
   "warnings": [
-    "groundwater_stressed",
     "rainfall_below_crop_need"
   ],
   "quick_help": {
     "growthStage": "vegetative",
-    "placeLabel": "Ladol, Mehsana, Gujarat",
-    "summary": "Sugarccane in Ladol, Mehsana, Gujarat: model recommends 14-35-14. Suitability Medium.",
+    "placeLabel": "Raysan, Gandhinagar, Gujarat",
+    "summary": "Sugarccane in Raysan, Gandhinagar, Gujarat: model recommends 14-35-14. Suitability Medium.",
     "nutrients": [
       {
         "code": "N",
         "name": "Nitrogen",
         "level": "low",
-        "explanation": "Nitrogen need looks lower for this field. Model nutrient gap: -115.7."
+        "explanation": "Nitrogen need looks lower for this field. Model nutrient gap: -69.0."
       },
       {
         "code": "P",
         "name": "Phosphorus",
         "level": "moderate",
-        "explanation": "Phosphorus need looks moderate for this field. Model nutrient gap: 23.6."
+        "explanation": "Phosphorus need looks moderate for this field. Model nutrient gap: 26.5."
       },
       {
         "code": "K",
         "name": "Potassium",
         "level": "low",
-        "explanation": "Potassium need looks lower for this field. Model nutrient gap: -106.3."
+        "explanation": "Potassium need looks lower for this field. Model nutrient gap: -81.4."
       }
     ],
     "fertilizer": {
       "name": "Complex fertilizer 14-35-14",
       "grade": "14-35-14",
-      "dose": "N 250.5 kg/ha \u00b7 P\u2082O\u2085 79.0 kg/ha \u00b7 K\u2082O 109.1 kg/ha (model dose)",
+      "dose": "N 256.8 kg/ha \u00b7 P\u2082O\u2085 79.4 kg/ha \u00b7 K\u2082O 113.6 kg/ha (model dose)",
       "note": "ICAR reference \u2248 N 250.0 / P\u2082O\u2085 115.0 / K\u2082O 115.0 kg/ha."
     },
     "timeline": [
@@ -102,7 +102,7 @@
         "id": "topdress",
         "timing": "In 20\u201330 days",
         "title": "Top-dress nitrogen if growth is pale",
-        "description": "Split remaining nitrogen toward the model N dose (~250 kg/ha).",
+        "description": "Split remaining nitrogen toward the model N dose (~257 kg/ha).",
         "state": "upcoming"
       },
       {
@@ -119,7 +119,6 @@
       "Wear gloves and wash hands after handling fertilizer bags.",
       "Avoid applying fertilizer just before heavy rain that may wash nutrients away.",
       "Confirm final bag quantity with a soil test or local agriculture officer before buying bulk stock.",
-      "Groundwater is stressed here \u2014 irrigate carefully after fertilizer so nutrients are not wasted.",
       "Rainfall looks short of crop need \u2014 irrigate lightly after applying fertilizer so nutrients reach the root zone."
     ]
   }

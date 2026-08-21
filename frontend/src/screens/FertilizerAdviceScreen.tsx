@@ -6,7 +6,6 @@ import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -18,6 +17,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CropPickerModal } from '../components/financial/CropPickerModal';
+import { AskAIFab } from '../components/AskAIFab';
+import { KeyboardAvoidScreen } from '../components/KeyboardAvoidScreen';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
@@ -197,11 +198,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+      <KeyboardAvoidScreen style={styles.keyboardView}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -341,7 +338,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidScreen>
 
       <CropPickerModal
         visible={pickerOpen}
@@ -349,6 +346,7 @@ export function FertilizerAdviceScreen({ navigation, route }: Props) {
         onClose={() => setPickerOpen(false)}
         onSelect={setCropId}
       />
+      <AskAIFab />
     </SafeAreaView>
   );
 }

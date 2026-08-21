@@ -23,6 +23,7 @@ from main.config import (  # noqa: E402
     FRONTEND_PORT,
     HOST,
     LLM_PORT,
+    PLANNING_PORT,
     PREDICTION_PORT,
     PREDICTION_ROOT,
     RAG_PORT,
@@ -34,10 +35,11 @@ SERVICES = {
     "prediction": (str(PREDICTION_ROOT.name), PREDICTION_PORT),
     "brain": ("brain", BRAIN_PORT),
     "llm": ("llm", LLM_PORT),
+    "planning": ("planning", PLANNING_PORT),
     "frontend": ("frontend", FRONTEND_PORT),
 }
 
-START_ORDER = ("rag", "cnn", "prediction", "brain", "llm", "frontend")
+START_ORDER = ("rag", "cnn", "prediction", "brain", "llm", "planning", "frontend")
 
 
 def port_in_use(port: int) -> bool:
@@ -115,6 +117,8 @@ def main() -> None:
         print(f"  POST http://{HOST}:{LLM_PORT}/chat-image")
         print("Brain fusion JSON:")
         print(f"  POST http://{HOST}:{BRAIN_PORT}/fuse")
+        print("Planning pipeline:")
+        print(f"  POST http://{HOST}:{PLANNING_PORT}/plan-from-context")
         print("Ctrl+C stops every service.\n")
         while True:
             for name, proc in procs:

@@ -1,6 +1,5 @@
 import React, { createContext, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   ScrollView,
   View,
   Text,
@@ -15,6 +14,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import AnimatedAgricultureBackground from './AnimatedAgricultureBackground';
 import GlowCard from './GlowCard';
+import { KeyboardAvoidScreen } from '../../components/KeyboardAvoidScreen';
 import { FontSize, Radius, Spacing, getFontFamily } from '../constants/theme';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import type { ThemeColors } from '../../theme/colors';
@@ -43,7 +43,7 @@ type Props = {
  * Contains:
  *  - AnimatedAgricultureBackground (absolutely positioned)
  *  - SafeAreaView
- *  - KeyboardAvoidingView
+ *  - KeyboardAvoidScreen
  *  - ScrollView
  *  - Language indicator pill
  *  - Optional Back button
@@ -85,11 +85,7 @@ export default function AuthScreenLayout({
         {/* Decorative background — absolute, no pointer events */}
         <AnimatedAgricultureBackground />
 
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-        >
+        <KeyboardAvoidScreen>
           {/* ── Top bar: back + language indicator ── */}
           <View style={styles.topBar}>
             {showBackButton ? (
@@ -124,6 +120,7 @@ export default function AuthScreenLayout({
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             bounces={false}
           >
             {/* ── Logo ── */}
@@ -156,7 +153,7 @@ export default function AuthScreenLayout({
             {/* Bottom spacing so last button clears the keyboard */}
             <View style={{ height: 40 }} />
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAvoidScreen>
       </SafeAreaView>
     </AuthFocusContext.Provider>
   );

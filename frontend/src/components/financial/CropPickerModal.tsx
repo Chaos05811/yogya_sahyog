@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { KeyboardAvoidScreen } from '../KeyboardAvoidScreen';
 import { MOCK_CROP_COSTS } from '../../data/mockCropCosts';
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
@@ -56,53 +58,59 @@ export function CropPickerModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          <Text style={styles.title}>Select crop</Text>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search crop"
-            placeholderTextColor={colors.textMuted}
-            accessibilityLabel="Search crop"
-            style={styles.search}
-          />
-          <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
-            {crops.map((crop) => {
-              const selected = crop.cropId === selectedCropId;
-              return (
-                <Pressable
-                  key={crop.cropId}
-                  accessibilityRole="button"
-                  accessibilityLabel={crop.cropName}
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    onSelect(crop.cropId);
-                    setQuery('');
-                    onClose();
-                  }}
-                  style={[styles.row, selected && styles.rowSelected]}
-                >
-                  <View style={[styles.iconBox, selected && styles.iconBoxSelected]}>
-                    <Ionicons
-                      name={CROP_ICONS[crop.cropId] ?? 'leaf-outline'}
-                      size={20}
-                      color={selected ? colors.primary : colors.text}
-                    />
-                  </View>
-                  <Text style={styles.cropName}>{crop.cropName}</Text>
-                  {selected ? (
-                    <Ionicons name="checkmark" size={18} color={colors.primary} />
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeBtn}>
-            <Text style={styles.closeText}>Close</Text>
+      <KeyboardAvoidScreen style={styles.backdrop}>
+        <Pressable style={styles.flexFill} onPress={onClose}>
+          <Pressable style={styles.sheet} onPress={() => {}}>
+            <Text style={styles.title}>Select crop</Text>
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search crop"
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel="Search crop"
+              style={styles.search}
+            />
+            <ScrollView
+              style={styles.list}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            >
+              {crops.map((crop) => {
+                const selected = crop.cropId === selectedCropId;
+                return (
+                  <Pressable
+                    key={crop.cropId}
+                    accessibilityRole="button"
+                    accessibilityLabel={crop.cropName}
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      onSelect(crop.cropId);
+                      setQuery('');
+                      onClose();
+                    }}
+                    style={[styles.row, selected && styles.rowSelected]}
+                  >
+                    <View style={[styles.iconBox, selected && styles.iconBoxSelected]}>
+                      <Ionicons
+                        name={CROP_ICONS[crop.cropId] ?? 'leaf-outline'}
+                        size={20}
+                        color={selected ? colors.primary : colors.text}
+                      />
+                    </View>
+                    <Text style={styles.cropName}>{crop.cropName}</Text>
+                    {selected ? (
+                      <Ionicons name="checkmark" size={18} color={colors.primary} />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeBtn}>
+              <Text style={styles.closeText}>Close</Text>
+            </Pressable>
           </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidScreen>
     </Modal>
   );
 }
@@ -112,6 +120,10 @@ const makeStyles = (colors: ThemeColors) =>
     backdrop: {
       flex: 1,
       backgroundColor: colors.overlay,
+      justifyContent: 'flex-end',
+    },
+    flexFill: {
+      flex: 1,
       justifyContent: 'flex-end',
     },
     sheet: {

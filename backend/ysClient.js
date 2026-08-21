@@ -129,4 +129,29 @@ async function* chatStream(body) {
   }
 }
 
-module.exports = { chat, chatStream, YS_LLM_URL, splitSse };
+async function humanize(body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(`${YS_LLM_URL}/humanize`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(compact(body)),
+      signal: controller.signal,
+    });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(json.detail || json.error || 'YS humanize failed');
+    }
+    devLog('ys', `humanize fusion=${json.fusion_id || 'none'}`);
+    return json;
+  } catch (error) {
+    const wrapped = wrapYsError(error, 'humanize');
+    devError('ys', 'humanize failed', wrapped);
+    throw wrapped;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = { chat, chatStream, humanize, YS_LLM_URL, splitSse };

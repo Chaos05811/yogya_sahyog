@@ -1,15 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -17,11 +16,12 @@ import { PhotoSourceSheet, type PhotoCaptureCopy } from '../components/PhotoCapt
 import { BackgroundDecoration } from '../components/chat/BackgroundDecoration';
 import { ChatBubble } from '../components/chat/ChatBubble';
 import { ChatComposer } from '../components/chat/ChatComposer';
-import { FarmContextPill } from '../components/chat/FarmContextPill';
 import { ListeningStatus } from '../components/chat/ListeningStatus';
 import { RecentChatsDrawer } from '../components/chat/RecentChatsDrawer';
 import { SelectedImagePreview } from '../components/chat/SelectedImagePreview';
 import { SuggestionChips } from '../components/chat/SuggestionChips';
+import { useKeyboardBottomInset } from '../hooks/useKeyboardBottomInset';
+import { getAskAiCopy } from '../i18n/askAi';
 import { getHomeCopy } from '../i18n/home';
 import {
   createPlanActionFromMetadata,
@@ -36,6 +36,13 @@ import {
   uploadPhoto,
 } from '../services/convo';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
+import {
+  cancelVoiceListening,
+  startVoiceListening,
+  stopVoiceListening,
+  translateText,
+} from '../services/speech';
+import { getLastConversationId, setLastConversationId } from '../services/askAiSession';
 import { getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
@@ -54,9 +61,22 @@ function formatChatTime(): string {
   return `${hours}:${minutesStr} ${ampm}`;
 }
 
+const DEFAULT_IMAGE_QUESTION =
+  'Tell me the health and other information of this plant';
+
 export function AskAIScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  const {
+    inset: keyboardInset,
+    measureRef: keyboardMeasureRef,
+    onProbeLayout,
+  } = useKeyboardBottomInset();
+  const keyboardOpen = keyboardInset > 0;
+  // Keyboard covers the home indicator — only a small gap above the keys.
+  const composerBottomPad = keyboardOpen ? 8 : Math.max(insets.bottom, 10);
+
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string>('');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -66,15 +86,30 @@ export function AskAIScreen({ navigation, route }: Props) {
   const [pendingS3Key, setPendingS3Key] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [sending, setSending] = useState(false);
+  const [creatingPlan, setCreatingPlan] = useState(false);
   const [languageId, setLanguageId] = useState('en');
   const [sourceOpen, setSourceOpen] = useState(false);
   const sendingLock = useRef(false);
+  const creatingPlanLock = useRef(false);
+  const languageIdRef = useRef(languageId);
+  languageIdRef.current = languageId;
 
   const scrollViewRef = useRef<ScrollView>(null);
+  const askCopy = getAskAiCopy(languageId);
 
-  useEffect(() => {
-    getLanguageId().then(setLanguageId);
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      getLanguageId().then((id) => {
+        if (alive) {
+          setLanguageId(id);
+        }
+      });
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
 
   useEffect(() => {
     async function initStorage() {
@@ -85,19 +120,22 @@ export function AskAIScreen({ navigation, route }: Props) {
         const server = await fetchConversations();
         listed = server.map((convo) => ({
           id: convo.convoid,
-          title: convo.title || 'Conversation',
+          title: convo.title || getAskAiCopy(languageIdRef.current).conversationFallback,
           preview: convo.title || '',
           updatedAt: Date.parse(convo.updatedat) || Date.now(),
-          messages: greetConversation(convo.convoid).messages,
+          messages: greetConversation(convo.convoid, languageIdRef.current).messages,
         }));
       } catch {
         listed = [];
       }
 
+      // Newest conversation first.
+      listed.sort((a, b) => b.updatedAt - a.updatedAt);
+
       if (diagnoseUri) {
-        const draft = greetConversation(`draft-${Date.now()}`);
-        draft.title = 'Field photo plan';
-        draft.preview = diagnosePrompt || 'Attached crop image';
+        const draft = greetConversation(`draft-${Date.now()}`, languageIdRef.current);
+        draft.title = getAskAiCopy(languageIdRef.current).fieldPhotoPlan;
+        draft.preview = diagnosePrompt || getAskAiCopy(languageIdRef.current).attachedImage;
         setSelectedImageUri(diagnoseUri);
         setPendingS3Key(route.params?.s3Key ?? null);
         if (diagnosePrompt) {
@@ -108,25 +146,38 @@ export function AskAIScreen({ navigation, route }: Props) {
         return;
       }
 
-      listed.sort((a, b) => b.updatedAt - a.updatedAt);
       const startFresh =
         route.params?.intent === 'createPlan' ||
         route.params?.intent === 'diagnose' ||
         Boolean(route.params?.prompt);
       if (!startFresh && listed.length > 0) {
-        const latest = listed[0];
+        const savedId = await getLastConversationId();
+        const resumeId =
+          (savedId && listed.some((c) => c.id === savedId) ? savedId : null) || listed[0].id;
+        const resumeIndex = listed.findIndex((c) => c.id === resumeId);
+        const index = resumeIndex >= 0 ? resumeIndex : 0;
         try {
-          const detail = await fetchMessages(latest.id);
-          listed[0] = toUiConversation(detail.conversation, detail.messages);
+          const detail = await fetchMessages(listed[index].id);
+          listed[index] = toUiConversation(
+            detail.conversation,
+            detail.messages,
+            undefined,
+            languageIdRef.current,
+          );
         } catch {
           // keep listed preview
         }
+        if (index > 0) {
+          const [active] = listed.splice(index, 1);
+          listed.unshift(active);
+        }
         setConversations(listed);
         setActiveConversationId(listed[0].id);
+        void setLastConversationId(listed[0].id);
         return;
       }
 
-      const draft = greetConversation(`draft-${Date.now()}`);
+      const draft = greetConversation(`draft-${Date.now()}`, languageIdRef.current);
       setConversations([draft, ...listed]);
       setActiveConversationId(draft.id);
     }
@@ -136,19 +187,61 @@ export function AskAIScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (route.params?.intent === 'createPlan') {
-      setInputText('Help me create a crop plan for my farm.');
+      setInputText(getAskAiCopy(languageId).createPlanPrompt);
       return;
     }
     if (route.params?.intent === 'chat' && route.params.prompt) {
       setInputText(route.params.prompt);
     }
-  }, [route.params?.intent, route.params?.prompt]);
+  }, [route.params?.intent, route.params?.prompt, languageId]);
+
+  // Keep draft greetings / empty-chat titles in the active language.
+  useEffect(() => {
+    const copy = getAskAiCopy(languageId);
+    setConversations((prev) =>
+      prev.map((conv) => {
+        const onlyGreeting =
+          conv.messages.length === 1 && conv.messages[0]?.id.startsWith('greet-');
+        if (!onlyGreeting && !isDraftId(conv.id)) {
+          return conv;
+        }
+        if (!onlyGreeting) {
+          return conv;
+        }
+        return {
+          ...conv,
+          title: isDraftId(conv.id) ? copy.greetingTitle : conv.title,
+          preview: copy.greetingPreview,
+          messages: [
+            {
+              ...conv.messages[0],
+              text: copy.greetingText,
+            },
+          ],
+        };
+      }),
+    );
+  }, [languageId]);
 
   // Find active conversation
   const activeConversation =
     conversations.find((c) => c.id === activeConversationId) || conversations[0];
 
   const currentMessages = activeConversation?.messages ?? [];
+  const hasUserMessage = currentMessages.some((msg) => msg.role === 'user');
+  const showSuggestions = !hasUserMessage;
+
+  // Land on the latest messages of the active chat.
+  useEffect(() => {
+    if (!currentMessages.length) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: false });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [activeConversationId, currentMessages.length]);
+
   const homeCopy = getHomeCopy(languageId);
   const photoCopy: PhotoCaptureCopy = {
     camera: homeCopy.camera,
@@ -208,14 +301,16 @@ export function AskAIScreen({ navigation, route }: Props) {
   };
 
   const handleSend = async () => {
-    const trimmedText = inputText.trim();
-    if (!trimmedText && !selectedImageUri) return;
+    const typedText = inputText.trim();
+    const hasImage = !!selectedImageUri;
+    if (!typedText && !hasImage) return;
     if (!activeConversation) return;
     if (sendingLock.current) return;
     sendingLock.current = true;
     setSending(true);
 
-    const hasImage = !!selectedImageUri;
+    // Image-only: still send a clear plant-health question to backend/brain.
+    const trimmedText = typedText || (hasImage ? DEFAULT_IMAGE_QUESTION : '');
     const timeStr = formatChatTime();
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -228,18 +323,26 @@ export function AskAIScreen({ navigation, route }: Props) {
     let targetConvId = activeConversation.id;
     const imageUri = selectedImageUri;
     let s3Key = pendingS3Key;
-    const intent = route.params?.intent === 'diagnose' ? 'disease' : route.params?.intent;
+    const intent =
+      route.params?.intent === 'diagnose'
+        ? 'disease'
+        : !typedText && hasImage
+          ? 'disease'
+          : route.params?.intent;
 
     updateConversationState(targetConvId, (conv) => ({
       ...conv,
-      preview: trimmedText || 'Attached crop image',
+      preview: trimmedText || askCopy.attachedImage,
       updatedAt: Date.now(),
       messages: [...conv.messages, userMsg],
     }));
 
     setInputText('');
     setSelectedImageUri(null);
-    setIsListening(false);
+    if (isListening) {
+      setIsListening(false);
+      void cancelVoiceListening();
+    }
 
     try {
       if (hasImage && !s3Key && imageUri) {
@@ -313,12 +416,44 @@ export function AskAIScreen({ navigation, route }: Props) {
       );
       setPendingS3Key(result.user_message.s3_key || s3Key);
 
+      const rawAnswer = (() => {
+        const raw = (result.answer || '').trim();
+        if (
+          !raw ||
+          raw.startsWith('{') ||
+          raw.startsWith('[') ||
+          raw.includes('"fusion_id"') ||
+          raw.includes('"models_called"') ||
+          /2\)\s*All context-required/i.test(raw) ||
+          /context-required facts/i.test(raw)
+        ) {
+          return (
+            askCopy.plainWordsRetry
+          );
+        }
+        return result.answer || '';
+      })();
+
+      let displayAnswer = rawAnswer;
+      let action = createPlanActionFromMetadata(result.metadata);
+      try {
+        if (languageId !== 'en') {
+          displayAnswer = await translateText(rawAnswer, languageId, 'en');
+          if (action?.label) {
+            const label = await translateText(action.label, languageId, 'en');
+            action = { ...action, label };
+          }
+        }
+      } catch {
+        displayAnswer = rawAnswer;
+      }
+
       const llmMsg: ChatMessage = {
         id: result.llm_message.message_id,
         role: 'assistant',
-        text: result.answer,
+        text: displayAnswer,
         timestamp: formatChatTime(),
-        action: createPlanActionFromMetadata(result.metadata),
+        action,
       };
 
       setConversations((prev) => {
@@ -330,7 +465,7 @@ export function AskAIScreen({ navigation, route }: Props) {
             ...conv,
             id: result.convoid,
             title: result.title || conv.title,
-            preview: result.answer.slice(0, 45),
+            preview: displayAnswer.slice(0, 45),
             updatedAt: Date.now(),
             messages: [
               ...conv.messages.filter(
@@ -351,6 +486,7 @@ export function AskAIScreen({ navigation, route }: Props) {
         return next;
       });
       setActiveConversationId(result.convoid);
+      void setLastConversationId(result.convoid);
     } catch (error) {
       const persistedId =
         error && typeof error === 'object' && 'convoid' in error
@@ -375,7 +511,7 @@ export function AskAIScreen({ navigation, route }: Props) {
           messages: conv.messages.filter((msg) => !msg.id.startsWith('llm-stream-') || Boolean(msg.text)),
         })),
       );
-      Alert.alert(error instanceof Error ? error.message : 'Could not send.');
+      Alert.alert(error instanceof Error ? error.message : askCopy.sendFailed);
     } finally {
       sendingLock.current = false;
       setSending(false);
@@ -386,33 +522,112 @@ export function AskAIScreen({ navigation, route }: Props) {
     setInputText(chipText);
   };
 
+  async function handleToggleListening() {
+    if (isListening) {
+      setIsListening(false);
+      try {
+        const transcript = await stopVoiceListening(languageId);
+        if (transcript) {
+          setInputText((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+        }
+      } catch (error) {
+        Alert.alert(error instanceof Error ? error.message : askCopy.micUnderstandFailed);
+      }
+      return;
+    }
+    try {
+      await startVoiceListening();
+      setIsListening(true);
+    } catch (error) {
+      setIsListening(false);
+      Alert.alert(error instanceof Error ? error.message : askCopy.micStartFailed);
+    }
+  }
+
+  async function handleStopListening() {
+    if (!isListening) {
+      return;
+    }
+    setIsListening(false);
+    try {
+      const transcript = await stopVoiceListening(languageId);
+      if (transcript) {
+        setInputText((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+      }
+    } catch (error) {
+      Alert.alert(error instanceof Error ? error.message : askCopy.micUnderstandFailed);
+    }
+  }
+
   const handleActionPress = (action: ChatAction) => {
     if (action.type === 'create-plan') {
       const convoid = activeConversationId;
       if (!convoid || isDraftId(convoid)) {
-        Alert.alert('Send a message first, then create a plan.');
+        Alert.alert(askCopy.planNeedMessage);
         return;
       }
+      if (creatingPlanLock.current || creatingPlan) {
+        return;
+      }
+      creatingPlanLock.current = true;
+      setCreatingPlan(true);
+
+      const planningId = `plan-pending-${Date.now()}`;
+      const planningMsg: ChatMessage = {
+        id: planningId,
+        role: 'assistant',
+        text: askCopy.planning,
+        timestamp: formatChatTime(),
+      };
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.id === convoid
+            ? { ...conv, messages: [...conv.messages, planningMsg], updatedAt: Date.now() }
+            : conv,
+        ),
+      );
+
       void createPlanFromChat({
         convoid,
         s3Key: pendingS3Key || undefined,
       })
         .then((plan) => {
-          Alert.alert('Crop plan', `Saved ${plan.pid}`);
+          navigation.navigate('Main', {
+            screen: 'HomeTab',
+            params: {
+              screen: 'PlanDetail',
+              params: { planId: plan.pid },
+            },
+          });
         })
         .catch((error) => {
-          Alert.alert(error instanceof Error ? error.message : 'Could not create plan.');
+          setConversations((prev) =>
+            prev.map((conv) =>
+              conv.id === convoid
+                ? {
+                    ...conv,
+                    messages: conv.messages.filter((msg) => msg.id !== planningId),
+                  }
+                : conv,
+            ),
+          );
+          Alert.alert(error instanceof Error ? error.message : askCopy.planFailed);
+        })
+        .finally(() => {
+          creatingPlanLock.current = false;
+          setCreatingPlan(false);
         });
     }
   };
 
   const handleSelectConversation = async (conv: Conversation) => {
     setActiveConversationId(conv.id);
+    void setLastConversationId(conv.id);
     setDrawerOpen(false);
     if (!isDraftId(conv.id) && conv.messages.length <= 1) {
       try {
         const detail = await fetchMessages(conv.id);
-        const ui = toUiConversation(detail.conversation, detail.messages);
+        const ui = toUiConversation(detail.conversation, detail.messages, undefined, languageId);
         setConversations((prev) => prev.map((item) => (item.id === conv.id ? ui : item)));
       } catch {
         // keep listed preview
@@ -424,7 +639,7 @@ export function AskAIScreen({ navigation, route }: Props) {
   };
 
   const handleNewConversation = () => {
-    const draft = greetConversation(`draft-${Date.now()}`);
+    const draft = greetConversation(`draft-${Date.now()}`, languageId);
     setConversations((prev) => [draft, ...prev.filter((c) => !isDraftId(c.id) || c.id === draft.id)]);
     setActiveConversationId(draft.id);
     setDrawerOpen(false);
@@ -438,7 +653,7 @@ export function AskAIScreen({ navigation, route }: Props) {
       try {
         await deleteConversation(convId);
       } catch {
-        Alert.alert('Could not delete', 'The conversation was not removed. Try again.');
+        Alert.alert(askCopy.deleteFailedTitle, askCopy.deleteFailedBody);
         return;
       }
     }
@@ -454,16 +669,19 @@ export function AskAIScreen({ navigation, route }: Props) {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      {/* Restrained background visual elements */}
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      {/* Full-bleed probe — measures real window vs keyboard (no visual effect) */}
+      <View
+        ref={keyboardMeasureRef}
+        pointerEvents="none"
+        style={styles.keyboardProbe}
+        onLayout={onProbeLayout}
+      />
+
       <BackgroundDecoration />
 
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-      >
-        {/* ── 1. Top Header ── */}
+      {/* Lift exactly the covered px — nothing sits behind the keyboard */}
+      <View style={[styles.body, { paddingBottom: keyboardInset }]}>
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
@@ -476,81 +694,92 @@ export function AskAIScreen({ navigation, route }: Props) {
           </Pressable>
 
           <View style={styles.headerTitleGroup}>
-            <Text style={styles.headerTitle}>Ask Yogya Sahyog</Text>
-            <Text style={styles.headerSubtitle}>Your agricultural assistant</Text>
+            <Text style={styles.headerTitle}>{askCopy.title}</Text>
+            <Text style={styles.headerSubtitle}>{askCopy.subtitle}</Text>
           </View>
 
-          {/* Three-dot menu opens Recent Chats Drawer */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open recent chats"
-            accessibilityHint="Opens the recent conversations drawer"
-            onPress={() => setDrawerOpen(true)}
-            style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
-          >
-            <Ionicons name="ellipsis-vertical" size={22} color={colors.primary} />
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Start new conversation"
+              accessibilityHint="Creates a fresh chat"
+              onPress={handleNewConversation}
+              style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
+            >
+              <Ionicons name="add" size={26} color={colors.primary} />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open recent chats"
+              accessibilityHint="Opens the recent conversations drawer"
+              onPress={() => setDrawerOpen(true)}
+              style={({ pressed }) => [styles.headerIconBtn, pressed && styles.pressedIcon]}
+            >
+              <Ionicons name="ellipsis-vertical" size={22} color={colors.primary} />
+            </Pressable>
+          </View>
         </View>
 
-        {/* ── 2. Farm Context Selector Pill ── */}
-        <FarmContextPill
-          farmName="Greenfield Farm"
-          locationName="Ahmedabad"
-        />
-
-        {/* ── 3. Chat Messages Scroll Area ── */}
         <ScrollView
           ref={scrollViewRef}
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
         >
-          {/* Date Separator */}
           <View style={styles.dateBadge}>
-            <Text style={styles.dateBadgeText}>Today</Text>
+            <Text style={styles.dateBadgeText}>{askCopy.today}</Text>
           </View>
 
-          {/* Render Active Conversation Messages */}
           {currentMessages.map((msg) => (
             <ChatBubble
               key={msg.id}
               message={msg}
               onActionPress={handleActionPress}
+              actionDisabled={creatingPlan}
             />
           ))}
         </ScrollView>
 
-        {/* ── 4. Contextual Suggestion Chips ── */}
-        <SuggestionChips onSelectChip={handleSelectChip} />
+        <View style={[styles.composerBar, { paddingBottom: composerBottomPad }]}>
+          {showSuggestions ? <SuggestionChips onSelectChip={handleSelectChip} languageId={languageId} /> : null}
 
-        {/* ── 5. Selected Image Preview (if image chosen) ── */}
-        {selectedImageUri && (
-          <SelectedImagePreview
-            imageUri={selectedImageUri}
-            onRemove={() => setSelectedImageUri(null)}
+          {selectedImageUri ? (
+            <SelectedImagePreview
+              imageUri={selectedImageUri}
+              onRemove={() => setSelectedImageUri(null)}
+              languageId={languageId}
+            />
+          ) : null}
+
+          {isListening ? (
+            <ListeningStatus
+              languageId={languageId}
+              onStopListening={() => {
+                void handleStopListening();
+              }}
+            />
+          ) : null}
+
+          <ChatComposer
+            text={inputText}
+            onChangeText={setInputText}
+            onSend={handleSend}
+            sending={sending}
+            isListening={isListening}
+            onToggleListening={() => {
+              void handleToggleListening();
+            }}
+            onAttachImage={handleAttachImage}
+            hasImage={!!selectedImageUri}
+            languageId={languageId}
           />
-        )}
+        </View>
+      </View>
 
-        {/* ── 6. Voice Listening Status Strip (when active) ── */}
-        {isListening && (
-          <ListeningStatus onStopListening={() => setIsListening(false)} />
-        )}
-
-        {/* ── 7. Fixed Message Composer ── */}
-        <ChatComposer
-          text={inputText}
-          onChangeText={setInputText}
-          onSend={handleSend}
-          sending={sending}
-          isListening={isListening}
-          onToggleListening={() => setIsListening((prev) => !prev)}
-          onAttachImage={handleAttachImage}
-          hasImage={!!selectedImageUri}
-        />
-      </KeyboardAvoidingView>
-
-      {/* ── 8. Recent Chats Right Side Drawer ── */}
       <RecentChatsDrawer
         visible={drawerOpen}
         onClose={() => setDrawerOpen(false)}
@@ -559,6 +788,7 @@ export function AskAIScreen({ navigation, route }: Props) {
         onSelectConversation={handleSelectConversation}
         onDeleteConversation={handleDeleteConversation}
         onNewConversation={handleNewConversation}
+        languageId={languageId}
       />
 
       <PhotoSourceSheet
@@ -571,13 +801,18 @@ export function AskAIScreen({ navigation, route }: Props) {
   );
 }
 
+
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
   },
-  keyboardView: {
+  keyboardProbe: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: -1,
+  },
+  body: {
     flex: 1,
   },
 
@@ -589,8 +824,6 @@ const makeStyles = (colors: ThemeColors) =>
     paddingHorizontal: 12,
     paddingTop: 6,
     paddingBottom: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.headerLine,
     backgroundColor: colors.background,
   },
   headerIconBtn: {
@@ -599,6 +832,10 @@ const makeStyles = (colors: ThemeColors) =>
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   pressedIcon: {
     backgroundColor: colors.paleSage,
@@ -643,6 +880,12 @@ const makeStyles = (colors: ThemeColors) =>
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 16,
+    paddingTop: 4,
+    paddingBottom: 12,
+    flexGrow: 1,
+  },
+
+  composerBar: {
+    backgroundColor: 'transparent',
   },
 });

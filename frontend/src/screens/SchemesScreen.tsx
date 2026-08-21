@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
+import { AskAIFab } from '../components/AskAIFab';
 import { SchemeDetailModal } from '../components/schemes/SchemeDetailModal';
 import { getSchemesCopy } from '../i18n/schemes';
 import { fetchSchemes, type SchemeRecord } from '../services/schemes';
@@ -146,6 +147,7 @@ export function SchemesScreen({ navigation }: Props) {
         scheme={selected}
         onClose={() => setSelected(null)}
       />
+      <AskAIFab />
     </View>
   );
 }

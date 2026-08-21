@@ -10,22 +10,52 @@ from uuid import uuid4
 from clients import ServiceError, call_advisory, call_best_crop, call_cnn, call_rag
 from config import OUTPUTS_DIR
 from filter import filter_fusion
-from intent import GREETING_REPLY, IRRELEVANT_REPLY, detect_intent, is_greeting, is_irrelevant
+from intent import (
+    BUDGET_ASK_REPLY,
+    GREETING_REPLY,
+    IRRELEVANT_REPLY,
+    PLAN_READY_REPLY,
+    detect_intent,
+    is_awaiting_budget,
+    is_greeting,
+    is_irrelevant,
+    is_plan_ready,
+)
 
 LOCATION_KEYS = ("state", "district", "town")
 WEATHER_KEYS = ("temp", "humidity", "rain")
-META_FIELD_KEYS = ("conversation_history", "conversation_id")
+META_FIELD_KEYS = ("conversation_history", "conversation_id", "uuid", "latitude", "longitude", "locationSource", "plans_summary", "image_base64", "image_name")
 
 
 def _merge_inputs(body: dict[str, Any], extracted: dict[str, Any]) -> dict[str, Any]:
     merged: dict[str, Any] = {}
-    for key in (*LOCATION_KEYS, "crop", "acres", *WEATHER_KEYS, "season", "year"):
+    for key in (*LOCATION_KEYS, "crop", "acres", *WEATHER_KEYS, "season", "year", "budget"):
         val = body.get(key)
         if val in (None, ""):
             val = extracted.get(key)
         if val not in (None, ""):
             merged[key] = val
     return merged
+
+
+def _place_line(inputs: dict[str, Any]) -> str:
+    return ", ".join(str(inputs[k]) for k in ("town", "district", "state") if inputs.get(k))
+
+
+def _drive_greeting(inputs: dict[str, Any]) -> str:
+    bits = [GREETING_REPLY]
+    place = _place_line(inputs)
+    if place:
+        bits.append(f"Your saved farm looks like {place}.")
+    if inputs.get("crop"):
+        bits.append(f"I already see crop context: {inputs.get('crop')}.")
+    if inputs.get("acres") is not None:
+        bits.append(f"Land size on file: {inputs.get('acres')} acres.")
+    bits.append(
+        "You can ask about fertilizer, which crop to grow, a leaf disease photo, "
+        "irrigation, schemes — or say “make a crop plan” (I will ask your budget first)."
+    )
+    return " ".join(bits)
 
 
 def _has_all(data: dict[str, Any], keys: tuple[str, ...]) -> bool:
@@ -138,23 +168,14 @@ def fuse(
                 "missing": missing,
                 "notes": notes,
                 "off_topic": True,
+                "dialogue": "off_topic",
                 "canned_reply": IRRELEVANT_REPLY,
             },
             wants=[],
         )
 
     if is_greeting(intent):
-        notes.append("greeting: skipped CNN, prediction, and RAG")
-        place = ", ".join(
-            str(inputs[k]) for k in ("town", "district", "state") if inputs.get(k)
-        )
-        crop = inputs.get("crop")
-        welcome_bits = [GREETING_REPLY]
-        if place:
-            welcome_bits.append(f"Your saved farm area looks like {place}.")
-        if crop:
-            welcome_bits.append(f"I see crop context: {crop}.")
-        welcome_bits.append("What would you like help with on your farm today?")
+        notes.append("greeting: drive farmer into conversation; skip specialists")
         return _save_fusion(
             {
                 "fusion_id": uuid4().hex[:12],
@@ -167,9 +188,73 @@ def fuse(
                 "missing": missing,
                 "notes": notes,
                 "greeting": True,
-                "canned_reply": " ".join(welcome_bits),
+                "dialogue": "open",
+                "canned_reply": _drive_greeting(inputs),
             },
             wants=[],
+        )
+
+    if is_awaiting_budget(intent):
+        notes.append("planning: ask budget before building plan")
+        place = _place_line(inputs)
+        ask = BUDGET_ASK_REPLY
+        if place or inputs.get("crop"):
+            bits = [ask]
+            if place:
+                bits.append(f"Farm on file: {place}.")
+            if inputs.get("crop"):
+                bits.append(f"Crop context: {inputs.get('crop')}.")
+            ask = " ".join(bits)
+        return _save_fusion(
+            {
+                "fusion_id": uuid4().hex[:12],
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "question": question,
+                "intent": intent,
+                "inputs": inputs,
+                "models_called": models_called,
+                "errors": errors,
+                "missing": missing,
+                "notes": notes,
+                "awaiting_budget": True,
+                "dialogue": "awaiting_budget",
+                "can_create_plan": False,
+                "canned_reply": ask,
+            },
+            wants=[],
+        )
+
+    if is_plan_ready(intent):
+        notes.append("planning: budget received; unlock create-plan")
+        budget = inputs.get("budget")
+        reply = PLAN_READY_REPLY
+        if budget is not None:
+            reply = (
+                f"Got it — budget about ₹{int(float(budget)):,}. "
+                + PLAN_READY_REPLY
+            )
+        place = _place_line(inputs)
+        if place:
+            reply += f" Location used: {place}."
+        if inputs.get("crop"):
+            reply += f" Crop: {inputs.get('crop')}."
+        return _save_fusion(
+            {
+                "fusion_id": uuid4().hex[:12],
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "question": question,
+                "intent": intent,
+                "inputs": inputs,
+                "models_called": models_called,
+                "errors": errors,
+                "missing": missing,
+                "notes": notes,
+                "plan_ready": True,
+                "dialogue": "plan_ready",
+                "can_create_plan": True,
+                "canned_reply": reply,
+            },
+            wants=["planning", "budget"],
         )
 
     advisory = None

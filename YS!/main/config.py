@@ -22,6 +22,7 @@ RAG_PORT = int(os.getenv("RAG_PORT", "8001"))
 CNN_PORT = int(os.getenv("CNN_PORT", "8002"))
 PREDICTION_PORT = int(os.getenv("PREDICTION_PORT", "8003"))
 LLM_PORT = int(os.getenv("LLM_PORT", "8004"))
+PLANNING_PORT = int(os.getenv("PLANNING_PORT", "8007"))
 FRONTEND_PORT = int(os.getenv("FRONTEND_PORT", "8085"))
 
 
@@ -34,6 +35,7 @@ RAG_URL = _url("RAG_URL", RAG_PORT)
 CNN_URL = _url("CNN_URL", CNN_PORT)
 PREDICTION_URL = _url("PREDICTION_URL", PREDICTION_PORT)
 LLM_URL = _url("LLM_URL", LLM_PORT)
+PLANNING_URL = _url("PLANNING_URL", PLANNING_PORT)
 FRONTEND_URL = _url("FRONTEND_URL", FRONTEND_PORT)
 
 CNN_CHECKPOINT = YS_ROOT / os.getenv("CNN_CHECKPOINT", "cnn/tomato_disease_model.pt")
@@ -45,5 +47,6 @@ RAG_ROOT = YS_ROOT / "rag"
 CNN_ROOT = YS_ROOT / "cnn"
 BRAIN_ROOT = YS_ROOT / "brain"
 LLM_ROOT = YS_ROOT / "llm"
+PLANNING_ROOT = YS_ROOT / "planning"
 FRONTEND_ROOT = YS_ROOT / "frontend"
 BRAIN_OUTPUTS = BRAIN_ROOT / "outputs"

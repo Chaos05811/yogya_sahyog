@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
+import { AskAIFab } from '../components/AskAIFab';
 import { getKnowledgeCopy } from '../i18n/knowledge';
 import { getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
@@ -45,6 +46,7 @@ export function KnowledgeScreen() {
           ))}
         </ScrollView>
       </SafeAreaView>
+      <AskAIFab />
     </View>
   );
 }

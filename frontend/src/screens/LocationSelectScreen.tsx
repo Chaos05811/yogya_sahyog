@@ -18,6 +18,7 @@ import MapView, { Marker, Polygon, Polyline, PROVIDER_GOOGLE } from 'react-nativ
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getLocationCopy } from '../i18n/location';
+import { KeyboardAvoidScreen } from '../components/KeyboardAvoidScreen';
 import { saveLandSelectionRemote } from '../services/farmerProfile';
 import { setFertilizerSessionLocation } from '../services/fertilizerSessionLocation';
 import { resetToMain } from '../navigation';
@@ -528,7 +529,7 @@ export function LocationSelectScreen({ navigation, route }: Props) {
   }
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidScreen style={styles.screen}>
       <MapView
         ref={mapRef}
         style={styles.map}
@@ -690,7 +691,7 @@ export function LocationSelectScreen({ navigation, route }: Props) {
           )}
         </Pressable>
       </View>
-    </View>
+    </KeyboardAvoidScreen>
   );
 }
 

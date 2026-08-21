@@ -63,12 +63,16 @@ const GROUNDNUT_COPY: JourneyCopy = {
   PROFIT: { detail: 'Revenue minus season cost.', value: '₹62,370' },
 };
 
-function statusForIndex(index: number, doneCount: number, currentIndex: number | null): PlanMilestoneStatus {
-  if (index < doneCount) {
-    return 'done';
-  }
+function statusForIndex(
+  index: number,
+  doneCount: number,
+  currentIndex: number | null,
+): PlanMilestoneStatus {
   if (currentIndex !== null && index === currentIndex) {
     return 'current';
+  }
+  if (index < doneCount) {
+    return 'done';
   }
   return 'upcoming';
 }
@@ -120,15 +124,111 @@ function buildJourney(
   return [...steps, ...summaries];
 }
 
+function milestonesFromServer(plan: FarmPlan): PlanMilestone[] | null {
+  const progress = plan.stageProgress;
+  if (!progress) {
+    return null;
+  }
+  const raw =
+    (Array.isArray(progress.milestones) && progress.milestones.length
+      ? progress.milestones
+      : null) ||
+    (Array.isArray(progress.steps) &&
+    progress.steps.length &&
+    typeof progress.steps[0] === 'object'
+      ? (progress.steps as Array<{
+          id?: string;
+          title?: string;
+          status?: PlanMilestoneStatus;
+          detail?: string;
+          value?: string;
+        }>)
+      : null);
+
+  if (raw && raw.length) {
+    return raw.map((step, index) => {
+      const title = String(step.title || STEP_TITLES[index] || `Step ${index + 1}`);
+      const id =
+        String(step.id || title)
+          .toLowerCase()
+          .replace(/\s+/g, '-') || `step-${index}`;
+      const status: PlanMilestoneStatus =
+        step.status === 'done' || step.status === 'current' || step.status === 'upcoming'
+          ? step.status
+          : 'upcoming';
+      return {
+        id,
+        title,
+        status,
+        detail: step.detail || undefined,
+        value: step.value || (id === 'crop' ? plan.cropName : undefined),
+      };
+    });
+  }
+
+  const titleSteps = Array.isArray(progress.steps)
+    ? progress.steps.filter((s): s is string => typeof s === 'string')
+    : [...STEP_TITLES];
+  if (!titleSteps.length && !progress.done_count && !progress.current_step) {
+    return null;
+  }
+  const titles = titleSteps.length ? titleSteps : [...STEP_TITLES];
+  const doneCount = Number(progress.done_count) || 0;
+  const currentTitle = String(progress.current_step || '').trim().toLowerCase();
+  const currentIndex = currentTitle
+    ? titles.findIndex((t) => t.toLowerCase() === currentTitle)
+    : doneCount < titles.length
+      ? doneCount
+      : null;
+
+  return titles.map((title, index) => {
+    let status: PlanMilestoneStatus = 'upcoming';
+    if (plan.status === 'completed' || index < doneCount) {
+      status = 'done';
+    } else if (currentIndex === index || (currentIndex < 0 && index === doneCount)) {
+      status = 'current';
+    }
+    return {
+      id: title.toLowerCase().replace(/\s+/g, '-'),
+      title,
+      status,
+      value: index === 0 ? plan.cropName : undefined,
+      detail:
+        status !== 'upcoming'
+          ? `${plan.cropName || 'Crop'} — ${title.toLowerCase()}.`
+          : undefined,
+    };
+  });
+}
+
 export function getPlanJourney(plan: FarmPlan): PlanMilestone[] {
+  const fromServer = milestonesFromServer(plan);
+  if (fromServer?.length) {
+    return fromServer;
+  }
+
   const crop = plan.cropName ?? guessCropName(plan.title);
   const isGroundnut =
     crop.toLowerCase().includes('groundnut') || crop.toLowerCase().includes('ground nut');
   const copy = isGroundnut ? GROUNDNUT_COPY : WHEAT_COPY;
   const allDone = plan.status === 'completed';
-  const doneCount = allDone ? STEP_TITLES.length : 5;
-  const currentIndex = allDone ? null : 5;
+  const progressDone = Number(plan.stageProgress?.done_count);
+  const doneCount = allDone
+    ? STEP_TITLES.length
+    : Number.isFinite(progressDone) && progressDone >= 0
+      ? progressDone
+      : 5;
+  const currentIndex = allDone
+    ? null
+    : doneCount < STEP_TITLES.length
+      ? doneCount
+      : null;
   return buildJourney(copy, crop, doneCount, currentIndex, allDone);
+}
+
+/** Work steps only (excludes cost / yield summary cards). */
+export function getPlanWorkSteps(plan: FarmPlan): PlanMilestone[] {
+  return getPlanJourney(plan).filter((step) => !step.summary);
 }
 
 export function guessCropName(title: string): string {

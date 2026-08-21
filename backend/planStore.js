@@ -1,7 +1,7 @@
-const { GetCommand, PutCommand, UpdateCommand } = require('@aws-sdk/lib-dynamodb');
+const { GetCommand, PutCommand, UpdateCommand, DeleteCommand } = require('@aws-sdk/lib-dynamodb');
 const { doc, PLAN_TABLE, mapAwsError } = require('./aws');
 const { padId, nowIso } = require('./ids');
-const { nextSeq, appendYogyaList } = require('./convoStore');
+const { nextSeq, appendYogyaList, removeYogyaListItem } = require('./convoStore');
 const { getUser } = require('./usersStore');
 const { moveToPlan } = require('./s3Store');
 const { devError, devLog } = require('./devLog');
@@ -105,15 +105,19 @@ async function getPlan(pid) {
   }
 }
 
-async function addPlanImage(uuid, pid, pendingKey) {
+async function addPlanImage(uuid, pid, pendingKey, stage) {
   const plan = await getPlan(pid);
   if (!plan) {
     throw new Error('Plan was not found.');
   }
   const dest = await moveToPlan(uuid, pid, pendingKey);
   const img = { ...(plan.img || {}) };
-  const nextIndex = String(Object.keys(img).length + 1);
-  img[nextIndex] = dest;
+  const stageKey =
+    typeof stage === 'string' && stage.trim()
+      ? stage.trim().toLowerCase().replace(/\s+/g, '-')
+      : '';
+  const nextKey = stageKey || String(Object.keys(img).length + 1);
+  img[nextKey] = dest;
   try {
     await doc.send(
       new UpdateCommand({
@@ -135,6 +139,10 @@ function toFarmPlan(item) {
     return null;
   }
   const completed = item.status === 'completed' || item.stage === 'completed';
+  const progress = item.stage_progress || null;
+  const photoStages = Array.isArray(progress?.photo_stages)
+    ? progress.photo_stages
+    : ['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides'];
   return {
     id: item.pid,
     title: item.title || (item.crop ? `${item.crop} plan` : 'Crop plan'),
@@ -143,7 +151,6 @@ function toFarmPlan(item) {
     status: completed ? 'completed' : 'ongoing',
     createdAt: item.createdat || item.createdAt || new Date().toISOString(),
     season: item.season || '',
-    // Extra fields for detail / future UI (ignored by list if unused)
     budget: item.budget || '',
     acres: item.acres ?? null,
     location: item.location || null,
@@ -153,10 +160,88 @@ function toFarmPlan(item) {
     budget_estimate: item.budget_estimate || null,
     cnn_health: item.cnn_health || null,
     warnings: item.warnings || null,
-    stage_progress: item.stage_progress || null,
+    stage_progress: progress,
+    photo_stages: photoStages,
+    img: item.img && typeof item.img === 'object' ? item.img : {},
+    convoid: item.convoid || '',
     pid: item.pid,
     uuid: item.uuid,
   };
+}
+
+async function updatePlan(uuid, pid, patch = {}) {
+  const plan = await getPlan(pid);
+  if (!plan || (plan.uuid && plan.uuid !== uuid)) {
+    const error = new Error('Plan was not found.');
+    error.status = 404;
+    throw error;
+  }
+  const names = [];
+  const values = {};
+  const allowed = {
+    title: 'title',
+    description: 'description',
+    crop: 'crop',
+    budget: 'budget',
+    season: 'season',
+    status: 'status',
+    stage: 'stage',
+    stage_progress: 'stage_progress',
+    notes: 'notes',
+  };
+  Object.entries(allowed).forEach(([key, attr]) => {
+    if (patch[key] !== undefined) {
+      names.push(`${attr} = :${attr}`);
+      values[`:${attr}`] = patch[key];
+    }
+  });
+  if (!names.length) {
+    return plan;
+  }
+  try {
+    await doc.send(
+      new UpdateCommand({
+        TableName: PLAN_TABLE,
+        Key: { pid },
+        UpdateExpression: `SET ${names.join(', ')}`,
+        ExpressionAttributeValues: values,
+      }),
+    );
+    const merged = { ...plan };
+    Object.keys(values).forEach((k) => {
+      merged[k.slice(1)] = values[k];
+    });
+    return merged;
+  } catch (error) {
+    devError('dynamodb', 'updatePlan failed', error);
+    throw mapAwsError(error, 'Could not update plan.');
+  }
+}
+
+async function deletePlan(uuid, pid) {
+  const plan = await getPlan(pid);
+  if (!plan || (plan.uuid && plan.uuid !== uuid)) {
+    const error = new Error('Plan was not found.');
+    error.status = 404;
+    throw error;
+  }
+  try {
+    await doc.send(
+      new DeleteCommand({
+        TableName: PLAN_TABLE,
+        Key: { pid },
+      }),
+    );
+    await removeYogyaListItem(uuid, 'plan', pid);
+    devLog('dynamodb', `deletePlan ${pid}`);
+    return { ok: true, pid };
+  } catch (error) {
+    if (error.status === 404) {
+      throw error;
+    }
+    devError('dynamodb', 'deletePlan failed', error);
+    throw mapAwsError(error, 'Could not delete plan.');
+  }
 }
 
 async function listPlans(uuid) {
@@ -243,4 +328,13 @@ async function upsertSeedPlan(uuid, seed) {
   }
 }
 
-module.exports = { createPlan, getPlan, addPlanImage, listPlans, toFarmPlan, upsertSeedPlan };
+module.exports = {
+  createPlan,
+  getPlan,
+  addPlanImage,
+  listPlans,
+  toFarmPlan,
+  upsertSeedPlan,
+  updatePlan,
+  deletePlan,
+};

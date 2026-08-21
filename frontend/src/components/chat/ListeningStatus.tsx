@@ -4,14 +4,17 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
+import { getAskAiCopy } from '../../i18n/askAi';
 
 type ListeningStatusProps = {
   onStopListening: () => void;
+  languageId?: string;
 };
 
-export function ListeningStatus({ onStopListening }: ListeningStatusProps) {
+export function ListeningStatus({ onStopListening, languageId = 'en' }: ListeningStatusProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const copy = getAskAiCopy(languageId);
   const anim1 = useRef(new Animated.Value(0.3)).current;
   const anim2 = useRef(new Animated.Value(0.7)).current;
   const anim3 = useRef(new Animated.Value(0.4)).current;
@@ -61,7 +64,7 @@ export function ListeningStatus({ onStopListening }: ListeningStatusProps) {
           <Animated.View style={[styles.bar, { transform: [{ scaleY: anim2 }] }]} />
           <Animated.View style={[styles.bar, { transform: [{ scaleY: anim3 }] }]} />
         </View>
-        <Text style={styles.text}>Listening... speak now</Text>
+        <Text style={styles.text}>{copy.listening}</Text>
       </View>
 
       <Pressable

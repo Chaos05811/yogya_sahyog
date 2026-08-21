@@ -4,6 +4,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
+import { getAskAiCopy } from '../../i18n/askAi';
 
 type SuggestionItem = {
   id: string;
@@ -12,46 +13,37 @@ type SuggestionItem = {
   iconName: string;
 };
 
-const SUGGESTIONS: SuggestionItem[] = [
-  {
-    id: 'crop',
-    text: 'Best crop for my soil',
-    iconType: 'mci',
-    iconName: 'sprout-outline',
-  },
-  {
-    id: 'rain',
-    text: 'Will it rain tomorrow?',
-    iconType: 'mci',
-    iconName: 'weather-rainy',
-  },
-  {
-    id: 'fertilizer',
-    text: 'Recommend fertilizer',
-    iconType: 'mci',
-    iconName: 'bag-personal-outline',
-  },
-  {
-    id: 'schemes',
-    text: 'Check government schemes',
-    iconType: 'ionicons',
-    iconName: 'business-outline',
-  },
-  {
-    id: 'irrigate',
-    text: 'How should I irrigate?',
-    iconType: 'ionicons',
-    iconName: 'water-outline',
-  },
-];
-
 type SuggestionChipsProps = {
   onSelectChip: (text: string) => void;
+  languageId?: string;
 };
 
-export function SuggestionChips({ onSelectChip }: SuggestionChipsProps) {
+export function SuggestionChips({ onSelectChip, languageId = 'en' }: SuggestionChipsProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const copy = getAskAiCopy(languageId);
+  const suggestions: SuggestionItem[] = [
+    { id: 'crop', text: copy.chipCrop, iconType: 'mci', iconName: 'sprout-outline' },
+    { id: 'rain', text: copy.chipRain, iconType: 'mci', iconName: 'weather-rainy' },
+    {
+      id: 'fertilizer',
+      text: copy.chipFertilizer,
+      iconType: 'mci',
+      iconName: 'bag-personal-outline',
+    },
+    {
+      id: 'schemes',
+      text: copy.chipSchemes,
+      iconType: 'ionicons',
+      iconName: 'business-outline',
+    },
+    {
+      id: 'irrigate',
+      text: copy.chipIrrigate,
+      iconType: 'ionicons',
+      iconName: 'water-outline',
+    },
+  ];
   return (
     <View style={styles.container}>
       <ScrollView
@@ -59,7 +51,7 @@ export function SuggestionChips({ onSelectChip }: SuggestionChipsProps) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {SUGGESTIONS.map((item) => (
+        {suggestions.map((item) => (
           <Pressable
             key={item.id}
             accessibilityRole="button"

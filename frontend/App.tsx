@@ -13,7 +13,6 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AskAIFab } from './src/components/AskAIFab';
 import { navigationRef } from './src/navigation';
 import { MainTabNavigator } from './src/navigation/MainTabNavigator';
 import { AskAIScreen } from './src/screens/AskAIScreen';
@@ -30,7 +29,6 @@ import type { RootStackParamList } from './src/types';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function AppShell() {
-  const [routeName, setRouteName] = useState<string>('LanguageSelect');
   const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList | null>(null);
   const { colors, isDark, ready } = useTheme();
   const navTheme = isDark ? DarkTheme : DefaultTheme;
@@ -44,17 +42,14 @@ function AppShell() {
         }
         if (!user) {
           setInitialRoute('LanguageSelect');
-          setRouteName('LanguageSelect');
           return;
         }
         const next = hasFinishedLocationSetup(user) ? 'Main' : 'Location';
         setInitialRoute(next);
-        setRouteName(next);
       })
       .catch(() => {
         if (active) {
           setInitialRoute('LanguageSelect');
-          setRouteName('LanguageSelect');
         }
       });
     return () => {
@@ -82,9 +77,6 @@ function AppShell() {
             notification: colors.saffron,
           },
         }}
-        onStateChange={() => {
-          setRouteName(navigationRef.getCurrentRoute()?.name ?? 'LanguageSelect');
-        }}
       >
         <Stack.Navigator
           initialRouteName={initialRoute}
@@ -103,7 +95,6 @@ function AppShell() {
           <Stack.Screen name="AskAI" component={AskAIScreen} />
         </Stack.Navigator>
       </NavigationContainer>
-      <AskAIFab routeName={routeName} />
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </View>
   );

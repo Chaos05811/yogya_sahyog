@@ -18,6 +18,7 @@
     "android": {
       "package": "com.yogya.sahyog",
       "googleServicesFile": "./google-services.json",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#F4F7F6",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -31,6 +32,12 @@
     },
     "plugins": [
       "expo-font",
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow Yogya Sahyog to listen so you can ask farm questions by voice."
+        }
+      ],
       [
         "expo-location",
         {

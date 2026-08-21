@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
+import { AskAIFab } from '../components/AskAIFab';
 import { SchemeDetailModal } from '../components/schemes/SchemeDetailModal';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { fetchSchemes, type SchemeRecord } from '../services/schemes';
@@ -151,6 +152,7 @@ export function GovernmentSchemesScreen({ navigation, route }: Props) {
         scheme={selected}
         onClose={() => setSelected(null)}
       />
+      <AskAIFab />
     </View>
   );
 }

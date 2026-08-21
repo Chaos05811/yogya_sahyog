@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 
-import { getCurrentUserUuid } from './userStore';
+import { translateTexts } from './speech';
+import { getCurrentUserUuid, getLanguageId } from './userStore';
 
 export type SchemeRecord = {
   id: string;
@@ -69,6 +70,42 @@ export async function fetchSchemes(options?: { refresh?: boolean }): Promise<Sch
   const schemes = (Array.isArray(body.schemes) ? body.schemes : []).filter(
     (item) => item && item.type === 'scheme',
   );
+  const languageId = await getLanguageId();
+  if (languageId !== 'en' && schemes.length) {
+    try {
+      const fields: Array<keyof SchemeRecord> = [
+        'name',
+        'fullName',
+        'summary',
+        'benefit',
+        'eligibility',
+        'details',
+        'text',
+      ];
+      const payload: string[] = [];
+      const map: Array<{ index: number; field: keyof SchemeRecord }> = [];
+      schemes.forEach((scheme, index) => {
+        fields.forEach((field) => {
+          const value = scheme[field];
+          if (typeof value === 'string' && value.trim()) {
+            map.push({ index, field });
+            payload.push(value);
+          }
+        });
+      });
+      if (payload.length) {
+        const translated = await translateTexts(payload, languageId, 'en');
+        map.forEach((item, i) => {
+          schemes[item.index] = {
+            ...schemes[item.index],
+            [item.field]: translated[i],
+          };
+        });
+      }
+    } catch {
+      // keep English schemes if translation fails
+    }
+  }
   return {
     state: body.state || '',
     caste: body.caste || '',

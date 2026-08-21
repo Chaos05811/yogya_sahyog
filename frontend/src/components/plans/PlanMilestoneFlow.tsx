@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
@@ -27,11 +27,52 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   profit: 'trending-up-outline',
 };
 
+/** Stages that support field photo upload. */
+export const PLAN_PHOTO_STAGES = new Set([
+  'sowing',
+  'fertilizer',
+  'irrigation',
+  'weeding',
+  'pesticides',
+]);
+
 type PlanMilestoneFlowProps = {
   milestones: PlanMilestone[];
+  /** Local preview URIs keyed by milestone id. */
+  photoUris?: Record<string, string>;
+  /** Stages that already have a server photo (no local uri). */
+  uploadedStages?: Set<string> | Record<string, string>;
+  uploadingStageId?: string | null;
+  onUploadPhoto?: (milestoneId: string) => void;
+  /** Allow mark-as-done on work steps (not summary cards). */
+  canMarkDone?: boolean;
+  togglingStageId?: string | null;
+  onToggleDone?: (milestoneId: string, done: boolean) => void;
 };
 
-export function PlanMilestoneFlow({ milestones }: PlanMilestoneFlowProps) {
+function hasUploaded(
+  milestoneId: string,
+  uploadedStages?: Set<string> | Record<string, string>,
+): boolean {
+  if (!uploadedStages) {
+    return false;
+  }
+  if (uploadedStages instanceof Set) {
+    return uploadedStages.has(milestoneId);
+  }
+  return Boolean(uploadedStages[milestoneId]);
+}
+
+export function PlanMilestoneFlow({
+  milestones,
+  photoUris,
+  uploadedStages,
+  uploadingStageId,
+  onUploadPhoto,
+  canMarkDone,
+  togglingStageId,
+  onToggleDone,
+}: PlanMilestoneFlowProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
 
@@ -41,6 +82,17 @@ export function PlanMilestoneFlow({ milestones }: PlanMilestoneFlowProps) {
         const last = index === milestones.length - 1;
         const next = milestones[index + 1];
         const lineColor = connectorColor(item.status, next?.status, colors);
+        const showPhoto =
+          PLAN_PHOTO_STAGES.has(item.id) &&
+          (item.status === 'done' || item.status === 'current') &&
+          Boolean(onUploadPhoto);
+        const previewUri = photoUris?.[item.id];
+        const uploaded = hasUploaded(item.id, uploadedStages);
+        const uploading = uploadingStageId === item.id;
+        const showDoneToggle = Boolean(canMarkDone && onToggleDone && !item.summary);
+        const isDone = item.status === 'done';
+        const toggling = togglingStageId === item.id;
+
         return (
           <View key={item.id} style={styles.row}>
             <View style={styles.rail}>
@@ -70,6 +122,8 @@ export function PlanMilestoneFlow({ milestones }: PlanMilestoneFlowProps) {
                 <Text style={[styles.title, item.summary && styles.summaryTitle]}>{item.title}</Text>
                 {item.status === 'current' ? (
                   <Text style={styles.nowPill}>Now</Text>
+                ) : isDone && !item.summary ? (
+                  <Text style={styles.donePill}>Done</Text>
                 ) : null}
               </View>
               {item.value && (item.status !== 'upcoming' || item.summary) ? (
@@ -79,6 +133,73 @@ export function PlanMilestoneFlow({ milestones }: PlanMilestoneFlowProps) {
                 <Text style={styles.detail} numberOfLines={3}>
                   {item.detail}
                 </Text>
+              ) : null}
+
+              {showDoneToggle ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isDone ? `Mark ${item.title} as not done` : `Mark ${item.title} as done`
+                  }
+                  disabled={toggling}
+                  onPress={() => onToggleDone?.(item.id, !isDone)}
+                  style={({ pressed }) => [
+                    styles.doneBtn,
+                    isDone && styles.doneBtnActive,
+                    pressed && styles.doneBtnPressed,
+                    toggling && styles.uploadBtnDisabled,
+                  ]}
+                >
+                  {toggling ? (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <Ionicons
+                      name={isDone ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={18}
+                      color={isDone ? colors.primary : colors.textMuted}
+                    />
+                  )}
+                  <Text style={[styles.doneBtnText, isDone && styles.doneBtnTextActive]}>
+                    {toggling ? 'Saving…' : isDone ? 'Marked done' : 'Mark as done'}
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              {showPhoto ? (
+                <View style={styles.photoBlock}>
+                  {previewUri ? (
+                    <Image source={{ uri: previewUri }} style={styles.preview} resizeMode="cover" />
+                  ) : uploaded ? (
+                    <View style={styles.uploadedBadge}>
+                      <Ionicons name="image-outline" size={16} color={colors.primary} />
+                      <Text style={styles.uploadedText}>Photo saved</Text>
+                    </View>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Upload photo for ${item.title}`}
+                    disabled={uploading || !onUploadPhoto}
+                    onPress={() => onUploadPhoto?.(item.id)}
+                    style={({ pressed }) => [
+                      styles.uploadBtn,
+                      pressed && styles.uploadBtnPressed,
+                      uploading && styles.uploadBtnDisabled,
+                    ]}
+                  >
+                    {uploading ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <Ionicons name="camera-outline" size={18} color={colors.primary} />
+                    )}
+                    <Text style={styles.uploadText}>
+                      {uploading
+                        ? 'Uploading…'
+                        : previewUri || uploaded
+                          ? 'Replace photo'
+                          : 'Upload photo'}
+                    </Text>
+                  </Pressable>
+                </View>
               ) : null}
             </View>
           </View>
@@ -193,6 +314,16 @@ const makeStyles = (colors: ThemeColors) =>
       paddingHorizontal: 8,
       paddingVertical: 3,
     },
+    donePill: {
+      fontFamily: fonts.semibold,
+      fontSize: 11,
+      color: colors.onPrimary,
+      backgroundColor: colors.primary,
+      overflow: 'hidden',
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+    },
     value: {
       marginTop: 4,
       fontFamily: fonts.semibold,
@@ -206,5 +337,81 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 13,
       lineHeight: 18,
       color: colors.textMuted,
+    },
+    doneBtn: {
+      marginTop: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      minHeight: 40,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+    },
+    doneBtnActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.paleSage,
+    },
+    doneBtnPressed: {
+      backgroundColor: colors.paleSage,
+    },
+    doneBtnText: {
+      fontFamily: fonts.semibold,
+      fontSize: 14,
+      color: colors.textMuted,
+    },
+    doneBtnTextActive: {
+      color: colors.primary,
+    },
+    photoBlock: {
+      marginTop: 12,
+      gap: 8,
+    },
+    preview: {
+      width: '100%',
+      height: 140,
+      borderRadius: 12,
+      backgroundColor: colors.chipBg,
+    },
+    uploadedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      alignSelf: 'flex-start',
+      backgroundColor: colors.paleSage,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    uploadedText: {
+      fontFamily: fonts.semibold,
+      fontSize: 12,
+      color: colors.primary,
+    },
+    uploadBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      minHeight: 44,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+    },
+    uploadBtnPressed: {
+      backgroundColor: colors.paleSage,
+    },
+    uploadBtnDisabled: {
+      opacity: 0.7,
+    },
+    uploadText: {
+      fontFamily: fonts.semibold,
+      fontSize: 14,
+      color: colors.primary,
     },
   });

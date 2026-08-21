@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 
 import type { ChatMessage, Conversation } from '../types/chat';
+import type { ServerPlan } from './plan';
+import { getAskAiCopy } from '../i18n/askAi';
 import { getCurrentUserUuid } from './userStore';
 
 export type ServerConvo = {
@@ -55,8 +57,9 @@ export function createPlanActionFromMetadata(
     intent === 'disease' ||
     intent === 'advisory' ||
     intent === 'best_crop' ||
+    intent === 'planning' ||
     intent === 'disease_analysis';
-  if (planning && (metadata.analysis?.crop || metadata.analysis?.condition)) {
+  if (planning && (metadata.analysis?.crop || metadata.analysis?.condition || metadata.analysis?.budget)) {
     return { label: 'Create crop plan', type: 'create-plan' };
   }
   return undefined;
@@ -123,18 +126,19 @@ function formatChatTime(iso?: string): string {
   return `${hours}:${minutesStr} ${ampm}`;
 }
 
-export function greetConversation(id: string): Conversation {
+export function greetConversation(id: string, languageId = 'en'): Conversation {
   const timeStr = formatChatTime();
+  const copy = getAskAiCopy(languageId);
   return {
     id,
-    title: 'New conversation',
-    preview: 'Namaste! How can I help with your farm today?',
+    title: copy.greetingTitle,
+    preview: copy.greetingPreview,
     updatedAt: Date.now(),
     messages: [
       {
         id: `greet-${id}`,
         role: 'assistant',
-        text: 'Namaste! 🌿\n\nHow can I help with your farm today?',
+        text: copy.greetingText,
         timestamp: timeStr,
       },
     ],
@@ -161,6 +165,7 @@ export function toUiConversation(
   convo: ServerConvo,
   messages: ServerMessage[],
   imageByKey?: Record<string, string>,
+  languageId = 'en',
 ): Conversation {
   const uiMessages = messages.map((msg) =>
     toUiMessage(msg, msg.s3_key ? imageByKey?.[msg.s3_key] : undefined),
@@ -168,13 +173,13 @@ export function toUiConversation(
   const last = uiMessages[uiMessages.length - 1];
   return {
     id: convo.convoid,
-    title: convo.title || 'Conversation',
+    title: convo.title || getAskAiCopy(languageId).conversationFallback,
     preview: last?.text?.slice(0, 45) || convo.title,
     updatedAt: Date.parse(convo.updatedat) || Date.now(),
     messages:
       uiMessages.length > 0
         ? uiMessages
-        : greetConversation(convo.convoid).messages,
+        : greetConversation(convo.convoid, languageId).messages,
   };
 }
 
@@ -417,12 +422,15 @@ export async function createPlanFromChat(input: {
   convoid: string;
   s3Key?: string;
   crop?: string;
-}): Promise<{ pid: string }> {
+}): Promise<{ pid: string; plan?: ServerPlan }> {
   const uuid = await getCurrentUserUuid();
   if (!uuid) {
     throw new Error('NO_USER');
   }
-  return request('/plans', {
+  const data = await request<{
+    pid?: string;
+    plan?: ServerPlan;
+  } & Partial<ServerPlan>>('/plans/from-chat', {
     method: 'POST',
     body: JSON.stringify({
       uuid,
@@ -431,4 +439,9 @@ export async function createPlanFromChat(input: {
       crop: input.crop,
     }),
   });
+  const pid = data.pid || data.plan?.id || (data as { id?: string }).id || '';
+  if (!pid) {
+    throw new Error('Plan was created but no id was returned.');
+  }
+  return { pid, plan: data.plan };
 }

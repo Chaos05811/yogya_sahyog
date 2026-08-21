@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
+import { AskAIFab } from '../components/AskAIFab';
 import { goToAskAI } from '../navigation';
 import { getAllPlans } from '../services/plan';
 import {
@@ -326,6 +327,7 @@ export function PlansScreen({ navigation }: Props) {
           />
         </ScrollView>
       </SafeAreaView>
+      <AskAIFab />
     </View>
   );
 }

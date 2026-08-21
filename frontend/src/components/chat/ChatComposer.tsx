@@ -5,6 +5,7 @@ import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
 import { VoiceBlobButton } from './VoiceBlobButton';
+import { getAskAiCopy } from '../../i18n/askAi';
 
 type ChatComposerProps = {
   text: string;
@@ -15,6 +16,7 @@ type ChatComposerProps = {
   onAttachImage: () => void;
   hasImage?: boolean;
   sending?: boolean;
+  languageId?: string;
 };
 
 export function ChatComposer({
@@ -26,9 +28,11 @@ export function ChatComposer({
   onAttachImage,
   hasImage = false,
   sending = false,
+  languageId = 'en',
 }: ChatComposerProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const copy = getAskAiCopy(languageId);
   const canSend = !sending && (text.trim().length > 0 || hasImage);
 
   return (
@@ -45,14 +49,14 @@ export function ChatComposer({
             pressed && styles.attachBtnPressed,
           ]}
         >
-          <Ionicons name="add" size={28} color={colors.primary} />
+          <Ionicons name="add" size={22} color={colors.primary} />
         </Pressable>
 
         {/* 2. Multiline Text Input */}
         <TextInput
           value={text}
           onChangeText={onChangeText}
-          placeholder="Ask about crops, weather or your plan..."
+          placeholder={copy.placeholder}
           placeholderTextColor={colors.textMuted}
           style={styles.input}
           multiline
@@ -84,7 +88,7 @@ export function ChatComposer({
           >
             <Ionicons
               name="send"
-              size={20}
+              size={16}
               color={colors.onPrimary}
               style={styles.sendIcon}
             />
@@ -99,8 +103,9 @@ const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
   outerContainer: {
     paddingHorizontal: 12,
-    paddingBottom: 10,
+    paddingBottom: 0,
     paddingTop: 4,
+    backgroundColor: 'transparent',
   },
   composerCard: {
     flexDirection: 'row',
@@ -108,29 +113,26 @@ const makeStyles = (colors: ThemeColors) =>
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 32,
-    paddingHorizontal: 6,
-    paddingVertical: 6,
+    borderRadius: 24,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
 
-    // Soft shadow glow
     shadowColor: colors.text,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.12,
     shadowRadius: 10,
-    elevation: 3,
+    elevation: 6,
   },
   attachBtn: {
-    width: 58,
-    height: 58,
-    minWidth: 60,
-    minHeight: 60,
-    borderRadius: 29,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.paleSage,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 6,
+    marginRight: 4,
   },
   attachBtnPressed: {
     backgroundColor: colors.lightGreen,
@@ -138,34 +140,32 @@ const makeStyles = (colors: ThemeColors) =>
   input: {
     flex: 1,
     fontFamily: fonts.body,
-    fontSize: 15,
+    fontSize: 14,
     color: colors.text,
-    maxHeight: 100,
-    minHeight: 44,
-    paddingVertical: 8,
+    maxHeight: 88,
+    minHeight: 36,
+    paddingVertical: 6,
     paddingHorizontal: 4,
   },
   controlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10, // At least 8-10px spacing between mic and send
-    marginLeft: 6,
+    gap: 6,
+    marginLeft: 4,
   },
   sendButton: {
-    width: 58,
-    height: 58,
-    minWidth: 60,
-    minHeight: 60,
-    borderRadius: 29,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
 
     // Shadow for send button
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.18,
+    shadowRadius: 3,
     elevation: 2,
   },
   sendButtonDisabled: {
@@ -177,6 +177,6 @@ const makeStyles = (colors: ThemeColors) =>
     backgroundColor: colors.primaryDark,
   },
   sendIcon: {
-    marginLeft: 2,
+    marginLeft: 1,
   },
 });

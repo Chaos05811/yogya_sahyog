@@ -278,6 +278,39 @@ async function updateProfile(uuid, { name, phone_no, village, caste }) {
   }
 }
 
+async function appendFeedback(uuid, entry) {
+  const current = await getUser(uuid);
+  if (!current) {
+    throw new Error('Farmer profile was not found. Please sign up again.');
+  }
+
+  const existing = Array.isArray(current.feedback) ? current.feedback : [];
+  const next = [entry, ...existing].slice(0, 40);
+
+  try {
+    const result = await doc.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { [PK]: uuid },
+        UpdateExpression: 'SET feedback = :feedback',
+        ExpressionAttributeNames: {
+          '#pk': PK,
+        },
+        ExpressionAttributeValues: {
+          ':feedback': next,
+        },
+        ConditionExpression: 'attribute_exists(#pk)',
+        ReturnValues: 'ALL_NEW',
+      }),
+    );
+    devLog('dynamodb', `appendFeedback uuid=${uuid}`);
+    return shapeUser(result.Attributes);
+  } catch (error) {
+    devError('dynamodb', 'appendFeedback failed', error);
+    throw mapAwsError(error, 'Could not save feedback.');
+  }
+}
+
 module.exports = {
   TABLE,
   REGION,
@@ -289,4 +322,5 @@ module.exports = {
   saveUserScheme,
   updateProfile,
   updatePlace,
+  appendFeedback,
 };

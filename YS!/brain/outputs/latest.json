@@ -1,47 +1,54 @@
 {
-  "fusion_id": "4544e9592111",
-  "generated_at": "2026-08-20T16:35:22.504819+00:00",
-  "question": "Check government schemes",
+  "fusion_id": "e455daa25458",
+  "generated_at": "2026-08-21T08:49:10.991146+00:00",
+  "question": "मेरा बजट है ₹100000।",
   "intent": {
     "intents": [
-      "knowledge"
+      "planning"
     ],
     "wants": [
+      "planning",
       "budget"
     ],
     "needs_cnn": false,
     "needs_prediction": false,
-    "needs_rag": true,
+    "needs_rag": false,
     "prediction_mode": "none",
+    "dialogue": "plan_ready",
     "extracted": {
       "state": "Gujarat",
-      "district": "Mehsana",
-      "town": "Ladol",
-      "acres": 2238.5244608533026,
-      "temp": 27.350000381469727,
-      "humidity": 74.87477111816406,
-      "rain": 0.7
+      "district": "Gandhinagar",
+      "town": "Raysan",
+      "budget": 100000.0
     },
-    "reason": "User is asking about government farming schemes (knowledge) and provided farm details",
-    "via": "llm"
+    "reason": "Budget provided with farming context, triggering planning intent",
+    "via": "llm",
+    "plan_ready": true,
+    "can_create_plan": true
   },
   "inputs": {
     "state": "Gujarat",
-    "district": "Mehsana",
-    "town": "Ladol",
-    "acres": 2238.5244608533026,
-    "temp": 27.350000381469727,
-    "humidity": 74.87477111816406,
-    "rain": 0.7,
+    "district": "Gandhinagar",
+    "town": "Raysan",
+    "acres": 0.0,
+    "temp": 30.899999618530273,
+    "humidity": 66.76177215576172,
+    "rain": 2.8,
     "season": "Kharif",
-    "year": 2026
+    "year": 2026,
+    "budget": 100000.0
   },
   "models_called": [
-    "intent",
-    "rag"
+    "intent"
   ],
   "errors": [],
-  "notes": [],
+  "plan_ready": true,
+  "can_create_plan": true,
+  "dialogue": "plan_ready",
+  "canned_reply": "Got it — budget about ₹100,000. Thanks — I have your budget. I can now build a practical crop plan for your farm from this chat. Tap **Create crop plan** below, or tell me if you want to change the crop or budget first. Location used: Raysan, Gandhinagar, Gujarat.",
+  "notes": [
+    "planning: budget received; unlock create-plan"
+  ],
   "missing": [],
-  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\yogya_sahyog\\YS!\\brain\\outputs\\20260820T163522Z_4544e9592111.json"
+  "output_path": "C:\\Users\\malik\\OneDrive\\Desktop\\yogya_sahyog\\YS!\\brain\\outputs\\20260821T084910Z_e455daa25458.json"
 }

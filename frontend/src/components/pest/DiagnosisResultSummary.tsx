@@ -3,10 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ThemeColors } from '../../theme/colors';
 import { useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
-import type { MockPestAssessment } from '../../types/pest';
+import type { MockPestAssessment, PestLiveReport } from '../../types/pest';
 
 type DiagnosisResultSummaryProps = {
-  assessment: MockPestAssessment;
+  assessment: MockPestAssessment | PestLiveReport;
+  live?: boolean;
 };
 
 function confidenceLabel(value: MockPestAssessment['confidence']): string {
@@ -23,15 +24,15 @@ function severityLabel(value: MockPestAssessment['severity']): string {
   return 'Low';
 }
 
-export function DiagnosisResultSummary({ assessment }: DiagnosisResultSummaryProps) {
+export function DiagnosisResultSummary({ assessment, live }: DiagnosisResultSummaryProps) {
   const styles = useThemedStyles(makeStyles);
 
   return (
     <View style={styles.wrap}>
       <View style={styles.demo}>
-        <Text style={styles.demoText}>Demonstration assessment</Text>
+        <Text style={styles.demoText}>{live ? 'Leaf model report' : 'Demonstration assessment'}</Text>
       </View>
-      <Text style={styles.kicker}>Possible issue</Text>
+      <Text style={styles.kicker}>Probable disease</Text>
       <Text style={styles.title}>{assessment.possibleCategory}</Text>
       <View style={styles.line} />
       <View style={styles.row}>
@@ -43,7 +44,11 @@ export function DiagnosisResultSummary({ assessment }: DiagnosisResultSummaryPro
         <Text style={styles.muted}>Severity</Text>
         <Text style={styles.value}>{severityLabel(assessment.severity)}</Text>
       </View>
-      <Text style={styles.basis}>Based on the photo and context you provided.</Text>
+      <Text style={styles.basis}>
+        {live
+          ? 'Based on the CNN leaf reading, explained in plain language for your field.'
+          : 'Based on the photo and context you provided.'}
+      </Text>
     </View>
   );
 }

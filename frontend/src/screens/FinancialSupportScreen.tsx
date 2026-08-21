@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -10,11 +9,14 @@ import {
   Text,
   TextInput,
   View,
-  findNodeHandle,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CropPickerModal } from '../components/financial/CropPickerModal';
+import { AskAIFab } from '../components/AskAIFab';
+import { KeyboardAvoidScreen } from '../components/KeyboardAvoidScreen';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
@@ -41,6 +43,7 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
   const draft = route.params?.draft;
   const scrollViewRef = useRef<ScrollView>(null);
   const budgetSectionRef = useRef<View>(null);
+  const scrollOffsetRef = useRef(0);
 
   const [cropId, setCropId] = useState(draft?.cropId ?? '');
   const [areaText, setAreaText] = useState(draft?.areaText ?? '');
@@ -76,6 +79,11 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
     setError(null);
   }
 
+  function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+  }
+
+  /** Scroll budget field into view without measureLayout/findNodeHandle (New Arch safe). */
   function scrollBudgetSectionIntoView() {
     requestAnimationFrame(() => {
       const scroll = scrollViewRef.current;
@@ -84,23 +92,14 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
         return;
       }
 
-      const innerNode =
-        (scroll as ScrollView & { getInnerViewNode?: () => number | null }).getInnerViewNode?.() ??
-        findNodeHandle(scroll);
-      if (innerNode == null) {
-        return;
-      }
-
-      section.measureLayout(
-        innerNode as number,
-        (_x, y) => {
-          scroll.scrollTo({
-            y: Math.max(0, y - 120),
-            animated: true,
-          });
-        },
-        () => undefined,
-      );
+      section.measureInWindow((_sx: number, sectionY: number) => {
+        // ScrollView host view supports measureInWindow at runtime.
+        (scroll as unknown as View).measureInWindow((_vx: number, scrollY: number) => {
+          const delta = sectionY - scrollY - 120;
+          const nextY = Math.max(0, scrollOffsetRef.current + delta);
+          scroll.scrollTo({ y: nextY, animated: true });
+        });
+      });
     });
   }
 
@@ -131,17 +130,15 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+      <KeyboardAvoidScreen style={styles.keyboardView}>
         <ScrollView
           ref={scrollViewRef}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           showsVerticalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
         >
           <QuickHelpPageHeader
             title="Financial Support"
@@ -267,7 +264,7 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidScreen>
 
       <CropPickerModal
         visible={pickerOpen}
@@ -275,6 +272,7 @@ export function FinancialSupportScreen({ navigation, route }: Props) {
         onClose={() => setPickerOpen(false)}
         onSelect={setCropId}
       />
+      <AskAIFab />
     </SafeAreaView>
   );
 }

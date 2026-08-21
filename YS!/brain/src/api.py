@@ -43,6 +43,7 @@ class FuseBody(BaseModel):
     acres: float | None = None
     season: str | None = None
     year: int | None = None
+    budget: float | None = None
     conversation_history: list[dict[str, Any]] | None = None
     conversation_id: str | None = None
 

@@ -1,139 +1,110 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AdaptiveFollowUp } from '../components/pest/AdaptiveFollowUp';
 import { DiagnosisResultSummary } from '../components/pest/DiagnosisResultSummary';
+import { AskAIFab } from '../components/AskAIFab';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { goToAskAI } from '../navigation';
-import { addPlan } from '../services/plan';
 import type { ThemeColors } from '../theme/colors';
 import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import { fonts } from '../theme/typography';
 import type { HomeStackParamList } from '../types';
-import {
-  followUpContextNote,
-  formatObservationDate,
-  formatObservationTime,
-  getCropLabel,
-  getDurationLabel,
-  getSpreadLabel,
-} from '../utils/pestDiagnosis';
+import { formatObservationDate, formatObservationTime } from '../utils/pestDiagnosis';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'PestDiagnosisResult'>;
+
+function stripMd(text: string): string {
+  return String(text || '')
+    .replace(/\*\*/g, '')
+    .trim();
+}
 
 export function PestDiagnosisResultScreen({ navigation, route }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  const { draft, assessment } = route.params;
-  const [followUpAnswer, setFollowUpAnswer] = useState<string | null>(null);
-  const [preventionOpen, setPreventionOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const cropName = getCropLabel(draft.cropId);
-  const spreadLabel = getSpreadLabel(draft.spread);
-  const durationLabel = getDurationLabel(draft.duration);
-  const widespread = draft.spread === 'most-field';
-
-  async function saveObservation() {
-    const extra = followUpAnswer ? `\n${followUpContextNote(followUpAnswer)}` : '';
-    await addPlan(
-      {
-        id: `obs-${assessment.id}`,
-        title: `Field observation — ${cropName}`,
-        description: `${assessment.possibleCategory}. ${spreadLabel}. Noticed ${durationLabel}. Reference ${assessment.id}.${extra}`,
-        status: 'completed',
-        createdAt: draft.capturedAt,
-      },
-      false,
-    );
-    setSaved(true);
-    Alert.alert('Saved', 'Field observation saved locally. The photo was not stored.');
-  }
+  const { draft, assessment, source } = route.params;
+  const live = source === 'cnn' || !('cropId' in assessment && (assessment as { cropId?: string }).cropId);
+  const disease = assessment.possibleCategory;
+  const explanation = stripMd(assessment.explanation || '');
+  const actions = assessment.actions || [];
+  const prevention = assessment.prevention || [];
+  const confidenceScore =
+    'confidenceScore' in assessment && typeof assessment.confidenceScore === 'number'
+      ? assessment.confidenceScore
+      : undefined;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <QuickHelpPageHeader
-          title="Preliminary Assessment"
-          subtitle={`${cropName} • ${spreadLabel} • Noticed ${durationLabel}`}
+          title="Crop health report"
+          subtitle={live ? 'CNN leaf reading with treatment advice' : 'Preliminary assessment'}
           icon={<Ionicons name="document-text-outline" size={22} color={colors.primary} />}
           onBack={() => navigation.goBack()}
         />
 
         <View style={styles.body}>
           <View style={styles.strip}>
-            <Text style={styles.stripTitle}>Field Observation</Text>
-            <Text style={styles.stripLine}>Crop: {cropName}</Text>
+            <Text style={styles.stripTitle}>Scan summary</Text>
+            <Text style={styles.stripLine}>Probable issue: {disease}</Text>
             <Text style={styles.stripLine}>Date: {formatObservationDate(draft.capturedAt)}</Text>
-            <Text style={styles.stripLine}>Spread: {spreadLabel}</Text>
-            <Text style={styles.stripLine}>Assessment reference: {assessment.id}</Text>
-            <Text style={styles.stripHint}>Demonstration reference, not an official case number.</Text>
+            {confidenceScore != null ? (
+              <Text style={styles.stripLine}>
+                Model confidence: {Math.round(confidenceScore * 100)}%
+              </Text>
+            ) : null}
+            <Text style={styles.stripHint}>
+              Confirm with a local agri officer before heavy chemical spray.
+            </Text>
           </View>
 
           <View style={styles.specimen}>
             <Image source={{ uri: draft.imageUri }} style={styles.photo} resizeMode="cover" />
-            <Text style={styles.caption}>Photo provided by farmer</Text>
+            <Text style={styles.caption}>Photo you scanned</Text>
             <Text style={styles.captionMuted}>{formatObservationTime(draft.capturedAt)}</Text>
             <View style={styles.divider} />
           </View>
 
-          <DiagnosisResultSummary assessment={assessment} />
+          <DiagnosisResultSummary assessment={assessment} live={live} />
 
-          {assessment.followUpQuestion ? (
+          {explanation ? (
             <>
-              <AdaptiveFollowUp
-                question={assessment.followUpQuestion}
-                selected={followUpAnswer}
-                onSelect={setFollowUpAnswer}
-              />
-              {followUpAnswer ? (
-                <Text style={styles.followNote}>{followUpContextNote(followUpAnswer)}</Text>
-              ) : null}
+              <Text style={styles.sectionTitle}>What this means</Text>
+              <Text style={styles.explain}>{explanation}</Text>
             </>
           ) : null}
 
-          <Text style={styles.sectionTitle}>What you can do now</Text>
-          {assessment.actions.map((action, index) => (
-            <Text key={action} style={styles.actionLine}>
-              {index + 1}. {action}
-            </Text>
-          ))}
+          <Text style={styles.sectionTitle}>Treatment</Text>
+          {actions.length ? (
+            actions.map((action, index) => (
+              <Text key={`${index}-${action.slice(0, 24)}`} style={styles.actionLine}>
+                {index + 1}. {stripMd(action)}
+              </Text>
+            ))
+          ) : (
+            <Text style={styles.actionLine}>Follow local agri advice for this leaf condition.</Text>
+          )}
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: preventionOpen }}
-            onPress={() => setPreventionOpen((open) => !open)}
-            style={styles.preventBtn}
-          >
-            <Text style={styles.preventTitle}>Prevent similar problems</Text>
-            <Ionicons
-              name={preventionOpen ? 'chevron-up' : 'chevron-down'}
-              size={16}
-              color={colors.primary}
-            />
-          </Pressable>
-          {preventionOpen
-            ? assessment.prevention.map((item) => (
-                <View key={item} style={styles.preventRow}>
-                  <Text style={styles.preventText}>{item}</Text>
-                </View>
-              ))
-            : null}
+          {prevention.length ? (
+            <>
+              <Text style={styles.sectionTitle}>Prevention</Text>
+              {prevention.map((item) => (
+                <Text key={item} style={styles.actionLine}>
+                  • {stripMd(item)}
+                </Text>
+              ))}
+            </>
+          ) : null}
 
-          <View style={[styles.safety, widespread && styles.safetyWide]}>
-            <Ionicons
-              name={widespread ? 'warning-outline' : 'information-circle-outline'}
-              size={18}
-              color="#6B5420"
-            />
+          <View style={styles.safety}>
+            <Ionicons name="information-circle-outline" size={18} color="#6B5420" />
             <Text style={styles.safetyText}>
-              {widespread
-                ? 'This issue appears widespread. Contact an agricultural officer or crop specialist promptly.'
-                : 'This is a preliminary demonstration assessment. Confirm the problem with a qualified agricultural expert before applying chemical treatment.'}
+              This report uses the leaf disease model, then plain-language advice. It is not a lab
+              certificate — get a field officer to confirm if the crop is spreading fast.
             </Text>
           </View>
 
@@ -144,7 +115,8 @@ export function PestDiagnosisResultScreen({ navigation, route }: Props) {
               onPress={() =>
                 goToAskAI({
                   intent: 'chat',
-                  prompt: `Please explain this preliminary crop assessment for my ${cropName}. The problem affects ${spreadLabel} and was noticed ${durationLabel}.`,
+                  prompt: `Please explain more about ${disease} on my crop and how I should treat it.`,
+                  imageUri: draft.imageUri,
                 })
               }
             />
@@ -156,21 +128,10 @@ export function PestDiagnosisResultScreen({ navigation, route }: Props) {
             >
               <Text style={styles.outlinedText}>Check another image</Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                void saveObservation();
-              }}
-              disabled={saved}
-              style={styles.textAction}
-            >
-              <Text style={styles.textActionLabel}>
-                {saved ? 'Field observation saved' : 'Save field observation'}
-              </Text>
-            </Pressable>
           </View>
         </View>
       </ScrollView>
+      <AskAIFab />
     </SafeAreaView>
   );
 }
@@ -238,13 +199,6 @@ const makeStyles = (colors: ThemeColors) =>
       height: StyleSheet.hairlineWidth,
       backgroundColor: colors.border,
     },
-    followNote: {
-      fontFamily: fonts.body,
-      fontSize: 13,
-      lineHeight: 19,
-      color: colors.textMuted,
-      marginBottom: 8,
-    },
     sectionTitle: {
       marginTop: 16,
       marginBottom: 10,
@@ -252,35 +206,19 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 17,
       color: colors.primary,
     },
+    explain: {
+      fontFamily: fonts.body,
+      fontSize: 15,
+      lineHeight: 22,
+      color: colors.text,
+      marginBottom: 4,
+    },
     actionLine: {
       fontFamily: fonts.body,
       fontSize: 15,
       lineHeight: 22,
       color: colors.text,
       marginBottom: 8,
-    },
-    preventBtn: {
-      marginTop: 16,
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    preventTitle: {
-      fontFamily: fonts.semibold,
-      fontSize: 16,
-      color: colors.primary,
-    },
-    preventRow: {
-      paddingVertical: 10,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    preventText: {
-      fontFamily: fonts.body,
-      fontSize: 14,
-      lineHeight: 20,
-      color: colors.text,
     },
     safety: {
       marginTop: 20,
@@ -290,9 +228,6 @@ const makeStyles = (colors: ThemeColors) =>
       borderRadius: 14,
       paddingVertical: 10,
       paddingHorizontal: 12,
-    },
-    safetyWide: {
-      backgroundColor: '#F4E6C8',
     },
     safetyText: {
       flex: 1,
@@ -316,16 +251,6 @@ const makeStyles = (colors: ThemeColors) =>
     outlinedText: {
       fontFamily: fonts.semibold,
       fontSize: 16,
-      color: colors.primary,
-    },
-    textAction: {
-      minHeight: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    textActionLabel: {
-      fontFamily: fonts.semibold,
-      fontSize: 15,
       color: colors.primary,
     },
   });

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CostBreakdownChart } from '../components/financial/CostBreakdownChart';
+import { AskAIFab } from '../components/AskAIFab';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
@@ -264,6 +265,7 @@ export function FinancialEstimateScreen({ navigation, route }: Props) {
           <Text style={styles.basis}>Estimate basis: {estimate.sourceLabel}</Text>
         </ScrollView>
       </SafeAreaView>
+      <AskAIFab />
     </View>
   );
 }

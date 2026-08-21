@@ -4,18 +4,22 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
+import { getAskAiCopy } from '../../i18n/askAi';
 
 type SelectedImagePreviewProps = {
   imageUri: string;
   onRemove: () => void;
+  languageId?: string;
 };
 
 export function SelectedImagePreview({
   imageUri,
   onRemove,
+  languageId = 'en',
 }: SelectedImagePreviewProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const copy = getAskAiCopy(languageId);
   return (
     <View style={styles.container}>
       <View style={styles.previewBox}>
@@ -39,7 +43,7 @@ export function SelectedImagePreview({
 
       <View style={styles.labelBox}>
         <Ionicons name="image-outline" size={14} color={colors.primary} />
-        <Text style={styles.labelText}>Image selected</Text>
+        <Text style={styles.labelText}>{copy.imageSelected}</Text>
       </View>
     </View>
   );

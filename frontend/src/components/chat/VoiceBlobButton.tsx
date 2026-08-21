@@ -167,7 +167,7 @@ export function VoiceBlobButton({
         >
           <Ionicons
             name={isListening ? 'mic' : 'mic-outline'}
-            size={24}
+            size={18}
             color={colors.primary}
           />
         </Animated.View>
@@ -176,19 +176,19 @@ export function VoiceBlobButton({
   );
 }
 
-const BUTTON_SIZE = 58;
+const BUTTON_SIZE = 40;
 
 const makeStyles = (colors: ThemeColors) =>
   StyleSheet.create({
   wrapper: {
-    width: 60,
-    height: 60,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
   touchArea: {
-    width: 60,
-    height: 60,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -208,7 +208,7 @@ const makeStyles = (colors: ThemeColors) =>
     backgroundColor: colors.lightGreen,
     borderWidth: 2,
     borderColor: colors.primary,
-    borderRadius: 24, // organic blob appearance
+    borderRadius: 16,
   },
   pulseRing: {
     position: 'absolute',

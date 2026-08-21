@@ -6,11 +6,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import {
   Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
   useWindowDimensions,
@@ -18,20 +16,19 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WeatherCard } from '../components/WeatherCard';
-import { ChangeLanguageModal } from '../components/ChangeLanguageModal';
+import { AskAIFab } from '../components/AskAIFab';
 import { WorkingPlansHomeBlock } from '../components/home/WorkingPlansHomeBlock';
 import { PhotoSourceSheet, type PhotoCaptureCopy } from '../components/PhotoCapture';
 import { PLACEHOLDER_USER_NAME } from '../constants/app';
 import { getHomeCopy } from '../i18n/home';
-import { resetToLogin } from '../navigation';
 import { pickPhoto, type PhotoSource } from '../services/photoPicker';
 import { getFarmerProfile } from '../services/farmerProfile';
 import { getCurrentlyWorkingPlans } from '../services/plan';
 import { uploadPhoto } from '../services/convo';
-import { getSessionUser, logoutSession } from '../services/firebaseAuth';
+import { getSessionUser } from '../services/firebaseAuth';
 import { getCurrentUser, getLanguageId } from '../services/userStore';
 import { spacing } from '../theme/spacing';
-import { useColors, useTheme, useThemedStyles } from '../theme/ThemeProvider';
+import { useColors, useThemedStyles } from '../theme/ThemeProvider';
 import type { ThemeColors } from '../theme/colors';
 import { fonts } from '../theme/typography';
 import type { FarmPlan, HomeStackParamList, MainTabParamList, RootStackParamList } from '../types';
@@ -49,12 +46,9 @@ export function HomeScreen({ navigation }: Props) {
   const { width: windowWidth } = useWindowDimensions();
   const tileWidth = (windowWidth - spacing.screen * 2 - spacing.md) / 2;
   const colors = useColors();
-  const { isDark, toggleScheme } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [userName, setUserName] = useState(PLACEHOLDER_USER_NAME);
   const [languageId, setLanguageId] = useState('en');
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [languageOpen, setLanguageOpen] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [workingPlans, setWorkingPlans] = useState<FarmPlan[]>([]);
   const initial = userName.trim().charAt(0).toUpperCase() || 'Y';
@@ -159,14 +153,13 @@ export function HomeScreen({ navigation }: Props) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={userName}
-              onPress={() => navigation.navigate('ProfileTab')}
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               style={styles.avatar}
             >
               <Text style={styles.avatarLetter}>{initial}</Text>
-            </Pressable>
+            </View>
 
             <View style={styles.welcomeBlock}>
               <Text style={[styles.welcomeCursive, isIndic && styles.welcomeIndic]}>{copy.welcome}</Text>
@@ -175,16 +168,7 @@ export function HomeScreen({ navigation }: Props) {
               </Text>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={copy.options}
-              onPress={() => setMenuOpen(true)}
-              style={styles.menuBox}
-            >
-              <View style={styles.menuLine} />
-              <View style={styles.menuLine} />
-              <View style={styles.menuLine} />
-            </Pressable>
+            <View style={styles.headerSide} />
           </View>
 
           <WeatherCard languageId={languageId} />
@@ -271,73 +255,13 @@ export function HomeScreen({ navigation }: Props) {
         </ScrollView>
       </SafeAreaView>
 
-      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
-        <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)}>
-          <Pressable style={styles.menuSheet} onPress={() => {}}>
-            <Text style={styles.menuTitle}>{copy.options}</Text>
-            <View style={styles.themeRow}>
-              <Text style={styles.themeLabel}>{copy.darkTheme}</Text>
-              <Switch
-                value={isDark}
-                onValueChange={toggleScheme}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor={isDark ? colors.onPrimary : colors.surface}
-                accessibilityLabel={copy.darkTheme}
-              />
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={copy.changeLanguage}
-              onPress={() => {
-                setMenuOpen(false);
-                setTimeout(() => setLanguageOpen(true), 220);
-              }}
-              style={styles.optionRow}
-            >
-              <Text style={styles.themeLabel}>{copy.changeLanguage}</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={copy.logout}
-              onPress={() => {
-                Alert.alert(copy.logoutTitle, copy.logoutBody, [
-                  { text: copy.cancel, style: 'cancel' },
-                  {
-                    text: copy.logout,
-                    style: 'destructive',
-                    onPress: async () => {
-                      setMenuOpen(false);
-                      await logoutSession();
-                      resetToLogin(languageId);
-                    },
-                  },
-                ]);
-              }}
-              style={styles.optionRow}
-            >
-              <Text style={styles.logoutLabel}>{copy.logout}</Text>
-            </Pressable>
-            <Pressable onPress={() => setMenuOpen(false)} style={styles.menuClose}>
-              <Text style={styles.menuCloseText}>{copy.close}</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      <ChangeLanguageModal
-        visible={languageOpen}
-        languageId={languageId}
-        onClose={() => setLanguageOpen(false)}
-        onChanged={setLanguageId}
-      />
-
       <PhotoSourceSheet
         visible={sourceOpen}
         copy={photoCopy}
         onClose={() => setSourceOpen(false)}
         onPick={capturePhoto}
       />
+      <AskAIFab />
     </View>
   );
 }
@@ -416,22 +340,9 @@ const makeStyles = (colors: ThemeColors) =>
     color: colors.text,
     marginTop: -4,
   },
-  menuBox: {
+  headerSide: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  menuLine: {
-    width: 16,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: colors.primary,
   },
   weatherPlaceholder: {
     height: 150,
@@ -592,61 +503,5 @@ const makeStyles = (colors: ThemeColors) =>
     fontSize: 15,
     lineHeight: 20,
     minHeight: 40,
-  },
-  menuBackdrop: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'flex-start',
-    alignItems: 'flex-end',
-    paddingTop: 72,
-    paddingRight: spacing.screen,
-  },
-  menuSheet: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.card,
-    width: 240,
-  },
-  themeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.compact,
-    marginBottom: spacing.sm,
-  },
-  themeLabel: {
-    color: colors.text,
-    fontFamily: fonts.semibold,
-    fontSize: 15,
-  },
-  optionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 48,
-    marginBottom: spacing.xs,
-  },
-  logoutLabel: {
-    color: colors.error,
-    fontFamily: fonts.semibold,
-    fontSize: 15,
-  },
-  menuTitle: {
-    color: colors.text,
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    marginBottom: spacing.md,
-  },
-  menuClose: {
-    marginTop: spacing.sm,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  menuCloseText: {
-    color: colors.primary,
-    fontFamily: fonts.semibold,
-    fontSize: 15,
   },
 });

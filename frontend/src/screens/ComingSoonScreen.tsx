@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
+import { AskAIFab } from '../components/AskAIFab';
 import { getHomeCopy, type HomeCopy } from '../i18n/home';
 import { getLanguageId } from '../services/userStore';
 import type { ThemeColors } from '../theme/colors';
@@ -105,6 +106,7 @@ function ComingSoonBody({
           </View>
         </View>
       </SafeAreaView>
+      <AskAIFab />
     </View>
   );
 }

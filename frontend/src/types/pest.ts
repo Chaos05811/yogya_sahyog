@@ -34,16 +34,44 @@ export type MockPestAssessment = {
   explanation: string;
 };
 
+/** Live CNN + LLM report used by Pest Diagnosis Quick Help. */
+export type PestLiveReport = {
+  id: string;
+  possibleCategory: string;
+  confidence: AssessmentConfidence;
+  confidenceScore?: number;
+  isConfident?: boolean;
+  severity: AssessmentSeverity;
+  explanation: string;
+  actions: string[];
+  prevention: string[];
+  rawPredictedClass?: string;
+};
+
 export type PestDiagnosisDraft = {
   imageUri: string;
-  cropId: string;
-  spread: SpreadLevel;
-  duration: NoticeDuration;
-  note: string;
+  cropId?: string;
+  spread?: SpreadLevel | '';
+  duration?: NoticeDuration | '';
+  note?: string;
   capturedAt: string;
 };
 
 export type PestDiagnosisResultParams = {
   draft: PestDiagnosisDraft;
-  assessment: MockPestAssessment;
+  assessment: MockPestAssessment | PestLiveReport;
+  source?: 'cnn' | 'mock';
+};
+
+export type PestDiagnoseResponse = {
+  diagnosis: {
+    label?: string;
+    raw_predicted_class?: string;
+    confidence?: number;
+    is_confident?: boolean;
+    threshold?: number;
+  };
+  report: PestLiveReport;
+  answer?: string;
+  via?: string[];
 };

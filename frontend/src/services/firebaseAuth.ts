@@ -1,8 +1,11 @@
 import {
+  EmailAuthProvider,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signOut,
+  updatePassword,
   updateProfile,
   type User,
 } from 'firebase/auth';
@@ -187,4 +190,35 @@ export async function logoutSession(): Promise<void> {
   resetAskAiSession();
   await signOut(auth);
   await logoutCurrentUser();
+}
+
+export async function changePasswordWithCurrent(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
+  const user = auth.currentUser;
+  if (!user?.email) {
+    throw new Error('NO_USER');
+  }
+  try {
+    const credential = EmailAuthProvider.credential(user.email, input.currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    await updatePassword(user, input.newPassword);
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code: unknown }).code)
+        : '';
+    if (
+      code === 'auth/wrong-password' ||
+      code === 'auth/invalid-credential' ||
+      code === 'auth/invalid-login-credentials'
+    ) {
+      throw new Error('WRONG_PASSWORD');
+    }
+    if (code === 'auth/weak-password') {
+      throw new Error('WEAK_PASSWORD');
+    }
+    throw mapAuthError(error, 'Could not change password.');
+  }
 }

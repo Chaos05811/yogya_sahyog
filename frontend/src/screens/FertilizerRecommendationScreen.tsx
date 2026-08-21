@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HorizontalNutrientJourney } from '../components/fertilizer/HorizontalNutrientJourney';
 import { ApplicationTimeline } from '../components/fertilizer/ApplicationTimeline';
 import { OrganicOptionsSheet } from '../components/fertilizer/OrganicOptionsSheet';
+import { AskAIFab } from '../components/AskAIFab';
 import { QuickHelpPageHeader } from '../components/quick-help/QuickHelpPageHeader';
 import { TAB_BAR_CONTENT_HEIGHT } from '../constants/tabs';
 import { goToAskAI } from '../navigation';
@@ -235,6 +236,7 @@ export function FertilizerRecommendationScreen({ navigation, route }: Props) {
       </ScrollView>
 
       <OrganicOptionsSheet visible={organicOpen} onClose={() => setOrganicOpen(false)} />
+      <AskAIFab />
     </SafeAreaView>
   );
 }

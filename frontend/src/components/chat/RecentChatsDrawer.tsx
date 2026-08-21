@@ -19,6 +19,7 @@ import type { ThemeColors } from '../../theme/colors';
 import { useColors, useThemedStyles } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/typography';
 import type { Conversation } from '../../types/chat';
+import { getAskAiCopy } from '../../i18n/askAi';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = Math.round(SCREEN_WIDTH * 0.84);
@@ -31,6 +32,7 @@ type RecentChatsDrawerProps = {
   onSelectConversation: (conv: Conversation) => void;
   onDeleteConversation: (convId: string) => void;
   onNewConversation: () => void;
+  languageId?: string;
 };
 
 export function RecentChatsDrawer({
@@ -41,9 +43,11 @@ export function RecentChatsDrawer({
   onSelectConversation,
   onDeleteConversation,
   onNewConversation,
+  languageId = 'en',
 }: RecentChatsDrawerProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const copy = getAskAiCopy(languageId);
   const insets = useSafeAreaInsets();
   const [renderModal, setRenderModal] = useState(visible);
 
@@ -119,9 +123,9 @@ export function RecentChatsDrawer({
       const ampm = hours >= 12 ? 'PM' : 'AM';
       hours = hours % 12 || 12;
       const minsStr = mins < 10 ? `0${mins}` : `${mins}`;
-      return `Today, ${hours}:${minsStr} ${ampm}`;
+      return `${copy.todayTime}, ${hours}:${minsStr} ${ampm}`;
     } else if (diffDays === 1) {
-      return 'Yesterday';
+      return copy.yesterday;
     } else {
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       return `${date.getDate()} ${months[date.getMonth()]}`;
@@ -130,15 +134,15 @@ export function RecentChatsDrawer({
 
   const handleDeletePress = (conv: Conversation) => {
     Alert.alert(
-      'Delete conversation?',
-      'This conversation will be removed from your recent chats.',
+      copy.deleteTitle,
+      copy.deleteBody,
       [
         {
-          text: 'Cancel',
+          text: copy.deleteCancel,
           style: 'cancel',
         },
         {
-          text: 'Delete',
+          text: copy.deleteConfirm,
           style: 'destructive',
           onPress: () => onDeleteConversation(conv.id),
         },
@@ -196,9 +200,9 @@ export function RecentChatsDrawer({
                 />
               </View>
               <View>
-                <Text style={styles.drawerTitle}>Recent chats</Text>
+                <Text style={styles.drawerTitle}>{copy.drawerTitle}</Text>
                 <Text style={styles.drawerSubtitle}>
-                  Your agricultural conversations
+                  {copy.drawerSubtitle}
                 </Text>
               </View>
             </View>
@@ -234,7 +238,7 @@ export function RecentChatsDrawer({
                 size={20}
                 color={colors.primary}
               />
-              <Text style={styles.newConvText}>+ New conversation</Text>
+              <Text style={styles.newConvText}>{copy.newConversation}</Text>
             </Pressable>
           </View>
 
@@ -254,9 +258,9 @@ export function RecentChatsDrawer({
                     color={colors.mutedSage}
                   />
                 </View>
-                <Text style={styles.emptyTitle}>No recent chats</Text>
+                <Text style={styles.emptyTitle}>{copy.emptyTitle}</Text>
                 <Text style={styles.emptyText}>
-                  Your conversations with Yogya Sahyog will appear here.
+                  {copy.emptyBody}
                 </Text>
               </View>
             ) : (
@@ -314,7 +318,7 @@ export function RecentChatsDrawer({
                         </Text>
                         {isActive && (
                           <View style={styles.activeBadge}>
-                            <Text style={styles.activeBadgeText}>Active</Text>
+                            <Text style={styles.activeBadgeText}>{copy.active}</Text>
                           </View>
                         )}
                       </View>

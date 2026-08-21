@@ -22,8 +22,12 @@ sys.path.insert(0, str(SRC_DIR))
 sys.path.insert(0, str(SRC_DIR.parents[1]))
 
 from config import BRAIN_URL, CLIENT_TIMEOUT_S, HOST, LLM_MODEL, LLM_PORT  # noqa: E402
-from main.llm_client import generate_stream  # noqa: E402
-from processor import IRRELEVANT_REPLY, SYSTEM, build_prompt, process_fusion  # noqa: E402
+from processor import (  # noqa: E402
+    ensure_farmer_answer,
+    humanize_fusion,
+    humanize_fusion_stream,
+    process_fusion,
+)
 
 app = FastAPI(title="Farm LLM Frontend", version="1.0.0")
 app.add_middleware(
@@ -51,15 +55,32 @@ class ChatBody(BaseModel):
     acres: float | None = None
     season: str | None = None
     year: int | None = None
+    budget: float | None = None
     fusion_id: str | None = None
     image_base64: str | None = None
     image_name: str | None = None
     conversation_history: list[HistoryTurn] | list[dict[str, Any]] | None = None
     conversation_id: str | None = None
+    plans_summary: list[dict[str, Any]] | None = None
+    uuid: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    locationSource: str | None = None
 
 
 def _brain_payload(body: ChatBody) -> dict[str, Any]:
-    data = body.model_dump(exclude={"fusion_id", "image_base64", "image_name"})
+    data = body.model_dump(
+        exclude={
+            "fusion_id",
+            "image_base64",
+            "image_name",
+            "plans_summary",
+            "uuid",
+            "latitude",
+            "longitude",
+            "locationSource",
+        }
+    )
     history = data.get("conversation_history")
     if isinstance(history, list):
         cleaned = []
@@ -75,12 +96,11 @@ def _brain_payload(body: ChatBody) -> dict[str, Any]:
     return {k: v for k, v in data.items() if v is not None}
 
 
-def _is_off_topic(fusion: dict[str, Any]) -> bool:
-    if fusion.get("off_topic"):
-        return True
-    intents = (fusion.get("intent") or {}).get("intents") or []
-    farm = {"disease", "advisory", "best_crop", "knowledge", "greeting"}
-    return "irrelevant" in intents and not (farm & set(intents))
+def _attach_plans(fusion: dict[str, Any], body: ChatBody) -> dict[str, Any]:
+    if body.plans_summary:
+        fusion = dict(fusion)
+        fusion["plans_summary"] = body.plans_summary
+    return fusion
 
 
 def _sources(fusion: dict[str, Any]) -> list[dict[str, Any]]:
@@ -98,8 +118,10 @@ def _sources(fusion: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _done_payload(question: str, fusion: dict[str, Any], answer: str, model: str) -> dict[str, Any]:
+    # Never put raw fusion JSON in `answer`. Keep fusion for backend metadata only.
+    safe = ensure_farmer_answer(question, fusion, answer)
     return {
-        "answer": answer,
+        "answer": safe,
         "model": model,
         "fusion_id": fusion.get("fusion_id"),
         "intents": (fusion.get("intent") or {}).get("intents") or [],
@@ -136,56 +158,36 @@ def _resolve_chat(body: ChatBody) -> tuple[str, dict[str, Any]]:
     return body.question, fusion
 
 
+def _yield_human_answer(
+    question: str,
+    fusion: dict[str, Any],
+    conversation_history: list[dict[str, Any]] | None = None,
+) -> Iterator[str]:
+    """Pipeline: fusion JSON → humanizer LLM → stream chat prose token-by-token."""
+    yield _sse("status", {"stage": "humanizing", "fusion_id": fusion.get("fusion_id")})
+    streamed: list[str] = []
+    for piece in humanize_fusion_stream(question, fusion, conversation_history):
+        if not piece:
+            continue
+        streamed.append(piece)
+        yield _sse("token", {"text": piece})
+    raw = "".join(streamed)
+    answer = ensure_farmer_answer(question, fusion, raw or None)
+    # If nothing streamed (LLM failed before tokens), push the final answer once.
+    if answer and not streamed:
+        yield _sse("token", {"text": answer})
+    yield _sse(
+        "done",
+        _done_payload(question, fusion, answer, LLM_MODEL),
+    )
+
+
 def _token_events(
     question: str,
     fusion: dict[str, Any],
     conversation_history: list[dict[str, Any]] | None = None,
 ) -> Iterator[str]:
-    if _is_off_topic(fusion):
-        answer = fusion.get("canned_reply") or IRRELEVANT_REPLY
-        yield _sse("token", {"text": answer})
-        yield _sse("done", _done_payload(question, fusion, answer, "off_topic_guard"))
-        return
-
-    if fusion.get("greeting") or "greeting" in ((fusion.get("intent") or {}).get("intents") or []):
-        result = process_fusion(question, fusion, conversation_history)
-        answer = (result.get("answer") or fusion.get("canned_reply") or "").strip()
-        # Never stream raw fusion JSON for greetings.
-        if not answer or answer.lstrip().startswith("{") or answer.lstrip().startswith("["):
-            answer = fusion.get("canned_reply") or (
-                "Welcome. I can help with crops, fertilizer, plant disease, farm weather, "
-                "and government farm schemes. What would you like help with today?"
-            )
-        yield _sse("token", {"text": answer})
-        yield _sse("done", _done_payload(question, fusion, answer, result.get("model") or "greeting_canned"))
-        return
-
-    collected: list[str] = []
-    for piece in generate_stream(
-        build_prompt(question, fusion, conversation_history),
-        system=SYSTEM,
-        temperature=0.2,
-    ):
-        if not piece:
-            continue
-        collected.append(piece)
-        yield _sse("token", {"text": piece})
-    answer = "".join(collected)
-    # Coverage repair without breaking the already-streamed prefix: only replace if JSON-like.
-    from processor import _append_missing_facts, _looks_like_json, _template_from_pack
-
-    if _looks_like_json(answer):
-        answer = _template_from_pack(question, fusion)
-        yield _sse("token", {"text": "\n\n" + answer})
-    else:
-        repaired = _append_missing_facts(answer, fusion, question)
-        if repaired != answer:
-            suffix = repaired[len(answer) :]
-            if suffix:
-                yield _sse("token", {"text": suffix})
-            answer = repaired
-    yield _sse("done", _done_payload(question, fusion, answer, LLM_MODEL))
-
+    yield from _yield_human_answer(question, fusion, conversation_history)
 
 def _history_from_body(body: ChatBody) -> list[dict[str, Any]] | None:
     raw = body.conversation_history
@@ -267,9 +269,10 @@ def health():
 
 @app.post("/chat")
 def chat(body: ChatBody):
-    """Overall JSON entry: farm fields + optional image_base64, then farmer reply."""
+    """Fuse (if needed) then humanize fusion JSON into a farmer chat reply."""
     try:
         question, fusion = _resolve_chat(body)
+        fusion = _attach_plans(fusion, body)
         return process_fusion(question, fusion, _history_from_body(body))
     except HTTPException:
         raise
@@ -277,19 +280,44 @@ def chat(body: ChatBody):
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
+class HumanizeBody(BaseModel):
+    question: str | None = None
+    fusion: dict[str, Any]
+    conversation_history: list[dict[str, Any]] | None = None
+
+
+@app.post("/humanize")
+def humanize(body: HumanizeBody):
+    """Explicit pipeline step: fusion JSON in → human-readable chat answer out."""
+    try:
+        fusion = body.fusion or {}
+        question = body.question or fusion.get("question") or ""
+        answer = humanize_fusion(question, fusion, body.conversation_history)
+        answer = ensure_farmer_answer(question, fusion, answer)
+        return {
+            "answer": answer,
+            "model": LLM_MODEL,
+            "fusion_id": fusion.get("fusion_id"),
+            "stage": "humanized",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
 @app.post("/chat-stream")
 def chat_stream(body: ChatBody):
-    """Same overall JSON as /chat; streams only the final farmer-facing LLM text."""
+    """Fuse → humanize → stream only the farmer-facing text (never raw fusion)."""
 
     def events() -> Iterator[str]:
         yield _sse("status", {"stage": "fusing"})
         try:
             question, fusion = _resolve_chat(body)
+            fusion = _attach_plans(fusion, body)
             history = _history_from_body(body)
             yield _sse(
                 "status",
                 {
-                    "stage": "writing",
+                    "stage": "fused",
                     "fusion_id": fusion.get("fusion_id"),
                     "intents": (fusion.get("intent") or {}).get("intents") or [],
                     "models_called": fusion.get("models_called") or [],

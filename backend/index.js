@@ -4,7 +4,7 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
 const admin = require('firebase-admin');
-const { createUser, getUser, pingDynamo, updateLocation, updateProfile, saveUserScheme, TABLE, REGION } = require('./usersStore');
+const { createUser, getUser, pingDynamo, updateLocation, updateProfile, saveUserScheme, appendFeedback, TABLE, REGION } = require('./usersStore');
 const { lookupPlace } = require('./geocode');
 const { getFieldWeather } = require('./weather');
 const { rainMm, loadFarmContext } = require('./farmContext');
@@ -13,9 +13,13 @@ const { listConversations, listMessages, getConversation, deleteConversation } =
 const { sendChat, sendChatStream } = require('./chatService');
 const { refreshFarmerSchemes, savedSchemesForFarmer } = require('./ragClient');
 const { estimateCultivationCost, recommendFertilizer } = require('./predictionClient');
+const { diagnosePestFromBody } = require('./pestDiagnose');
 const { uploadPending } = require('./s3Store');
-const { createPlan, addPlanImage, listPlans, getPlan, toFarmPlan } = require('./planStore');
+const { createPlan, addPlanImage, listPlans, getPlan, toFarmPlan, updatePlan, deletePlan } = require('./planStore');
+const { planFromContext } = require('./planningClient');
 const { nowIso } = require('./ids');
+const { farmFields } = require('./farmContext');
+const { translateText, translateMany, synthesizeSpeech, recognizeSpeech } = require('./googleSpeech');
 const { devError, devLog } = require('./devLog');
 
 const serviceAccountPath = path.join(__dirname, 'serviceAccount.json');
@@ -245,6 +249,35 @@ app.get('/schemes', async (req, res) => {
   }
 });
 
+app.post('/feedback', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid.trim() : '';
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  const languageId =
+    typeof req.body?.languageId === 'string' ? req.body.languageId.trim() : 'en';
+
+  if (!uuid) {
+    res.status(400).json({ error: 'uuid is required' });
+    return;
+  }
+  if (!text) {
+    res.status(400).json({ error: 'text is required' });
+    return;
+  }
+
+  try {
+    await appendFeedback(uuid, {
+      text,
+      languageId: languageId || 'en',
+      createdAt: nowIso(),
+    });
+    res.json({ ok: true });
+  } catch (error) {
+    devError('error', 'POST /feedback', error);
+    const status = error.message?.includes('not found') ? 404 : 500;
+    res.status(status).json({ error: error.message || 'Could not save feedback.' });
+  }
+});
+
 /** Quick Help → Financial Support: budget model only (no brain/RAG/CNN/LLM). */
 app.post('/financial/estimate', async (req, res) => {
   const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid.trim() : '';
@@ -356,6 +389,27 @@ app.post('/fertilizer/recommend', async (req, res) => {
   }
 });
 
+/**
+ * Pest Diagnosis Quick Help — CNN classify leaf, then LLM explain disease + treatment.
+ * Skips brain fusion, RAG, and prediction.
+ */
+app.post('/pest/diagnose', async (req, res) => {
+  try {
+    const result = await diagnosePestFromBody({
+      image_base64: req.body?.image_base64,
+      mime: req.body?.mime,
+      s3_key: req.body?.s3_key,
+      question: req.body?.question,
+    });
+    res.json(result);
+  } catch (error) {
+    devError('error', 'POST /pest/diagnose', error);
+    res.status(error.status || 500).json({
+      error: error.message || 'Could not diagnose crop photo.',
+    });
+  }
+});
+
 app.get('/weather', async (req, res) => {
   const uuid = typeof req.query.uuid === 'string' ? req.query.uuid.trim() : '';
   if (!uuid) {
@@ -444,11 +498,17 @@ app.post('/conversations/:convoid/delete', async (req, res) => {
 
 function chatRequestFields(req) {
   const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
-  const question = typeof req.body?.question === 'string' ? req.body.question : '';
+  let question = typeof req.body?.question === 'string' ? req.body.question : '';
   const rawConvo = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
   const convoid = rawConvo.startsWith('draft-') ? '' : rawConvo;
   const s3Key = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
-  const intentHint = typeof req.body?.intent === 'string' ? req.body.intent : '';
+  let intentHint = typeof req.body?.intent === 'string' ? req.body.intent : '';
+  if (!question.trim() && s3Key) {
+    question = 'Tell me the health and other information of this plant';
+    if (!intentHint) {
+      intentHint = 'disease';
+    }
+  }
   return { uuid, question, convoid, s3Key, intentHint };
 }
 
@@ -579,6 +639,201 @@ app.get('/plans/:pid', async (req, res) => {
   }
 });
 
+const PHOTO_STAGES = new Set(['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides']);
+
+function normalizePhotoStage(stage) {
+  const key = String(stage || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+  return PHOTO_STAGES.has(key) ? key : '';
+}
+
+function buildFusionSummaryFromMessages(messages) {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const meta = messages[i]?.metadata;
+    if (!meta || typeof meta !== 'object') {
+      continue;
+    }
+    const summary = {};
+    if (meta.analysis?.crop) {
+      summary.crop = meta.analysis.crop;
+    }
+    if (meta.intent) {
+      summary.intent = meta.intent;
+    }
+    if (meta.analysis?.condition) {
+      summary.condition = meta.analysis.condition;
+    }
+    if (Object.keys(summary).length) {
+      return summary;
+    }
+  }
+  return {};
+}
+
+app.post('/plans/from-chat', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
+  const convoid = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
+  const pendingKey = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
+  const cropHint = typeof req.body?.crop === 'string' ? req.body.crop : '';
+  if (!uuid || !convoid) {
+    res.status(400).json({ error: 'uuid and convoid are required' });
+    return;
+  }
+  try {
+    const messages = await listMessages(convoid);
+    const history = [];
+    for (const item of messages) {
+      const content = typeof item.content === 'string' ? item.content.trim() : '';
+      if (!content) {
+        continue;
+      }
+      history.push({
+        role: item.role === 'llm' || item.role === 'assistant' ? 'assistant' : 'user',
+        content: content.slice(0, 1200),
+      });
+    }
+    const farm = await farmFields(uuid).catch((error) => {
+      devError('planning', 'farm context for from-chat failed', error);
+      return {};
+    });
+    const fusionSummary = buildFusionSummaryFromMessages(messages);
+    if (cropHint) {
+      fusionSummary.crop = cropHint;
+      farm.crop = farm.crop || cropHint;
+    }
+    let drafted;
+    try {
+      drafted = await planFromContext({
+        conversation_history: history.slice(-16),
+        ...farm,
+        crop: farm.crop || cropHint || fusionSummary.crop,
+        fusion_summary: fusionSummary,
+        question: history.filter((t) => t.role === 'user').slice(-1)[0]?.content || '',
+      });
+    } catch (error) {
+      devError('planning', 'from-chat planning failed, using thin plan', error);
+      drafted = {
+        title: `${farm.crop || cropHint || 'Crop'} plan`,
+        description: 'Plan created from your chat. Open it to follow the next field step.',
+        crop: farm.crop || cropHint || '',
+        season: farm.season || '',
+        budget: '',
+        stage_progress: {
+          done_count: farm.crop || cropHint ? 1 : 0,
+          current_step: farm.crop || cropHint ? 'Land preparation' : 'Crop',
+          steps: [
+            'Crop',
+            'Land preparation',
+            'Seed',
+            'Seed treatment',
+            'Sowing',
+            'Fertilizer',
+            'Irrigation',
+            'Weeding',
+            'Pesticides',
+            'Labour',
+            'Machinery',
+            'Harvesting',
+            'Post-harvest',
+            'Transport',
+          ],
+          photo_stages: ['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides'],
+        },
+        photo_stages: ['sowing', 'fertilizer', 'irrigation', 'weeding', 'pesticides'],
+      };
+    }
+    const progress = drafted.stage_progress || {};
+    if (!Array.isArray(progress.photo_stages)) {
+      progress.photo_stages = drafted.photo_stages || [
+        'sowing',
+        'fertilizer',
+        'irrigation',
+        'weeding',
+        'pesticides',
+      ];
+    }
+    const plan = await createPlan({
+      uuid,
+      convoid,
+      crop: drafted.crop || farm.crop || cropHint || '',
+      budget: drafted.budget || '',
+      title: drafted.title,
+      description: drafted.description,
+      season: drafted.season || farm.season || '',
+      acres: farm.acres,
+      location: {
+        state: farm.state,
+        district: farm.district,
+        town: farm.town,
+      },
+      weather:
+        farm.temp != null
+          ? { temp: farm.temp, humidity: farm.humidity, rain: farm.rain }
+          : undefined,
+      stage_progress: progress,
+      pendingKey: pendingKey || undefined,
+      stage: 'active',
+      status: 'ongoing',
+    });
+    res.status(201).json({
+      ...plan,
+      plan: toFarmPlan(plan),
+      pid: plan.pid,
+    });
+  } catch (error) {
+    devError('error', 'POST /plans/from-chat', error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not create plan from chat.' });
+  }
+});
+
+app.patch('/plans/:pid', async (req, res) => {
+  const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
+  const pid = req.params.pid;
+  if (!uuid || !pid) {
+    res.status(400).json({ error: 'uuid and pid are required' });
+    return;
+  }
+  try {
+    const patch = {};
+    ['title', 'description', 'crop', 'budget', 'season', 'status', 'stage', 'notes'].forEach((key) => {
+      if (typeof req.body?.[key] === 'string') {
+        patch[key] = req.body[key];
+      }
+    });
+    if (req.body?.stage_progress && typeof req.body.stage_progress === 'object') {
+      patch.stage_progress = req.body.stage_progress;
+    }
+    const updated = await updatePlan(uuid, pid, patch);
+    res.json({ plan: toFarmPlan(updated) });
+  } catch (error) {
+    devError('error', `PATCH /plans/${pid}`, error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not update plan.' });
+  }
+});
+
+app.post('/plans/:pid/delete', async (req, res) => {
+  const uuid =
+    typeof req.body?.uuid === 'string'
+      ? req.body.uuid
+      : typeof req.query.uuid === 'string'
+        ? req.query.uuid
+        : '';
+  const pid = req.params.pid;
+  if (!uuid || !pid) {
+    res.status(400).json({ error: 'uuid and pid are required' });
+    return;
+  }
+  try {
+    await deletePlan(uuid, pid);
+    res.json({ ok: true, pid });
+  } catch (error) {
+    devError('error', `POST /plans/${pid}/delete`, error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not delete plan.' });
+  }
+});
+
 app.post('/plans', async (req, res) => {
   const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
   const convoid = typeof req.body?.convoid === 'string' ? req.body.convoid : '';
@@ -607,17 +862,75 @@ app.post('/plans', async (req, res) => {
 app.post('/plans/:pid/photos', async (req, res) => {
   const uuid = typeof req.body?.uuid === 'string' ? req.body.uuid : '';
   const pendingKey = typeof req.body?.s3_key === 'string' ? req.body.s3_key : '';
+  const stage = normalizePhotoStage(req.body?.stage);
   const pid = req.params.pid;
   if (!uuid || !pendingKey || !pid) {
     res.status(400).json({ error: 'uuid, pid, and s3_key are required' });
     return;
   }
+  if (!stage) {
+    res.status(400).json({
+      error: 'stage must be one of sowing, fertilizer, irrigation, weeding, pesticides',
+    });
+    return;
+  }
   try {
-    const plan = await addPlanImage(uuid, pid, pendingKey);
-    res.json(plan);
+    const plan = await addPlanImage(uuid, pid, pendingKey, stage);
+    res.json({ plan: toFarmPlan(plan) });
   } catch (error) {
     devError('error', 'POST /plans/:pid/photos', error);
     res.status(500).json({ error: error.message || 'Could not attach photo.' });
+  }
+});
+
+app.post('/speech/translate', async (req, res) => {
+  const text = typeof req.body?.text === 'string' ? req.body.text : '';
+  const texts = Array.isArray(req.body?.texts) ? req.body.texts.map(String) : null;
+  const languageId = typeof req.body?.languageId === 'string' ? req.body.languageId : 'en';
+  const source = typeof req.body?.source === 'string' ? req.body.source : 'en';
+  try {
+    if (texts) {
+      const translated = await translateMany(texts, languageId, source);
+      res.json({ texts: translated, languageId });
+      return;
+    }
+    const translated = await translateText(text, languageId, source);
+    res.json({ text: translated, languageId });
+  } catch (error) {
+    devError('error', 'POST /speech/translate', error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not translate.' });
+  }
+});
+
+app.post('/speech/tts', async (req, res) => {
+  const text = typeof req.body?.text === 'string' ? req.body.text : '';
+  const languageId = typeof req.body?.languageId === 'string' ? req.body.languageId : 'en';
+  try {
+    const spoken = await synthesizeSpeech(text, languageId);
+    res.json(spoken);
+  } catch (error) {
+    devError('error', 'POST /speech/tts', error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not speak.' });
+  }
+});
+
+app.post('/speech/stt', async (req, res) => {
+  const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64 : '';
+  const languageId = typeof req.body?.languageId === 'string' ? req.body.languageId : 'en';
+  const encoding = typeof req.body?.encoding === 'string' ? req.body.encoding : 'AMR';
+  const sampleRateHertz =
+    typeof req.body?.sampleRateHertz === 'number' ? req.body.sampleRateHertz : undefined;
+  try {
+    const result = await recognizeSpeech({
+      audioBase64,
+      languageId,
+      encoding,
+      sampleRateHertz,
+    });
+    res.json(result);
+  } catch (error) {
+    devError('error', 'POST /speech/stt', error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not transcribe.' });
   }
 });
 

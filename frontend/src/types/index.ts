@@ -27,6 +27,8 @@ export type SavedLandSelection = {
 
 export type FarmPlanStatus = 'ongoing' | 'completed';
 
+export type PlanMilestoneStatus = 'done' | 'current' | 'upcoming';
+
 export type FarmPlanBudgetBreakdown = {
   seeds: number;
   fertilizer: number;
@@ -45,7 +47,21 @@ export type FarmPlanBudgetEstimate = {
 export type FarmPlanStageProgress = {
   done_count?: number;
   current_step?: string;
-  steps?: string[];
+  steps?: string[] | Array<{
+    id?: string;
+    title?: string;
+    status?: PlanMilestoneStatus;
+    detail?: string;
+    value?: string;
+  }>;
+  milestones?: Array<{
+    id?: string;
+    title?: string;
+    status?: PlanMilestoneStatus;
+    detail?: string;
+    value?: string;
+  }>;
+  photo_stages?: string[];
 };
 
 export type FarmPlan = {
@@ -62,9 +78,10 @@ export type FarmPlan = {
   budget?: string | number;
   budgetEstimate?: FarmPlanBudgetEstimate;
   stageProgress?: FarmPlanStageProgress;
+  photoStages?: string[];
+  /** Stage id → S3 key (or numeric keys for older uploads). */
+  photos?: Record<string, string>;
 };
-
-export type PlanMilestoneStatus = 'done' | 'current' | 'upcoming';
 
 export type PlanMilestone = {
   id: string;
@@ -83,6 +100,8 @@ export type WeatherDay = {
   lowC: number;
   rainChance: number;
 };
+
+import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type {
   CalculatedCropEstimate,
@@ -128,8 +147,19 @@ export type HomeStackParamList = {
   GovernmentSchemes: GovernmentSchemeFilterParams | undefined;
 };
 
+export type ProfileStackParamList = {
+  ProfileHub: undefined;
+  EditProfile: undefined;
+  ChangeLanguage: undefined;
+  ChangePassword: undefined;
+  EnrolledSchemes: undefined;
+  EnrolledSchemeDetail: { schemeId: string };
+  FarmBudget: undefined;
+  Feedback: undefined;
+};
+
 export type MainTabParamList = {
-  HomeTab: undefined;
+  HomeTab: NavigatorScreenParams<HomeStackParamList> | undefined;
   NewsTab: undefined;
   KnowledgeTab: undefined;
   ProfileTab: undefined;
@@ -141,7 +171,7 @@ export type RootStackParamList = {
   SignUp: { languageId?: string };
   ForgotPassword: { languageId?: string };
   Location: { from?: 'profile' | 'fertilizer' } | undefined;
-  Main: undefined;
+  Main: NavigatorScreenParams<MainTabParamList> | undefined;
   Home: undefined;
   Profile: undefined;
   Plans: undefined;
