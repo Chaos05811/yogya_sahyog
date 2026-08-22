@@ -68,14 +68,31 @@ function dedupeMessages(messages: ChatMessage[]): ChatMessage[] {
   return out;
 }
 
+/** Same photo URI only on the first bubble that has it. */
+function dedupeImages(messages: ChatMessage[]): ChatMessage[] {
+  const seen = new Set<string>();
+  return messages.map((msg) => {
+    const uri = msg.imageUri;
+    if (!uri) {
+      return msg;
+    }
+    if (seen.has(uri)) {
+      return { ...msg, imageUri: undefined };
+    }
+    seen.add(uri);
+    return msg;
+  });
+}
+
 function formatChatTime(): string {
   const now = new Date();
   let hours = now.getHours();
   const minutes = now.getMinutes();
+  const seconds = now.getSeconds();
   const ampm = hours >= 12 ? 'PM' : 'AM';
   hours = hours % 12 || 12;
-  const minutesStr = minutes < 10 ? `0${minutes}` : `${minutes}`;
-  return `${hours}:${minutesStr} ${ampm}`;
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  return `${hours}:${pad(minutes)}:${pad(seconds)} ${ampm}`;
 }
 
 const DEFAULT_IMAGE_QUESTION =
@@ -276,7 +293,7 @@ export function AskAIScreen({ navigation, route }: Props) {
   const activeConversation =
     conversations.find((c) => c.id === activeConversationId) || conversations[0];
 
-  const currentMessages = dedupeMessages(activeConversation?.messages ?? []);
+  const currentMessages = dedupeImages(dedupeMessages(activeConversation?.messages ?? []));
   const hasUserMessage = currentMessages.some((msg) => msg.role === 'user');
   const showSuggestions = !hasUserMessage;
 
@@ -371,7 +388,7 @@ export function AskAIScreen({ navigation, route }: Props) {
 
     let targetConvId = activeConversation.id;
     const imageUri = selectedImageUri;
-    let s3Key = pendingS3Key;
+    let s3Key = hasImage ? pendingS3Key : null;
     const intent =
       route.params?.intent === 'diagnose'
         ? 'disease'
@@ -421,7 +438,7 @@ export function AskAIScreen({ navigation, route }: Props) {
         },
         {
           onStart: (data) => {
-            if (data.user_message?.s3_key) {
+            if (hasImage && data.user_message?.s3_key) {
               setPendingS3Key(data.user_message.s3_key);
             }
             setConversations((prev) => {
@@ -474,7 +491,7 @@ export function AskAIScreen({ navigation, route }: Props) {
           },
         },
       );
-      setPendingS3Key(result.user_message.s3_key || s3Key);
+      setPendingS3Key(hasImage ? result.user_message.s3_key || s3Key : null);
 
       const rawAnswer = (() => {
         const raw = (result.answer || '').trim();

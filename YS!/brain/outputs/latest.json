@@ -1,7 +1,7 @@
 {
-  "fusion_id": "45e259376512",
-  "generated_at": "2026-08-22T03:20:14.257516+00:00",
-  "question": "125000",
+  "fusion_id": "73443ec0c35c",
+  "generated_at": "2026-08-22T03:24:55.309474+00:00",
+  "question": "Mustard",
   "intent": {
     "intents": [
       "planning"
@@ -14,38 +14,40 @@
     "needs_prediction": false,
     "needs_rag": false,
     "prediction_mode": "none",
-    "dialogue": "awaiting_crop",
+    "dialogue": "plan_ready",
     "extracted": {
-      "budget": 125000.0
+      "crop": "Mustard",
+      "budget": 50000.0
     },
-    "reason": "budget received after ask",
+    "reason": "crop received after ask",
     "via": "fallback",
-    "awaiting_crop": true,
-    "can_create_plan": false
+    "plan_ready": true,
+    "can_create_plan": true
   },
   "inputs": {
     "state": "Gujarat",
     "district": "Gandhinagar",
     "town": "Gujarat International Finance Tec-City",
+    "crop": "Mustard",
     "acres": 18.188477930677028,
     "temp": 26.899999618530273,
     "humidity": 83.66584777832031,
     "rain": 0.6,
     "season": "Kharif",
     "year": 2026,
-    "budget": 125000.0
+    "budget": 50000.0
   },
   "models_called": [
     "intent"
   ],
   "errors": [],
-  "awaiting_crop": true,
-  "can_create_plan": false,
-  "dialogue": "awaiting_crop",
-  "canned_reply": "Got it — budget about ₹125,000. I have your budget. Which crop do you want to harvest this season? For example: wheat, rice, cotton, or mustard. Farm on file: Gujarat International Finance Tec-City, Gandhinagar, Gujarat.",
+  "plan_ready": true,
+  "can_create_plan": true,
+  "dialogue": "plan_ready",
+  "canned_reply": "Got it — budget about ₹50,000. Thanks — I have your budget. I can now build a practical crop plan for your farm from this chat. Tap **Create crop plan** below, or tell me if you want to change the crop or budget first. Location used: Gujarat International Finance Tec-City, Gandhinagar, Gujarat. Crop: Mustard.",
   "notes": [
-    "planning: budget known; ask which crop to harvest"
+    "planning: budget and crop ready; unlock create-plan"
   ],
   "missing": [],
-  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260822T032014Z_45e259376512.json"
+  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260822T032455Z_73443ec0c35c.json"
 }

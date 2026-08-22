@@ -115,6 +115,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body;
 }
 
+function pad2(value: number): string {
+  return value < 10 ? `0${value}` : `${value}`;
+}
+
 function formatChatTime(iso?: string): string {
   const now = iso ? new Date(iso) : new Date();
   if (Number.isNaN(now.getTime())) {
@@ -122,10 +126,22 @@ function formatChatTime(iso?: string): string {
   }
   let hours = now.getHours();
   const minutes = now.getMinutes();
+  const seconds = now.getSeconds();
   const ampm = hours >= 12 ? 'PM' : 'AM';
   hours = hours % 12 || 12;
-  const minutesStr = minutes < 10 ? `0${minutes}` : `${String(minutes)}`;
-  return `${hours}:${minutesStr} ${ampm}`;
+  return `${hours}:${pad2(minutes)}:${pad2(seconds)} ${ampm}`;
+}
+
+/** Parse `2026-08-22T03-21-45-123Z.jpg` from an S3 key into epoch ms. */
+export function photoStampMs(s3Key?: string): number | null {
+  const name = String(s3Key || '').split('/').pop() || '';
+  const match = name.match(/^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})(?:-(\d+))?Z/i);
+  if (!match) {
+    return null;
+  }
+  const iso = `${match[1]}:${match[2]}:${match[3]}.${match[4] || '000'}Z`;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
 }
 
 export function greetConversation(id: string, languageId = 'en'): Conversation {
@@ -152,19 +168,58 @@ export function isDraftId(id: string): boolean {
 }
 
 function toUiMessage(msg: ServerMessage, imageUri?: string): ChatMessage {
-  const photo =
-    msg.role === 'user'
-      ? imageUri || msg.photo_url || undefined
-      : undefined;
   return {
     id: msg.message_id,
     role: msg.role === 'llm' ? 'assistant' : 'user',
     text: msg.content || undefined,
-    imageUri: photo,
+    imageUri: msg.role === 'user' ? imageUri : undefined,
     timestamp: formatChatTime(msg.created_at),
     action:
       msg.role === 'llm' ? createPlanActionFromMetadata(msg.metadata) : undefined,
   };
+}
+
+/** One photo per s3_key, on the user turn whose created_at is closest to the file stamp. */
+function photoByMessageId(
+  messages: ServerMessage[],
+  imageByKey?: Record<string, string>,
+): Map<string, string> {
+  const groups = new Map<string, ServerMessage[]>();
+  for (const msg of messages) {
+    if (msg.role !== 'user') {
+      continue;
+    }
+    const key = typeof msg.s3_key === 'string' ? msg.s3_key.trim() : '';
+    if (!key) {
+      continue;
+    }
+    const list = groups.get(key) || [];
+    list.push(msg);
+    groups.set(key, list);
+  }
+
+  const assigned = new Map<string, string>();
+  for (const [key, group] of groups) {
+    const stamp = photoStampMs(key);
+    const winner = group.reduce((best, msg) => {
+      if (!stamp) {
+        const a = Date.parse(best.created_at) || 0;
+        const b = Date.parse(msg.created_at) || 0;
+        return b < a ? msg : best;
+      }
+      const bestDelta = Math.abs((Date.parse(best.created_at) || 0) - stamp);
+      const nextDelta = Math.abs((Date.parse(msg.created_at) || 0) - stamp);
+      return nextDelta < bestDelta ? msg : best;
+    });
+    const url =
+      (typeof winner.photo_url === 'string' && winner.photo_url.trim()) ||
+      imageByKey?.[key] ||
+      '';
+    if (url) {
+      assigned.set(winner.message_id, url);
+    }
+  }
+  return assigned;
 }
 
 function sortMessagesByTime(messages: ServerMessage[]): ServerMessage[] {
@@ -185,9 +240,8 @@ export function toUiConversation(
   languageId = 'en',
 ): Conversation {
   const ordered = sortMessagesByTime(messages);
-  const uiMessages = ordered.map((msg) =>
-    toUiMessage(msg, msg.s3_key ? imageByKey?.[msg.s3_key] : undefined),
-  );
+  const photos = photoByMessageId(ordered, imageByKey);
+  const uiMessages = ordered.map((msg) => toUiMessage(msg, photos.get(msg.message_id)));
   const last = uiMessages[uiMessages.length - 1];
   const lastPreview =
     last?.text?.slice(0, 45) ||
