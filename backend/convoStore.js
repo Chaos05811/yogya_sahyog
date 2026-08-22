@@ -271,14 +271,21 @@ async function deleteConversation(uuid, convoid) {
 
 async function listMessages(conversation_id) {
   try {
-    const result = await doc.send(
-      new QueryCommand({
+    const items = [];
+    let startKey;
+    do {
+      const query = {
         TableName: MESSAGES_TABLE,
         KeyConditionExpression: 'conversation_id = :cid',
         ExpressionAttributeValues: { ':cid': conversation_id },
-      }),
-    );
-    const items = result.Items || [];
+      };
+      if (startKey) {
+        query.ExclusiveStartKey = startKey;
+      }
+      const result = await doc.send(new QueryCommand(query));
+      items.push(...(result.Items || []));
+      startKey = result.LastEvaluatedKey;
+    } while (startKey);
     // Chronological order: uploaded photos and replies follow created_at.
     items.sort((a, b) => {
       const ta = Date.parse(a.created_at) || 0;

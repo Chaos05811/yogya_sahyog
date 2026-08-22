@@ -110,6 +110,22 @@ export function AskAIScreen({ navigation, route }: Props) {
   const creatingPlanLock = useRef(false);
   const languageIdRef = useRef(languageId);
   languageIdRef.current = languageId;
+  const hydrateToken = useRef(0);
+
+  const applyHydrated = useCallback(async (convoid: string) => {
+    const token = ++hydrateToken.current;
+    const detail = await fetchMessages(convoid);
+    if (token !== hydrateToken.current) {
+      return;
+    }
+    const ui = toUiConversation(
+      detail.conversation,
+      detail.messages,
+      undefined,
+      languageIdRef.current,
+    );
+    setConversations((prev) => prev.map((item) => (item.id === convoid ? ui : item)));
+  }, []);
 
   const scrollViewRef = useRef<ScrollView>(null);
   const askCopy = getAskAiCopy(languageId);
@@ -138,6 +154,18 @@ export function AskAIScreen({ navigation, route }: Props) {
     }, []),
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      const id = activeConversationId;
+      if (!id || isDraftId(id)) {
+        return;
+      }
+      void applyHydrated(id).catch(() => {
+        // Keep whatever is already on screen; select/init show an alert.
+      });
+    }, [activeConversationId, applyHydrated]),
+  );
+
   useEffect(() => {
     async function initStorage() {
       const diagnoseUri = route.params?.intent === 'diagnose' ? route.params.imageUri : undefined;
@@ -150,7 +178,7 @@ export function AskAIScreen({ navigation, route }: Props) {
           title: convo.title || getAskAiCopy(languageIdRef.current).conversationFallback,
           preview: convo.title || '',
           updatedAt: Date.parse(convo.updatedat) || Date.now(),
-          messages: greetConversation(convo.convoid, languageIdRef.current).messages,
+          messages: [],
         }));
       } catch {
         listed = [];
@@ -183,17 +211,6 @@ export function AskAIScreen({ navigation, route }: Props) {
           (savedId && listed.some((c) => c.id === savedId) ? savedId : null) || listed[0].id;
         const resumeIndex = listed.findIndex((c) => c.id === resumeId);
         const index = resumeIndex >= 0 ? resumeIndex : 0;
-        try {
-          const detail = await fetchMessages(listed[index].id);
-          listed[index] = toUiConversation(
-            detail.conversation,
-            detail.messages,
-            undefined,
-            languageIdRef.current,
-          );
-        } catch {
-          // keep listed preview
-        }
         if (index > 0) {
           const [active] = listed.splice(index, 1);
           listed.unshift(active);
@@ -201,6 +218,11 @@ export function AskAIScreen({ navigation, route }: Props) {
         setConversations(listed);
         setActiveConversationId(listed[0].id);
         void setLastConversationId(listed[0].id);
+        try {
+          await applyHydrated(listed[0].id);
+        } catch {
+          Alert.alert(getAskAiCopy(languageIdRef.current).loadFailed);
+        }
         return;
       }
 
@@ -677,17 +699,9 @@ export function AskAIScreen({ navigation, route }: Props) {
     setDrawerOpen(false);
     if (!isDraftId(conv.id)) {
       try {
-        // Reload messages with presigned photo URLs, ordered by created_at.
-        const detail = await fetchMessages(conv.id);
-        const ui = toUiConversation(
-          detail.conversation,
-          detail.messages,
-          undefined,
-          languageId,
-        );
-        setConversations((prev) => prev.map((item) => (item.id === conv.id ? ui : item)));
+        await applyHydrated(conv.id);
       } catch {
-        // keep listed preview
+        Alert.alert(askCopy.loadFailed);
       }
     }
     setTimeout(() => {
@@ -718,7 +732,14 @@ export function AskAIScreen({ navigation, route }: Props) {
     setConversations(filtered);
     if (activeConversationId === convId) {
       if (filtered.length > 0) {
-        setActiveConversationId(filtered[0].id);
+        const nextId = filtered[0].id;
+        setActiveConversationId(nextId);
+        void setLastConversationId(nextId);
+        if (!isDraftId(nextId)) {
+          void applyHydrated(nextId).catch(() => {
+            Alert.alert(askCopy.loadFailed);
+          });
+        }
       } else {
         handleNewConversation();
       }

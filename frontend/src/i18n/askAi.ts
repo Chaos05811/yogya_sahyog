@@ -13,6 +13,7 @@ export type AskAiCopy = {
   attachedImage: string;
   conversationFallback: string;
   sendFailed: string;
+  loadFailed: string;
   micStartFailed: string;
   micUnderstandFailed: string;
   planNeedMessage: string;
@@ -56,6 +57,7 @@ const ASK_AI: Record<string, AskAiCopy> = {
     attachedImage: 'Attached crop image',
     conversationFallback: 'Conversation',
     sendFailed: 'Could not send.',
+    loadFailed: 'Could not load this conversation. Check the connection and try again.',
     micStartFailed: 'Could not start the microphone.',
     micUnderstandFailed: 'Could not understand the audio.',
     planNeedMessage: 'Send a message first, then create a plan.',
@@ -98,6 +100,7 @@ const ASK_AI: Record<string, AskAiCopy> = {
     attachedImage: 'फसल की छवि संलग्न',
     conversationFallback: 'बातचीत',
     sendFailed: 'भेज नहीं सके।',
+    loadFailed: 'यह बातचीत लोड नहीं हो सकी। कनेक्शन जाँचें और फिर कोशिश करें।',
     micStartFailed: 'माइक्रोफ़ोन चालू नहीं हो सका।',
     micUnderstandFailed: 'आवाज़ समझ नहीं आई।',
     planNeedMessage: 'पहले संदेश भेजें, फिर योजना बनाएँ।',
@@ -140,6 +143,7 @@ const ASK_AI: Record<string, AskAiCopy> = {
     attachedImage: 'પાકની છબી જોડાઈ',
     conversationFallback: 'વાતચીત',
     sendFailed: 'મોકલી શક્યા નહીં.',
+    loadFailed: 'આ વાતચીત લોડ થઈ નહીં. કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.',
     micStartFailed: 'માઇક્રોફોન શરૂ થયો નહીં.',
     micUnderstandFailed: 'અવાજ સમજાયો નહીં.',
     planNeedMessage: 'પહેલા સંદેશ મોકલો, પછી યોજના બનાવો.',

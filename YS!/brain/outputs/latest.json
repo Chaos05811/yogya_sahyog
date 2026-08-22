@@ -1,29 +1,26 @@
 {
-  "fusion_id": "66553d58517e",
-  "generated_at": "2026-08-22T03:11:18.957534+00:00",
-  "question": "Tell me about weather",
+  "fusion_id": "45e259376512",
+  "generated_at": "2026-08-22T03:20:14.257516+00:00",
+  "question": "125000",
   "intent": {
     "intents": [
-      "knowledge"
+      "planning"
     ],
     "wants": [
-      "weather"
+      "planning",
+      "budget"
     ],
     "needs_cnn": false,
     "needs_prediction": false,
-    "needs_rag": true,
+    "needs_rag": false,
     "prediction_mode": "none",
-    "dialogue": "farming",
+    "dialogue": "awaiting_crop",
     "extracted": {
-      "state": "Gujarat",
-      "district": "Gandhinagar",
-      "town": "Gujarat International Finance Tec-City",
-      "temp": 26.899999618530273,
-      "humidity": 83.66584777832031,
-      "rain": 0.6
+      "budget": 125000.0
     },
-    "reason": "User explicitly asked about weather, which triggers knowledge intent and farming dialogue with saved weather data",
-    "via": "llm",
+    "reason": "budget received after ask",
+    "via": "fallback",
+    "awaiting_crop": true,
     "can_create_plan": false
   },
   "inputs": {
@@ -35,14 +32,20 @@
     "humidity": 83.66584777832031,
     "rain": 0.6,
     "season": "Kharif",
-    "year": 2026
+    "year": 2026,
+    "budget": 125000.0
   },
   "models_called": [
-    "intent",
-    "rag"
+    "intent"
   ],
   "errors": [],
-  "notes": [],
+  "awaiting_crop": true,
+  "can_create_plan": false,
+  "dialogue": "awaiting_crop",
+  "canned_reply": "Got it — budget about ₹125,000. I have your budget. Which crop do you want to harvest this season? For example: wheat, rice, cotton, or mustard. Farm on file: Gujarat International Finance Tec-City, Gandhinagar, Gujarat.",
+  "notes": [
+    "planning: budget known; ask which crop to harvest"
+  ],
   "missing": [],
-  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260822T031118Z_66553d58517e.json"
+  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260822T032014Z_45e259376512.json"
 }
