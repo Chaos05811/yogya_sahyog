@@ -115,13 +115,13 @@ Rules:
 - Classify THIS question on its own. A new farm topic (weather, groundwater, fertilizer, disease, yield, schemes) ALWAYS beats an old crop-plan handshake.
 - planning: ONLY if they ask to make / create a crop plan or field plan. Never infer planning from a weather, groundwater, fertilizer, or general farm question.
 - If dialogue hint is awaiting_budget, continue planning ONLY when the question is a money amount. If they asked weather / fertilizer / groundwater / disease, set dialogue farming and answer that topic.
-- If dialogue hint is awaiting_crop, continue planning ONLY when they name a crop and are not asking another topic.
+- If dialogue hint is awaiting_crop, continue planning ONLY when they name a crop and are not asking another topic. If they ask to suggest / recommend / which crop to grow, do NOT keep awaiting_crop — use best_crop and recommend one.
 - If they explicitly ask for a crop plan and no budget is in recent chat or extracted, set dialogue awaiting_budget. Otherwise never awaiting_budget.
 - disease: leaf photo, blight, spots, wilt, pest, plant health.
 - advisory: fertilizer, NPK, yield, profit, suitability, soil, groundwater / water-table / borewell for the farmer's saved place (not full crop-plan creation).
 - If they ask groundwater, water table, borewell depth, or water level: intents include advisory, wants include groundwater, needs_prediction true, prediction_mode advisory. Do NOT mark greeting, planning, or knowledge-only.
 - If they ask weather, forecast, temperature, humidity, or rainfall: intents ["knowledge"], wants ["weather"], needs_prediction false, dialogue farming. Use saved farm weather. NEVER planning or awaiting_budget.
-- best_crop: which crop to grow when no crop named.
+- best_crop: which / best / suggest / recommend a crop when they have not named one. intents ["best_crop"], wants ["best_crop"], needs_prediction true, prediction_mode best_crop, dialogue farming. Never awaiting_crop.
 - knowledge: schemes, how-to, irrigation method, weather for farming, process steps, short follow-ups. Groundwater numbers come from advisory, not knowledge-only.
 - Follow-ups: if recent chat is farming and the question is only a short continuer (how / how to / tell me more / what next / हाँ / कैसे / આ રીતે / apply it), DO NOT mark irrelevant. Prefer knowledge. Inherit prior wants. Set prediction_mode none unless they ask a new specialist topic.
 - If leaf image attached: needs_cnn true, include disease, never irrelevant.
@@ -160,8 +160,14 @@ KEYWORD_WEATHER = re.compile(
     re.I,
 )
 KEYWORD_BEST = re.compile(
-    r"\b(which crop|what crop|best crop|recommend( a)? crop|what (should|can) i (grow|sow|plant)|"
-    r"कौन सी फसल|કયો પાક)\b",
+    r"\b("
+    r"which crop|what crop|best crops?|"
+    r"recommend.{0,20}crops?|"
+    r"suggest.{0,20}crops?|"
+    r"crop suggestion|"
+    r"what (should|can) i (grow|sow|plant)|"
+    r"कौन सी फसल|કયો પાક"
+    r")\b",
     re.I,
 )
 KEYWORD_PLAN = re.compile(
@@ -811,7 +817,7 @@ def fallback_intent(
     if has_image or KEYWORD_CNN.search(q):
         intents.append("disease")
         wants.append("disease")
-    if KEYWORD_BEST.search(q) and not provided.get("crop"):
+    if KEYWORD_BEST.search(q):
         intents.append("best_crop")
         wants.append("best_crop")
     if KEYWORD_FERT.search(q):
@@ -1082,6 +1088,16 @@ def detect_intent(
         if "weather" not in wants:
             wants.append("weather")
         mode = "none"
+        dialogue = "farming"
+
+    if KEYWORD_BEST.search(question or "") and not extract_crop_name(question or ""):
+        if "best_crop" not in intents:
+            intents.append("best_crop")
+        if "best_crop" not in wants:
+            wants.append("best_crop")
+        intents = [i for i in intents if i not in {"greeting", "planning", "irrelevant"}] or ["best_crop"]
+        wants = [w for w in wants if w != "planning"]
+        mode = "best_crop"
         dialogue = "farming"
 
     # Short farming follow-ups: stay in context with RAG; skip re-prediction.

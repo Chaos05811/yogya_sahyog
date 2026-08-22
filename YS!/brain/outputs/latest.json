@@ -1,53 +1,256 @@
 {
-  "fusion_id": "73443ec0c35c",
-  "generated_at": "2026-08-22T03:24:55.309474+00:00",
-  "question": "Mustard",
+  "fusion_id": "0b42eafef06f",
+  "generated_at": "2026-08-22T03:30:07.500940+00:00",
+  "question": "suggest a crop Tu me",
   "intent": {
     "intents": [
-      "planning"
+      "best_crop"
     ],
     "wants": [
-      "planning",
-      "budget"
+      "best_crop"
     ],
     "needs_cnn": false,
-    "needs_prediction": false,
-    "needs_rag": false,
-    "prediction_mode": "none",
-    "dialogue": "plan_ready",
+    "needs_prediction": true,
+    "needs_rag": true,
+    "prediction_mode": "best_crop",
+    "dialogue": "farming",
     "extracted": {
-      "crop": "Mustard",
-      "budget": 50000.0
+      "state": "Gujarat",
+      "district": "Gandhinagar",
+      "town": "Gujarat International Finance Tec-City",
+      "acres": 18.188477930677028,
+      "temp": 26.899999618530273,
+      "humidity": 83.66584777832031,
+      "rain": 0.6
     },
-    "reason": "crop received after ask",
-    "via": "fallback",
-    "plan_ready": true,
-    "can_create_plan": true
+    "reason": "Request for crop suggestion during Kharif season in Gujarat with provided weather parameters",
+    "via": "llm",
+    "can_create_plan": false
   },
   "inputs": {
     "state": "Gujarat",
     "district": "Gandhinagar",
     "town": "Gujarat International Finance Tec-City",
-    "crop": "Mustard",
     "acres": 18.188477930677028,
     "temp": 26.899999618530273,
     "humidity": 83.66584777832031,
     "rain": 0.6,
     "season": "Kharif",
     "year": 2026,
-    "budget": 50000.0
+    "crop": "Sugarcane"
   },
   "models_called": [
-    "intent"
+    "intent",
+    "prediction.best_crop",
+    "rag"
   ],
   "errors": [],
-  "plan_ready": true,
-  "can_create_plan": true,
-  "dialogue": "plan_ready",
-  "canned_reply": "Got it — budget about ₹50,000. Thanks — I have your budget. I can now build a practical crop plan for your farm from this chat. Tap **Create crop plan** below, or tell me if you want to change the crop or budget first. Location used: Gujarat International Finance Tec-City, Gandhinagar, Gujarat. Crop: Mustard.",
   "notes": [
-    "planning: budget and crop ready; unlock create-plan"
+    "No crop was given; used the top ranked crop from the prediction model."
   ],
   "missing": [],
-  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260822T032455Z_73443ec0c35c.json"
+  "best_crop": {
+    "generated_at": "2026-08-22T03:30:07.265244+00:00",
+    "inputs": {
+      "location": {
+        "state": "Gujarat",
+        "district": "Gandhinagar",
+        "town": "Gujarat International Finance Tec-City",
+        "matched_level": "district"
+      },
+      "weather": {
+        "temperature_c": 26.899999618530273,
+        "humidity_percent": 83.66584777832031,
+        "rainfall_mm": 0.6
+      },
+      "acres": 18.188477930677028,
+      "season_filter": "Kharif",
+      "year": 2026
+    },
+    "ranking_rule": "best_crop = highest suitability_score for this location + weather; farmer_score = 0.65*suitability + 0.35*minmax(profit) is shown as extra",
+    "best_crop": {
+      "crop": "Sugarcane",
+      "farmer_score": 33.62,
+      "suitability_score": 51.73,
+      "suitability_category": "Medium",
+      "reasons": [
+        "rainfall_short",
+        "ph_alkaline"
+      ],
+      "yield_q_per_acre": 206.012,
+      "profit_inr_per_acre": -7698.94,
+      "budget_inr_per_acre": 81277.2,
+      "fertilizer": {
+        "name": "14-35-14",
+        "n_kg_ha": 256.76,
+        "p2o5_kg_ha": 79.37,
+        "k2o_kg_ha": 113.57,
+        "icar_n_kg_ha": 250.0,
+        "icar_p2o5_kg_ha": 115.0,
+        "icar_k2o_kg_ha": 115.0
+      }
+    },
+    "also": {
+      "best_farmer_score": {
+        "crop": "Ground Nuts",
+        "farmer_score": 63.2,
+        "suitability_score": 43.39
+      },
+      "best_profit": {
+        "crop": "Ground Nuts",
+        "profit_inr_per_acre": 25753.95,
+        "suitability_score": 43.39
+      }
+    },
+    "ranked_crops": [
+      {
+        "rank": 1,
+        "crop": "Sugarcane",
+        "season": "Kharif",
+        "crop_category": "Cash Crop",
+        "suitability_score": 51.73,
+        "suitability_category": "Medium",
+        "reasons": [
+          "rainfall_short",
+          "ph_alkaline"
+        ],
+        "farmer_score": 33.62,
+        "yield_q_per_acre": 206.012,
+        "budget_inr_per_acre": 81277.2,
+        "profit_inr_per_acre": -7698.94,
+        "fertilizer": {
+          "name": "14-35-14",
+          "n_kg_ha": 256.76,
+          "p2o5_kg_ha": 79.37,
+          "k2o_kg_ha": 113.57,
+          "icar_n_kg_ha": 250.0,
+          "icar_p2o5_kg_ha": 115.0,
+          "icar_k2o_kg_ha": 115.0
+        },
+        "warnings": [
+          "rainfall_below_crop_need"
+        ],
+        "is_best": true
+      },
+      {
+        "rank": 2,
+        "crop": "Maize",
+        "season": "Kharif",
+        "crop_category": "Cereal",
+        "suitability_score": 48.83,
+        "suitability_category": "Medium",
+        "reasons": [
+          "rainfall_short",
+          "ph_alkaline"
+        ],
+        "farmer_score": 52.22,
+        "yield_q_per_acre": 15.958,
+        "budget_inr_per_acre": 25490.86,
+        "profit_inr_per_acre": 11878.72,
+        "fertilizer": {
+          "name": "14-35-14",
+          "n_kg_ha": 167.79,
+          "p2o5_kg_ha": 76.12,
+          "k2o_kg_ha": 65.6,
+          "icar_n_kg_ha": 150.0,
+          "icar_p2o5_kg_ha": 75.0,
+          "icar_k2o_kg_ha": 60.0
+        },
+        "warnings": [
+          "rainfall_below_crop_need"
+        ],
+        "is_best": false
+      },
+      {
+        "rank": 3,
+        "crop": "Pulses",
+        "season": "Kharif",
+        "crop_category": "Pulse",
+        "suitability_score": 48.27,
+        "suitability_category": "Medium",
+        "reasons": [
+          "rainfall_short",
+          "ph_alkaline"
+        ],
+        "farmer_score": 48.05,
+        "yield_q_per_acre": 5.705,
+        "budget_inr_per_acre": 26942.96,
+        "profit_inr_per_acre": 8235.52,
+        "fertilizer": {
+          "name": "20-20",
+          "n_kg_ha": 42.26,
+          "p2o5_kg_ha": 43.32,
+          "k2o_kg_ha": 22.73,
+          "icar_n_kg_ha": 20.0,
+          "icar_p2o5_kg_ha": 40.0,
+          "icar_k2o_kg_ha": 20.0
+        },
+        "warnings": [
+          "rainfall_below_crop_need"
+        ],
+        "is_best": false
+      },
+      {
+        "rank": 4,
+        "crop": "Oil seeds",
+        "season": "Kharif",
+        "crop_category": "Oilseed",
+        "suitability_score": 45.25,
+        "suitability_category": "Medium",
+        "reasons": [
+          "rainfall_short",
+          "ph_alkaline"
+        ],
+        "farmer_score": 50.19,
+        "yield_q_per_acre": 6.515,
+        "budget_inr_per_acre": 28874.95,
+        "profit_inr_per_acre": 12157.23,
+        "fertilizer": {
+          "name": "14-35-14",
+          "n_kg_ha": 98.46,
+          "p2o5_kg_ha": 43.35,
+          "k2o_kg_ha": 43.92,
+          "icar_n_kg_ha": 80.0,
+          "icar_p2o5_kg_ha": 40.0,
+          "icar_k2o_kg_ha": 40.0
+        },
+        "warnings": [
+          "rainfall_below_crop_need"
+        ],
+        "is_best": false
+      },
+      {
+        "rank": 5,
+        "crop": "Tobacco",
+        "season": "Kharif",
+        "crop_category": "Cash Crop",
+        "suitability_score": 44.8,
+        "suitability_category": "Low",
+        "reasons": [
+          "rainfall_short",
+          "ph_alkaline"
+        ],
+        "farmer_score": 52.07,
+        "yield_q_per_acre": 10.512,
+        "budget_inr_per_acre": 70230.14,
+        "profit_inr_per_acre": 14233.46,
+        "fertilizer": {
+          "name": "14-35-14",
+          "n_kg_ha": 99.28,
+          "p2o5_kg_ha": 43.4,
+          "k2o_kg_ha": 44.07,
+          "icar_n_kg_ha": 80.0,
+          "icar_p2o5_kg_ha": 40.0,
+          "icar_k2o_kg_ha": 40.0
+        },
+        "warnings": [
+          "low_crop_suitability",
+          "rainfall_below_crop_need"
+        ],
+        "is_best": false
+      }
+    ],
+    "_saved_to": "D:\\vs_code\\yogya_sahyog\\YS!\\prediction model\\outputs\\best_crop\\latest_best_crop.json"
+  },
+  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260822T033007Z_0b42eafef06f.json"
 }

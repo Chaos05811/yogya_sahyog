@@ -455,7 +455,7 @@ const makeStyles = (colors: ThemeColors) =>
     fontSize: 16,
   },
   quickBlock: {
-    marginTop: 80,
+    marginTop: 0,
     paddingBottom: spacing.md,
   },
   quickHeading: {

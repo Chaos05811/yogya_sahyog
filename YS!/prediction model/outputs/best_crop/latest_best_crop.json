@@ -1,34 +1,34 @@
 {
-  "generated_at": "2026-08-21T18:29:09.400929+00:00",
+  "generated_at": "2026-08-22T03:30:07.265244+00:00",
   "inputs": {
     "location": {
       "state": "Gujarat",
       "district": "Gandhinagar",
-      "town": "Raysan",
+      "town": "Gujarat International Finance Tec-City",
       "matched_level": "district"
     },
     "weather": {
-      "temperature_c": 27.049999237060547,
-      "humidity_percent": 81.69355010986328,
-      "rainfall_mm": 1.0
+      "temperature_c": 26.899999618530273,
+      "humidity_percent": 83.66584777832031,
+      "rainfall_mm": 0.6
     },
-    "acres": 0.0,
+    "acres": 18.188477930677028,
     "season_filter": "Kharif",
     "year": 2026
   },
   "ranking_rule": "best_crop = highest suitability_score for this location + weather; farmer_score = 0.65*suitability + 0.35*minmax(profit) is shown as extra",
   "best_crop": {
     "crop": "Sugarcane",
-    "farmer_score": 34.66,
-    "suitability_score": 53.32,
+    "farmer_score": 33.62,
+    "suitability_score": 51.73,
     "suitability_category": "Medium",
     "reasons": [
       "rainfall_short",
       "ph_alkaline"
     ],
-    "yield_q_per_acre": 205.247,
-    "profit_inr_per_acre": -16782.45,
-    "budget_inr_per_acre": 90087.62,
+    "yield_q_per_acre": 206.012,
+    "profit_inr_per_acre": -7698.94,
+    "budget_inr_per_acre": 81277.2,
     "fertilizer": {
       "name": "14-35-14",
       "n_kg_ha": 256.76,
@@ -42,13 +42,13 @@
   "also": {
     "best_farmer_score": {
       "crop": "Ground Nuts",
-      "farmer_score": 63.31,
-      "suitability_score": 43.56
+      "farmer_score": 63.2,
+      "suitability_score": 43.39
     },
     "best_profit": {
       "crop": "Ground Nuts",
-      "profit_inr_per_acre": 22867.16,
-      "suitability_score": 43.56
+      "profit_inr_per_acre": 25753.95,
+      "suitability_score": 43.39
     }
   },
   "ranked_crops": [
@@ -57,16 +57,16 @@
       "crop": "Sugarcane",
       "season": "Kharif",
       "crop_category": "Cash Crop",
-      "suitability_score": 53.32,
+      "suitability_score": 51.73,
       "suitability_category": "Medium",
       "reasons": [
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 34.66,
-      "yield_q_per_acre": 205.247,
-      "budget_inr_per_acre": 90087.62,
-      "profit_inr_per_acre": -16782.45,
+      "farmer_score": 33.62,
+      "yield_q_per_acre": 206.012,
+      "budget_inr_per_acre": 81277.2,
+      "profit_inr_per_acre": -7698.94,
       "fertilizer": {
         "name": "14-35-14",
         "n_kg_ha": 256.76,
@@ -86,16 +86,16 @@
       "crop": "Maize",
       "season": "Kharif",
       "crop_category": "Cereal",
-      "suitability_score": 50.14,
+      "suitability_score": 48.83,
       "suitability_category": "Medium",
       "reasons": [
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 56.68,
+      "farmer_score": 52.22,
       "yield_q_per_acre": 15.958,
-      "budget_inr_per_acre": 26858.67,
-      "profit_inr_per_acre": 10510.91,
+      "budget_inr_per_acre": 25490.86,
+      "profit_inr_per_acre": 11878.72,
       "fertilizer": {
         "name": "14-35-14",
         "n_kg_ha": 167.79,
@@ -115,16 +115,16 @@
       "crop": "Pulses",
       "season": "Kharif",
       "crop_category": "Pulse",
-      "suitability_score": 47.8,
+      "suitability_score": 48.27,
       "suitability_category": "Medium",
       "reasons": [
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 52.14,
+      "farmer_score": 48.05,
       "yield_q_per_acre": 5.705,
-      "budget_inr_per_acre": 28094.34,
-      "profit_inr_per_acre": 7084.13,
+      "budget_inr_per_acre": 26942.96,
+      "profit_inr_per_acre": 8235.52,
       "fertilizer": {
         "name": "20-20",
         "n_kg_ha": 42.26,
@@ -144,16 +144,16 @@
       "crop": "Oil seeds",
       "season": "Kharif",
       "crop_category": "Oilseed",
-      "suitability_score": 45.45,
+      "suitability_score": 45.25,
       "suitability_category": "Medium",
       "reasons": [
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 53.76,
+      "farmer_score": 50.19,
       "yield_q_per_acre": 6.515,
-      "budget_inr_per_acre": 30379.5,
-      "profit_inr_per_acre": 10652.68,
+      "budget_inr_per_acre": 28874.95,
+      "profit_inr_per_acre": 12157.23,
       "fertilizer": {
         "name": "14-35-14",
         "n_kg_ha": 98.46,
@@ -173,16 +173,16 @@
       "crop": "Tobacco",
       "season": "Kharif",
       "crop_category": "Cash Crop",
-      "suitability_score": 45.44,
-      "suitability_category": "Medium",
+      "suitability_score": 44.8,
+      "suitability_category": "Low",
       "reasons": [
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 52.81,
+      "farmer_score": 52.07,
       "yield_q_per_acre": 10.512,
-      "budget_inr_per_acre": 74875.14,
-      "profit_inr_per_acre": 9588.46,
+      "budget_inr_per_acre": 70230.14,
+      "profit_inr_per_acre": 14233.46,
       "fertilizer": {
         "name": "14-35-14",
         "n_kg_ha": 99.28,
@@ -193,6 +193,7 @@
         "icar_k2o_kg_ha": 40.0
       },
       "warnings": [
+        "low_crop_suitability",
         "rainfall_below_crop_need"
       ],
       "is_best": false
@@ -202,16 +203,16 @@
       "crop": "Ground Nuts",
       "season": "Kharif",
       "crop_category": "Oilseed",
-      "suitability_score": 43.56,
+      "suitability_score": 43.39,
       "suitability_category": "Low",
       "reasons": [
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 63.31,
+      "farmer_score": 63.2,
       "yield_q_per_acre": 10.759,
-      "budget_inr_per_acre": 52972.52,
-      "profit_inr_per_acre": 22867.16,
+      "budget_inr_per_acre": 50085.72,
+      "profit_inr_per_acre": 25753.95,
       "fertilizer": {
         "name": "14-35-14",
         "n_kg_ha": 41.8,
@@ -232,16 +233,16 @@
       "crop": "Cotton",
       "season": "Kharif",
       "crop_category": "Cash Crop",
-      "suitability_score": 41.57,
+      "suitability_score": 41.44,
       "suitability_category": "Low",
       "reasons": [
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 32.05,
+      "farmer_score": 27.44,
       "yield_q_per_acre": 7.488,
-      "budget_inr_per_acre": 66436.05,
-      "profit_inr_per_acre": -11083.92,
+      "budget_inr_per_acre": 62573.63,
+      "profit_inr_per_acre": -7221.5,
       "fertilizer": {
         "name": "14-35-14",
         "n_kg_ha": 120.4,
@@ -262,16 +263,16 @@
       "crop": "Millets",
       "season": "Kharif",
       "crop_category": "Cereal",
-      "suitability_score": 38.29,
+      "suitability_score": 37.43,
       "suitability_category": "Low",
       "reasons": [
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 46.51,
+      "farmer_score": 42.2,
       "yield_q_per_acre": 11.002,
-      "budget_inr_per_acre": 22928.91,
-      "profit_inr_per_acre": 7714.24,
+      "budget_inr_per_acre": 21263.68,
+      "profit_inr_per_acre": 9379.47,
       "fertilizer": {
         "name": "14-35-14",
         "n_kg_ha": 81.65,
@@ -292,17 +293,17 @@
       "crop": "Wheat",
       "season": "Kharif",
       "crop_category": "Cereal",
-      "suitability_score": 32.66,
+      "suitability_score": 32.57,
       "suitability_category": "Low",
       "reasons": [
         "temp_hot",
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 36.89,
+      "farmer_score": 32.03,
       "yield_q_per_acre": 13.776,
-      "budget_inr_per_acre": 32320.82,
-      "profit_inr_per_acre": 957.82,
+      "budget_inr_per_acre": 30594.83,
+      "profit_inr_per_acre": 2683.81,
       "fertilizer": {
         "name": "14-35-14",
         "n_kg_ha": 137.47,
@@ -324,17 +325,17 @@
       "crop": "Barley",
       "season": "Kharif",
       "crop_category": "Cereal",
-      "suitability_score": 22.2,
+      "suitability_score": 22.34,
       "suitability_category": "Low",
       "reasons": [
         "temp_hot",
         "rainfall_short",
         "ph_alkaline"
       ],
-      "farmer_score": 28.88,
+      "farmer_score": 23.93,
       "yield_q_per_acre": 11.919,
-      "budget_inr_per_acre": 23728.32,
-      "profit_inr_per_acre": -411.2,
+      "budget_inr_per_acre": 22022.63,
+      "profit_inr_per_acre": 1294.49,
       "fertilizer": {
         "name": "20-20",
         "n_kg_ha": 81.41,
