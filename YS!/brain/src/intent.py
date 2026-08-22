@@ -54,6 +54,7 @@ KNOWN_WANTS = (
     "budget",
     "suitability",
     "groundwater",
+    "weather",
     "warnings",
     "disease",
     "best_crop",
@@ -88,7 +89,7 @@ Recent conversation (oldest first):
 Return JSON with this shape:
 {{
   "intents": ["disease"|"advisory"|"best_crop"|"knowledge"|"greeting"|"irrelevant"|"planning"],
-  "wants": ["fertilizer"|"yield"|"budget"|"suitability"|"groundwater"|"warnings"|"disease"|"best_crop"|"knowledge"|"planning"|"full"],
+  "wants": ["fertilizer"|"yield"|"budget"|"suitability"|"groundwater"|"weather"|"warnings"|"disease"|"best_crop"|"knowledge"|"planning"|"full"],
   "needs_cnn": true/false,
   "needs_prediction": true/false,
   "needs_rag": true/false,
@@ -111,16 +112,18 @@ Return JSON with this shape:
 Rules:
 - Serve ONLY farming intents. Movies, cricket, coding, recipes, politics, homework → irrelevant alone.
 - greeting: hi/hello/namaste/thanks with no farming ask. Never combine with irrelevant.
-- planning: farmer wants a crop plan / create plan / field plan steps. Prefer planning over advisory when they say plan.
-- If dialogue hint is awaiting_budget and the question is only a money amount (or budget reply), move to next planning step.
-- After budget is known: if crop is already in farm fields or recent chat, set dialogue plan_ready. If crop is missing, set dialogue awaiting_crop and ask which crop they want to harvest. needs_* false.
-- If dialogue hint is awaiting_crop and the farmer names a crop, set dialogue plan_ready with that crop extracted.
-- If they ask for a plan and no budget is in recent chat or extracted, set dialogue awaiting_budget, intents ["planning"], needs_* false.
+- Classify THIS question on its own. A new farm topic (weather, groundwater, fertilizer, disease, yield, schemes) ALWAYS beats an old crop-plan handshake.
+- planning: ONLY if they ask to make / create a crop plan or field plan. Never infer planning from a weather, groundwater, fertilizer, or general farm question.
+- If dialogue hint is awaiting_budget, continue planning ONLY when the question is a money amount. If they asked weather / fertilizer / groundwater / disease, set dialogue farming and answer that topic.
+- If dialogue hint is awaiting_crop, continue planning ONLY when they name a crop and are not asking another topic.
+- If they explicitly ask for a crop plan and no budget is in recent chat or extracted, set dialogue awaiting_budget. Otherwise never awaiting_budget.
 - disease: leaf photo, blight, spots, wilt, pest, plant health.
-- advisory: fertilizer, NPK, yield, profit, suitability for a named crop (not full crop-plan creation).
+- advisory: fertilizer, NPK, yield, profit, suitability, soil, groundwater / water-table / borewell for the farmer's saved place (not full crop-plan creation).
+- If they ask groundwater, water table, borewell depth, or water level: intents include advisory, wants include groundwater, needs_prediction true, prediction_mode advisory. Do NOT mark greeting, planning, or knowledge-only.
+- If they ask weather, forecast, temperature, humidity, or rainfall: intents ["knowledge"], wants ["weather"], needs_prediction false, dialogue farming. Use saved farm weather. NEVER planning or awaiting_budget.
 - best_crop: which crop to grow when no crop named.
-- knowledge: schemes, how-to, irrigation, weather for farming, process steps, short follow-ups.
-- Follow-ups: if recent chat is farming and the question is short (how / how to / tell me more / what next / हाँ / कैसे / આ રીતે / apply it), DO NOT mark irrelevant. Prefer knowledge. Inherit prior wants. Set prediction_mode none unless they ask new numbers.
+- knowledge: schemes, how-to, irrigation method, weather for farming, process steps, short follow-ups. Groundwater numbers come from advisory, not knowledge-only.
+- Follow-ups: if recent chat is farming and the question is only a short continuer (how / how to / tell me more / what next / हाँ / कैसे / આ રીતે / apply it), DO NOT mark irrelevant. Prefer knowledge. Inherit prior wants. Set prediction_mode none unless they ask a new specialist topic.
 - If leaf image attached: needs_cnn true, include disease, never irrelevant.
 - Fill extracted only when clearly present in the question (including budget like 50000, 50k, 1 lakh and crop names).
 - wants lists only asked topics. Use ["full"] only for a complete farm report ask.
@@ -146,6 +149,16 @@ KEYWORD_BUDGET = re.compile(
     re.I,
 )
 KEYWORD_SUIT = re.compile(r"\b(suitab|can i grow|should i grow|good crop)\b", re.I)
+KEYWORD_GW = re.compile(
+    r"\b(groundwater|ground[- ]water|water[- ]table|water table|water level|"
+    r"borewell|bore[- ]well|aquifer|भूजल|जल स्तर|ભૂગર્ભ|પાણીનું સ્તર)\b",
+    re.I,
+)
+KEYWORD_WEATHER = re.compile(
+    r"\b(weather|forecast|temperature|humidity|rainfall|\brain\b|मौसम|बारिश|"
+    r"तापमान|हवामान|હવામાન|વરસાદ)\b",
+    re.I,
+)
 KEYWORD_BEST = re.compile(
     r"\b(which crop|what crop|best crop|recommend( a)? crop|what (should|can) i (grow|sow|plant)|"
     r"कौन सी फसल|કયો પાક)\b",
@@ -200,9 +213,9 @@ ASKED_BUDGET = re.compile(
     re.I,
 )
 ASKED_CROP = re.compile(
-    r"which crop do you want to harvest|which crop.*(want|harvest|grow|sow|plant)|"
-    r"what crop.*(want|harvest|grow|sow|plant)|tell me (the |which )?crop|"
-    r"कौन सी फसल|કયો પાક",
+    r"which crop do you want to harvest|"
+    r"i have your budget.*which crop|"
+    r"which crop do you want to (harvest|grow|sow|plant) this season",
     re.I,
 )
 # Named crops that count as "crop specified" in farmer context memory.
@@ -609,6 +622,10 @@ def _wants_from_history(history: list[dict[str, Any]] | None) -> list[str]:
         wants.append("budget")
     if KEYWORD_SUIT.search(text):
         wants.append("suitability")
+    if KEYWORD_GW.search(text):
+        wants.append("groundwater")
+    if KEYWORD_WEATHER.search(text):
+        wants.append("weather")
     if KEYWORD_CNN.search(text):
         wants.append("disease")
     if KEYWORD_BEST.search(text):
@@ -627,8 +644,15 @@ def _prior_farming_intents(history: list[dict[str, Any]] | None) -> list[str]:
         intents.append("disease")
     if KEYWORD_BEST.search(text):
         intents.append("best_crop")
-    if KEYWORD_FERT.search(text) or KEYWORD_YIELD.search(text) or KEYWORD_SUIT.search(text):
+    if (
+        KEYWORD_FERT.search(text)
+        or KEYWORD_YIELD.search(text)
+        or KEYWORD_SUIT.search(text)
+        or KEYWORD_GW.search(text)
+    ):
         intents.append("advisory")
+    if KEYWORD_WEATHER.search(text):
+        intents.append("knowledge")
     if KEYWORD_PLAN.search(text):
         intents.append("planning")
     if KEYWORD_KNOW.search(text) or intents:
@@ -636,7 +660,50 @@ def _prior_farming_intents(history: list[dict[str, Any]] | None) -> list[str]:
     return _norm_list(intents, KNOWN_INTENTS)
 
 
+def _has_specialist_ask(question: str) -> bool:
+    q = question or ""
+    return bool(
+        KEYWORD_FERT.search(q)
+        or KEYWORD_YIELD.search(q)
+        or KEYWORD_BUDGET.search(q)
+        or KEYWORD_SUIT.search(q)
+        or KEYWORD_BEST.search(q)
+        or KEYWORD_GW.search(q)
+        or KEYWORD_WEATHER.search(q)
+        or KEYWORD_CNN.search(q)
+        or KEYWORD_PLAN.search(q)
+    )
+
+
+def _has_new_topic(question: str) -> bool:
+    """True when this turn is a fresh farm ask, not a plan-handshake answer."""
+    q = question or ""
+    return bool(
+        KEYWORD_WEATHER.search(q)
+        or KEYWORD_GW.search(q)
+        or KEYWORD_FERT.search(q)
+        or KEYWORD_CNN.search(q)
+        or KEYWORD_YIELD.search(q)
+        or KEYWORD_SUIT.search(q)
+        or KEYWORD_BEST.search(q)
+        or (KEYWORD_KNOW.search(q) and not KEYWORD_PLAN.search(q))
+    )
+
+
+def _is_answering_plan_ask(question: str, history: list[dict[str, Any]] | None) -> bool:
+    q = question or ""
+    if _has_new_topic(q):
+        return False
+    if _last_assistant_asked_budget(history) and parse_budget_amount(q) is not None:
+        return True
+    if _last_assistant_asked_crop(history) and extract_crop_name(q):
+        return True
+    return False
+
+
 def _dialogue_hint(history: list[dict[str, Any]] | None, question: str) -> str:
+    if _has_new_topic(question or ""):
+        return "normal; answer this new farm topic, do not continue a crop-plan handshake"
     if _last_assistant_asked_crop(history):
         crop = extract_crop_name(question or "")
         if crop:
@@ -649,6 +716,8 @@ def _dialogue_hint(history: list[dict[str, Any]] | None, question: str) -> str:
         return "awaiting_budget; assistant asked for budget; wait for rupee amount"
     if KEYWORD_PLAN.search(question or "") and not _history_has_budget(history):
         return "planning_request_without_budget"
+    if _has_new_topic(question or "") or _has_specialist_ask(question or ""):
+        return "normal"
     if _history_is_farming(history) and (
         KEYWORD_FOLLOWUP.search(question or "") or len((question or "").strip()) <= 48
     ):
@@ -668,7 +737,10 @@ def fallback_intent(
     intents: list[str] = []
     crop_named = bool(provided.get("crop"))
     history_farm = _history_is_farming(conversation_history)
-    followup = bool(KEYWORD_FOLLOWUP.search(q)) or (len(q.strip()) <= 40 and history_farm)
+    specialist = _has_specialist_ask(q)
+    followup = (not specialist) and (
+        bool(KEYWORD_FOLLOWUP.search(q)) or (len(q.strip()) <= 40 and history_farm)
+    )
     farmish = bool(has_image or KEYWORD_FARM.search(q) or (followup and history_farm))
     budget_amount = parse_budget_amount(q)
 
@@ -683,7 +755,7 @@ def fallback_intent(
     crop = resolve_crop_from_context(provided, conversation_history, q)
     context_budget = _budget_from_context(q, conversation_history, provided)
 
-    if _last_assistant_asked_crop(conversation_history) and crop:
+    if _is_answering_plan_ask(q, conversation_history) and _last_assistant_asked_crop(conversation_history) and crop:
         return _plan_ready_result(
             "crop received after ask",
             "fallback",
@@ -692,7 +764,7 @@ def fallback_intent(
             extracted={"crop": crop, **({"budget": context_budget} if context_budget else {})},
         )
 
-    if _last_assistant_asked_budget(conversation_history) and (
+    if _is_answering_plan_ask(q, conversation_history) and _last_assistant_asked_budget(conversation_history) and (
         budget_amount is not None or context_budget is not None
     ):
         use_budget = budget_amount if budget_amount is not None else context_budget
@@ -707,7 +779,7 @@ def fallback_intent(
             },
         )
 
-    if KEYWORD_PLAN.search(q) and not has_image:
+    if KEYWORD_PLAN.search(q) and not has_image and not _has_new_topic(q):
         if budget_amount is not None or _history_has_budget(conversation_history) or context_budget is not None:
             use_budget = budget_amount if budget_amount is not None else context_budget
             return _planning_after_budget(
@@ -754,6 +826,12 @@ def fallback_intent(
     if KEYWORD_SUIT.search(q):
         intents.append("advisory")
         wants.append("suitability")
+    if KEYWORD_GW.search(q):
+        intents.append("advisory")
+        wants.append("groundwater")
+    if KEYWORD_WEATHER.search(q):
+        intents.append("knowledge")
+        wants.append("weather")
     if KEYWORD_KNOW.search(q):
         intents.append("knowledge")
         wants.append("knowledge")
@@ -786,7 +864,7 @@ def fallback_intent(
 
     prediction_mode = "none"
     # Follow-ups stay in-context with RAG; do not re-fire prediction.
-    if followup and history_farm:
+    if followup and history_farm and not specialist:
         prediction_mode = "none"
         if "knowledge" not in intents:
             intents.append("knowledge")
@@ -824,10 +902,12 @@ def detect_intent(
     history = conversation_history if isinstance(conversation_history, list) else []
     fallback = fallback_intent(question, has_image, provided, history)
 
-    # Deterministic dialogue gates (skip LLM when handshake is clear).
-    if is_greeting(fallback) and not has_image:
+    # Skip the intent LLM only for a true greeting, off-topic, or a plan-handshake answer.
+    if is_greeting(fallback) and not has_image and not _has_new_topic(question or ""):
         return fallback
-    if is_awaiting_budget(fallback) or is_awaiting_crop(fallback) or is_plan_ready(fallback):
+    if _is_answering_plan_ask(question or "", history) and (
+        is_awaiting_budget(fallback) or is_awaiting_crop(fallback) or is_plan_ready(fallback)
+    ):
         return fallback
     if is_irrelevant(fallback) and not has_image and not _history_is_farming(history):
         return fallback
@@ -867,8 +947,8 @@ def detect_intent(
     if dialogue not in DIALOGUE_STAGES:
         dialogue = "farming"
 
-    # Hard planning handshake overrides LLM when history is clear.
-    if _last_assistant_asked_crop(history) and crop and not has_image:
+    # Continue a crop-plan handshake only when THIS turn answers that ask.
+    if _is_answering_plan_ask(question or "", history) and _last_assistant_asked_crop(history) and crop and not has_image:
         hist_budget = budget_amount
         if hist_budget is None:
             for turn in reversed(history):
@@ -884,7 +964,12 @@ def detect_intent(
             crop=crop,
             extracted=extracted,
         )
-    if _last_assistant_asked_budget(history) and budget_amount is not None and not has_image:
+    if (
+        _is_answering_plan_ask(question or "", history)
+        and _last_assistant_asked_budget(history)
+        and budget_amount is not None
+        and not has_image
+    ):
         return _planning_after_budget(
             str(parsed.get("reason") or "budget received"),
             "llm",
@@ -893,7 +978,8 @@ def detect_intent(
             extracted=extracted,
         )
     if (
-        ("planning" in intents or KEYWORD_PLAN.search(question or "") or dialogue == "awaiting_budget")
+        not _has_new_topic(question or "")
+        and (KEYWORD_PLAN.search(question or "") or ("planning" in intents and not _has_specialist_ask(question or "")))
         and not has_image
         and budget_amount is None
         and not _history_has_budget(history)
@@ -945,7 +1031,7 @@ def detect_intent(
     if is_greeting({"intents": intents}):
         return _greeting_result(str(parsed.get("reason") or "greeting"), "llm")
 
-    if "planning" in intents and budget_amount is not None:
+    if "planning" in intents and budget_amount is not None and not _has_new_topic(question or ""):
         return _planning_after_budget(
             str(parsed.get("reason") or "planning ready"),
             "llm",
@@ -954,7 +1040,12 @@ def detect_intent(
             extracted=extracted,
         )
 
-    if dialogue == "awaiting_crop" and not has_image:
+    if (
+        dialogue == "awaiting_crop"
+        and not has_image
+        and not _has_new_topic(question or "")
+        and _last_assistant_asked_crop(history)
+    ):
         return _crop_ask_result(
             str(parsed.get("reason") or "ask crop after budget"),
             "llm",
@@ -970,18 +1061,37 @@ def detect_intent(
     if "advisory" in intents and mode == "none":
         mode = "advisory"
 
+    if KEYWORD_GW.search(question or ""):
+        if "advisory" not in intents:
+            intents.append("advisory")
+        if "groundwater" not in wants:
+            wants.append("groundwater")
+        intents = [i for i in intents if i not in {"greeting", "planning"}]
+        if "irrelevant" in intents and any(i != "irrelevant" for i in intents):
+            intents = [i for i in intents if i != "irrelevant"]
+        mode = "advisory"
+        dialogue = "farming"
+
+    if KEYWORD_WEATHER.search(question or ""):
+        if "knowledge" not in intents:
+            intents.append("knowledge")
+        if "weather" not in wants:
+            wants.append("weather")
+        intents = [i for i in intents if i not in {"greeting", "planning", "irrelevant"}] or ["knowledge"]
+        wants = [w for w in wants if w != "planning"]
+        if "weather" not in wants:
+            wants.append("weather")
+        mode = "none"
+        dialogue = "farming"
+
     # Short farming follow-ups: stay in context with RAG; skip re-prediction.
     if (
         history_farm
+        and not _has_specialist_ask(question or "")
         and (
             KEYWORD_FOLLOWUP.search(question or "")
             or dialogue_hint == "farming_followup_use_history"
-            or len((question or "").strip()) <= 48
         )
-        and not KEYWORD_YIELD.search(question or "")
-        and not KEYWORD_BUDGET.search(question or "")
-        and not KEYWORD_FERT.search(question or "")
-        and not KEYWORD_BEST.search(question or "")
         and not has_image
     ):
         if "knowledge" not in intents:

@@ -33,6 +33,13 @@ CLASS_NAMES: list[str] = []
 DEVICE = None
 IMG_SIZE = CNN_IMG_SIZE
 MODEL_NAME = "efficientnet_b0"
+OTHER_CLASS_ALIASES = {"other", "others"}
+
+
+def is_other_class(name: str | None) -> bool:
+    """True when the checkpoint class is the non-leaf / non-identical bucket."""
+    normalized = str(name or "").strip().lower().replace("_", " ").replace("-", " ")
+    return normalized in OTHER_CLASS_ALIASES or normalized.startswith("other ")
 
 
 def build_model(num_classes: int, model_name: str = "efficientnet_b0"):
@@ -103,13 +110,21 @@ def predict_image(
         confidence = float(confidence.item())
         pred_idx = int(pred_idx.item())
 
-    is_confident = confidence >= cutoff
-    label = CLASS_NAMES[pred_idx] if is_confident else "Unknown / Uncertain"
+    raw_class = CLASS_NAMES[pred_idx]
+    other = is_other_class(raw_class)
+    is_confident = (not other) and confidence >= cutoff
+    if other:
+        label = raw_class
+    elif is_confident:
+        label = raw_class
+    else:
+        label = "Unknown / Uncertain"
     return {
         "label": label,
-        "raw_predicted_class": CLASS_NAMES[pred_idx],
+        "raw_predicted_class": raw_class,
         "confidence": confidence,
         "is_confident": is_confident,
+        "is_other": other,
         "threshold": cutoff,
         "class_probabilities": {c: float(probs[i].item()) for i, c in enumerate(CLASS_NAMES)},
     }

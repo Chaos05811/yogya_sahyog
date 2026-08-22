@@ -74,4 +74,5 @@ export type PestDiagnoseResponse = {
   report: PestLiveReport;
   answer?: string;
   via?: string[];
+  irrelevant?: boolean;
 };

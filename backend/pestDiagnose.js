@@ -6,6 +6,24 @@ const { devError, devLog } = require('./devLog');
 const DEFAULT_QUESTION =
   'Tell me the probable disease from this leaf reading, and explain practical treatment steps the farmer should take.';
 
+const IRRELEVANT_REPLY =
+  'This topic is outside what I can help with. '
+  + 'Please ask about your farm — crops, fertilizer, yield, budget, soil, '
+  + 'plant disease, irrigation, weather for the field, crop plans, or farm schemes.';
+
+function isCnnOther(cnn) {
+  if (cnn?.is_other === true) {
+    return true;
+  }
+  return [cnn?.label, cnn?.raw_predicted_class].some((name) => {
+    const normalized = String(name || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[_-]+/g, ' ');
+    return normalized === 'other' || normalized === 'others' || normalized.startsWith('other ');
+  });
+}
+
 function formatLabel(label) {
   return String(label || 'Unknown')
     .replace(/_/g, ' ')
@@ -94,6 +112,7 @@ function buildCnnFusion(cnn) {
       label: cnn.label,
       confidence: cnn.confidence,
       is_confident: cnn.is_confident,
+      is_other: Boolean(cnn.is_other),
       raw_predicted_class: cnn.raw_predicted_class,
       threshold: cnn.threshold,
     },
@@ -112,6 +131,36 @@ async function diagnosePest({ imageBytes, filename = 'leaf.jpg', question } = {}
   }
 
   const cnn = await predictLeaf(imageBytes, filename);
+  if (isCnnOther(cnn)) {
+    const answer = IRRELEVANT_REPLY;
+    devLog('pest', `diagnose label=${cnn.label} other=true skipped llm`);
+    return {
+      diagnosis: {
+        label: cnn.label,
+        raw_predicted_class: cnn.raw_predicted_class,
+        confidence: cnn.confidence,
+        is_confident: cnn.is_confident,
+        is_other: true,
+        threshold: cnn.threshold,
+      },
+      report: {
+        id: `pest-${Date.now().toString(36)}`,
+        possibleCategory: 'Irrelevant content',
+        confidence: 'low',
+        confidenceScore: Number(cnn.confidence) || 0,
+        isConfident: false,
+        severity: 'low',
+        explanation: answer,
+        actions: [],
+        prevention: [],
+        rawPredictedClass: formatLabel(cnn.raw_predicted_class),
+      },
+      answer,
+      via: ['cnn'],
+      irrelevant: true,
+    };
+  }
+
   const fusion = buildCnnFusion(cnn);
   const ask =
     (typeof question === 'string' && question.trim()) || DEFAULT_QUESTION;
@@ -163,6 +212,7 @@ async function diagnosePest({ imageBytes, filename = 'leaf.jpg', question } = {}
       raw_predicted_class: cnn.raw_predicted_class,
       confidence: cnn.confidence,
       is_confident: cnn.is_confident,
+      is_other: Boolean(cnn.is_other),
       threshold: cnn.threshold,
     },
     report,

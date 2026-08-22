@@ -1,111 +1,48 @@
 {
-  "fusion_id": "150abd5984ea",
-  "generated_at": "2026-08-21T18:29:11.728283+00:00",
-  "question": "આ ફોટો જોઈને મારા પાકની તબિયત કહો.",
+  "fusion_id": "66553d58517e",
+  "generated_at": "2026-08-22T03:11:18.957534+00:00",
+  "question": "Tell me about weather",
   "intent": {
     "intents": [
-      "disease"
+      "knowledge"
     ],
     "wants": [
-      "disease"
+      "weather"
     ],
-    "needs_cnn": true,
-    "needs_prediction": true,
+    "needs_cnn": false,
+    "needs_prediction": false,
     "needs_rag": true,
-    "prediction_mode": "advisory",
+    "prediction_mode": "none",
     "dialogue": "farming",
     "extracted": {
       "state": "Gujarat",
       "district": "Gandhinagar",
-      "town": "Raysan",
-      "temp": 27.05,
-      "humidity": 81.69,
-      "rain": 1.0
+      "town": "Gujarat International Finance Tec-City",
+      "temp": 26.899999618530273,
+      "humidity": 83.66584777832031,
+      "rain": 0.6
     },
-    "reason": "Leaf image attached and asking about crop health triggers disease intent",
+    "reason": "User explicitly asked about weather, which triggers knowledge intent and farming dialogue with saved weather data",
     "via": "llm",
     "can_create_plan": false
   },
   "inputs": {
     "state": "Gujarat",
     "district": "Gandhinagar",
-    "town": "Raysan",
-    "acres": 0.0,
-    "temp": 27.049999237060547,
-    "humidity": 81.69355010986328,
-    "rain": 1.0,
+    "town": "Gujarat International Finance Tec-City",
+    "acres": 18.188477930677028,
+    "temp": 26.899999618530273,
+    "humidity": 83.66584777832031,
+    "rain": 0.6,
     "season": "Kharif",
-    "year": 2026,
-    "crop": "Sugarcane"
+    "year": 2026
   },
   "models_called": [
     "intent",
-    "cnn",
-    "prediction.best_crop",
-    "prediction.advisory",
     "rag"
   ],
   "errors": [],
-  "notes": [
-    "No crop was given; used the top ranked crop from the prediction model."
-  ],
+  "notes": [],
   "missing": [],
-  "advisory": {
-    "generated_at": "2026-08-21T18:29:11.461994+00:00",
-    "inputs": {
-      "location": {
-        "state": "Gujarat",
-        "district": "Gandhinagar",
-        "town": "Raysan",
-        "matched_level": "district"
-      },
-      "crop": "Sugarcane",
-      "season": "Kharif",
-      "year": 2026,
-      "acres": 0.0,
-      "weather": {
-        "temperature_c": 27.049999237060547,
-        "humidity_percent": 81.69355010986328,
-        "rainfall_mm": 1.0
-      }
-    },
-    "cnn_health": {
-      "label": "Cotton_Curl_Virus",
-      "confidence": 0.8788465857505798,
-      "is_confident": true
-    },
-    "crop": "Sugarcane"
-  },
-  "cnn_health": {
-    "label": "Cotton_Curl_Virus",
-    "raw_predicted_class": "Cotton_Curl_Virus",
-    "confidence": 0.8788465857505798,
-    "is_confident": true,
-    "threshold": 0.6,
-    "class_probabilities": {
-      "Cotton_Bacterial_Blight": 0.00010010444384533912,
-      "Cotton_Curl_Virus": 0.8788465857505798,
-      "Cotton_Healthy_Leaf": 6.595980084966868e-05,
-      "Cotton_Herbicide_Growth_Damage": 3.7215804695733823e-06,
-      "Cotton_Leaf_Hopper_Jassids": 2.0712303012260236e-05,
-      "Cotton_Leaf_Redding": 0.031630173325538635,
-      "Cotton_Leaf_Variegation": 0.005998916923999786,
-      "Tomato___Bacterial_spot": 4.7942839955794625e-06,
-      "Tomato___Early_blight": 0.04759359359741211,
-      "Tomato___Late_blight": 0.00988729391247034,
-      "Tomato___Leaf_Mold": 0.0006886898772791028,
-      "Tomato___Septoria_leaf_spot": 5.940598566667177e-05,
-      "Tomato___Spider_mites Two-spotted_spider_mite": 8.317809219171579e-10,
-      "Tomato___Target_Spot": 1.0525121979299001e-05,
-      "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 7.383889169432223e-06,
-      "Tomato___Tomato_mosaic_virus": 1.7655583661735363e-09,
-      "Tomato___healthy": 3.49028283608277e-07,
-      "Wheat_BlackPoint": 0.0003829947963822633,
-      "Wheat_FusariumFootRot": 1.6198093362618238e-05,
-      "Wheat_HealthyLeaf": 0.0242721289396286,
-      "Wheat_LeafBlight": 3.5133260098518804e-05,
-      "Wheat_WheatBlast": 0.00037532506394200027
-    }
-  },
-  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260821T182911Z_150abd5984ea.json"
+  "output_path": "D:\\vs_code\\yogya_sahyog\\YS!\\brain\\outputs\\20260822T031118Z_66553d58517e.json"
 }

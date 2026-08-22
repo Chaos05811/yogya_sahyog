@@ -125,6 +125,8 @@ def _wants(fusion: dict[str, Any]) -> set[str]:
         wants.add("disease")
     if "knowledge" in intents:
         wants.add("knowledge")
+    if "weather" in wants:
+        wants.add("knowledge")
     if "planning" in intents:
         wants |= {"planning", "budget"}
     return wants
@@ -232,13 +234,23 @@ def _context_fact_pack(question: str, fusion: dict[str, Any]) -> tuple[str, list
         markers.append(str(crop))
 
     weather = (advisory.get("inputs") or {}).get("weather") or {}
-    if weather.get("temperature_c") is not None:
-        lines.append(
-            "Weather used: "
-            f"temperature {_num(weather.get('temperature_c'))} C, "
-            f"humidity {_num(weather.get('humidity_percent'))}%, "
-            f"rain {_num(weather.get('rainfall_mm'))} mm"
-        )
+    temp = inputs.get("temp") if inputs.get("temp") is not None else weather.get("temperature_c")
+    humidity = (
+        inputs.get("humidity") if inputs.get("humidity") is not None else weather.get("humidity_percent")
+    )
+    rain = inputs.get("rain") if inputs.get("rain") is not None else weather.get("rainfall_mm")
+    if wants & {"weather", "knowledge", "full", "advisory"} and (
+        temp is not None or humidity is not None or rain is not None
+    ):
+        bits = []
+        if temp is not None:
+            bits.append(f"temperature {_num(temp)} C")
+        if humidity is not None:
+            bits.append(f"humidity {_num(humidity)}%")
+        if rain is not None:
+            bits.append(f"rain {_num(rain)} mm")
+        where = f" at {place}" if place else ""
+        lines.append("Current field weather" + where + ": " + ", ".join(bits))
 
     fert = advisory.get("fertilizer") or {}
     if wants & {"fertilizer", "full"} and fert:

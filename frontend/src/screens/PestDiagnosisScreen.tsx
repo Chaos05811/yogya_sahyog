@@ -61,6 +61,13 @@ export function PestDiagnosisScreen({ navigation, route }: Props) {
     setAssessing(true);
     try {
       const result = await diagnosePestFromImage(imageUri);
+      if (result.irrelevant) {
+        Alert.alert(
+          result.report?.possibleCategory || 'Irrelevant content',
+          result.answer || ui.diagnoseFailed,
+        );
+        return;
+      }
       navigation.navigate('PestDiagnosisResult', {
         draft: {
           imageUri,

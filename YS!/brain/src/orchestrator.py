@@ -27,6 +27,22 @@ from intent import (
 LOCATION_KEYS = ("state", "district", "town")
 WEATHER_KEYS = ("temp", "humidity", "rain")
 META_FIELD_KEYS = ("conversation_history", "conversation_id", "uuid", "latitude", "longitude", "locationSource", "plans_summary", "image_base64", "image_name")
+OTHER_CLASS_ALIASES = {"other", "others"}
+
+
+def _is_other_class_name(name: Any) -> bool:
+    normalized = str(name or "").strip().lower().replace("_", " ").replace("-", " ")
+    return normalized in OTHER_CLASS_ALIASES or normalized.startswith("other ")
+
+
+def _cnn_is_other(cnn: dict[str, Any] | None) -> bool:
+    if not cnn:
+        return False
+    if cnn.get("is_other") is True:
+        return True
+    return _is_other_class_name(cnn.get("label")) or _is_other_class_name(
+        cnn.get("raw_predicted_class")
+    )
 
 
 def _merge_inputs(body: dict[str, Any], extracted: dict[str, Any]) -> dict[str, Any]:
@@ -302,7 +318,7 @@ def fuse(
             try:
                 cnn = call_cnn(image_bytes, image_name)
                 models_called.append("cnn")
-                if cnn.get("is_confident") is False:
+                if not _cnn_is_other(cnn) and cnn.get("is_confident") is False:
                     notes.append(
                         "CNN confidence is below the fixed threshold; treat the disease label as uncertain."
                     )
@@ -310,6 +326,27 @@ def fuse(
                 errors.append(str(exc))
         else:
             missing.append("leaf image is required for disease / plant-health intent")
+
+    if _cnn_is_other(cnn):
+        notes.append("CNN class other: skipped prediction, RAG, and answer LLM")
+        return _save_fusion(
+            {
+                "fusion_id": uuid4().hex[:12],
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "question": question,
+                "intent": intent,
+                "inputs": inputs,
+                "models_called": models_called,
+                "errors": errors,
+                "missing": missing,
+                "notes": notes,
+                "cnn_health": cnn,
+                "off_topic": True,
+                "dialogue": "off_topic",
+                "canned_reply": IRRELEVANT_REPLY,
+            },
+            wants=[],
+        )
 
     mode = intent.get("prediction_mode") or "none"
     if intent["needs_prediction"]:

@@ -31,6 +31,7 @@ FIELD_GROUPS = {
     "budget": ("budget",),
     "suitability": ("suitability",),
     "groundwater": ("groundwater",),
+    "weather": (),
     "warnings": ("warnings",),
     "disease": ("cnn_health",),
     "best_crop": ("best_crop", "ranked_crops", "also", "ranking_rule"),
